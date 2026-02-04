@@ -18,7 +18,9 @@ export function decodeLegacyFacesToIndices(faces: number[]): Uint32Array {
       const b = faces[i++];
       const c = faces[i++];
       if ([a, b, c].every((v) => Number.isFinite(v) && v >= 0)) {
-        indices.push(a, b, c);
+        // Our coordinate conversion mirrors geometry (RH -> LH), which flips winding.
+        // Swap indices to preserve front-face winding and normals.
+        indices.push(a, c, b);
       }
     } else {
       // Skip non-tri faces (not expected in current DB)

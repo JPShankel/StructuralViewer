@@ -76,13 +76,16 @@ export function ViewportPanel({ viewportId }: { viewportId: string }) {
             cellColor="#141c2d"
             fadeDistance={28}
             fadeStrength={1}
-            position={[0, 0.001, 0]}
+            // drei's Grid is XZ (Y-up). Rotate so it lies on XY (Z-up).
+            rotation={[Math.PI / 2, 0, 0]}
+            position={[0, 0, 0.001]}
             renderOrder={2}
           />
 
           <EcsGeometryVisualizer />
 
-          <mesh receiveShadow rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.001, 0]} renderOrder={0}>
+          {/* Shadow catcher plane on XY at z=0 (Z-up). */}
+          <mesh receiveShadow position={[0, 0, -0.001]} renderOrder={0}>
             <planeGeometry args={[200, 200]} />
             <shadowMaterial opacity={0.25} depthWrite={false} />
           </mesh>
