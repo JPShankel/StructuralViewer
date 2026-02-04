@@ -76,19 +76,21 @@ export function ViewportPanel({ viewportId }: { viewportId: string }) {
             cellColor="#141c2d"
             fadeDistance={28}
             fadeStrength={1}
+            position={[0, 0.001, 0]}
+            renderOrder={2}
           />
 
           <EcsGeometryVisualizer />
 
-          <mesh receiveShadow rotation={[-Math.PI / 2, 0, 0]}>
+          <mesh receiveShadow rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.001, 0]} renderOrder={0}>
             <planeGeometry args={[200, 200]} />
-            <shadowMaterial opacity={0.25} />
+            <shadowMaterial opacity={0.25} depthWrite={false} />
           </mesh>
 
           <OrbitControls makeDefault enableDamping dampingFactor={0.08} />
         </Canvas>
 
-        <div style={styles.overlay}>Viewport panel (R3F): orbit + grid + spinning cube</div>
+        <div style={styles.overlay}>Viewport panel (R3F): orbit + grid</div>
       </div>
     </div>
   );
