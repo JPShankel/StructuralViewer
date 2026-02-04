@@ -9,7 +9,6 @@ import type {
   WorkspaceNode,
   WorkspaceState,
 } from './workspace-types';
-import { getPanelDefinition } from './panel-registry';
 
 export type TileSide = 'left' | 'right' | 'top' | 'bottom';
 
@@ -101,9 +100,13 @@ function setSplitRatio(root: WorkspaceNode, path: SplitPath, ratio: number): Wor
 }
 
 function genTab(state: WorkspaceState, type: PanelTab['type']): { tab: PanelTab; nextTabNum: number } {
-  const def = getPanelDefinition(type);
+  // Keep reducer free of UI/component imports (e.g. R3F) so it can be tested in Node.
+  const TITLE_BY_TYPE: Record<PanelTab['type'], string> = {
+    viewport: 'Viewport',
+  };
+  const baseTitle = TITLE_BY_TYPE[type] ?? String(type);
   const num = state.nextTabNum;
-  const title = num === 1 ? def.title : `${def.title} ${num}`;
+  const title = num === 1 ? baseTitle : `${baseTitle} ${num}`;
   return { tab: { id: `t${num}`, type, title }, nextTabNum: num + 1 };
 }
 
