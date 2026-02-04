@@ -1,8 +1,9 @@
-import React, { useMemo, useRef } from 'react';
+import React, { useMemo } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Grid, OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
 import { getViewportCamera } from '@/stores/viewport-camera-store';
+import { EcsGeometryVisualizer } from '@/visualizers/GeometryVisualizer/ecs-geometry-visualizer';
 
 function CameraAspectSync({ camera }: { camera: THREE.PerspectiveCamera }) {
   const { size, invalidate } = useThree();
@@ -22,22 +23,24 @@ function CameraAspectSync({ camera }: { camera: THREE.PerspectiveCamera }) {
   return null;
 }
 
-function SpinningBox() {
-  const meshRef = useRef<THREE.Mesh>(null);
-  useFrame((_, delta) => {
-    const mesh = meshRef.current;
-    if (!mesh) return;
-    mesh.rotation.y += delta * 0.8;
-    mesh.rotation.x += delta * 0.35;
+function ThreeDevtoolsObserver() {
+  const { scene, gl } = useThree();
+
+  useFrame(() => {
+    // Register with Three.js DevTools (Chrome extension)
+    if (typeof (globalThis as typeof globalThis & { __THREE_DEVTOOLS__?: EventTarget }).__THREE_DEVTOOLS__ === 'undefined') {
+      return;
+    }
+
+    const devtools = (globalThis as typeof globalThis & { __THREE_DEVTOOLS__?: EventTarget }).__THREE_DEVTOOLS__;
+    devtools?.dispatchEvent(new CustomEvent('observe', { detail: scene }));
+    devtools?.dispatchEvent(new CustomEvent('observe', { detail: gl }));
   });
 
-  return (
-    <mesh ref={meshRef} castShadow position={[0, 0.5, 0]}>
-      <boxGeometry args={[1, 1, 1]} />
-      <meshStandardMaterial color="#6ea8ff" roughness={0.35} metalness={0.05} />
-    </mesh>
-  );
+  return null;
 }
+
+// Placeholder demo object removed once ECS geometry visualizer is wired.
 
 export function ViewportPanel({ viewportId }: { viewportId: string }) {
   const styles = useMemo(() => {
@@ -72,6 +75,7 @@ export function ViewportPanel({ viewportId }: { viewportId: string }) {
           gl={{ antialias: true, powerPreference: 'high-performance' }}
         >
           <CameraAspectSync camera={camera} />
+          <ThreeDevtoolsObserver />
           <color attach="background" args={['#0b0f17']} />
           <ambientLight intensity={0.55} />
           <directionalLight
@@ -90,19 +94,24 @@ export function ViewportPanel({ viewportId }: { viewportId: string }) {
             cellColor="#141c2d"
             fadeDistance={28}
             fadeStrength={1}
+            // drei's Grid is XZ (Y-up). Rotate so it lies on XY (Z-up).
+            rotation={[Math.PI / 2, 0, 0]}
+            position={[0, 0, 0.001]}
+            renderOrder={2}
           />
 
-          <SpinningBox />
+          <EcsGeometryVisualizer />
 
-          <mesh receiveShadow rotation={[-Math.PI / 2, 0, 0]}>
+          {/* Shadow catcher plane on XY at z=0 (Z-up). */}
+          <mesh receiveShadow position={[0, 0, -0.001]} renderOrder={0}>
             <planeGeometry args={[200, 200]} />
-            <shadowMaterial opacity={0.25} />
+            <shadowMaterial opacity={0.25} depthWrite={false} />
           </mesh>
 
           <OrbitControls makeDefault enableDamping dampingFactor={0.08} />
         </Canvas>
 
-        <div style={styles.overlay}>Viewport panel (R3F): orbit + grid + spinning cube</div>
+        <div style={styles.overlay}>Viewport panel (R3F): orbit + grid</div>
       </div>
     </div>
   );
