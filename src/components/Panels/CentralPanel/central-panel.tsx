@@ -1,4 +1,6 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
+import { PanelHost, type PanelDefinition } from '@/components/PanelSystem';
+import { ViewportPanel } from '@/components/Panels/ViewportPanel/viewport-panel';
 
 export function CentralPanel({
   rightSidebarOpen,
@@ -7,6 +9,10 @@ export function CentralPanel({
   rightSidebarOpen: boolean;
   onToggleRightSidebar?: () => void;
 }) {
+  // Prepare for multi-panel: we render through a lightweight PanelHost so we can
+  // add tabs/splits later without changing panel implementations.
+  const [activePanelId] = useState('viewport');
+
   const styles = useMemo(() => {
     const border = '1px solid rgba(255,255,255,0.08)';
     const muted = 'rgba(231,234,243,0.72)';
@@ -36,28 +42,23 @@ export function CentralPanel({
       viewport: {
         flex: '1 1 auto',
         minHeight: 0,
-        display: 'grid',
-        placeItems: 'center',
-        background:
-          'radial-gradient(1200px 800px at 50% 35%, rgba(72, 110, 255, 0.10), transparent 55%),' +
-          'linear-gradient(180deg, rgba(255,255,255,0.02), transparent 35%)',
-      } as React.CSSProperties,
-      card: {
-        width: 'min(720px, 92%)',
-        border,
-        borderRadius: 14,
-        padding: 16,
-        background: 'rgba(255,255,255,0.03)',
-        backdropFilter: 'blur(6px)',
+        position: 'relative',
+        background: '#0b0f17',
       } as React.CSSProperties,
       muted: { color: muted, fontSize: 12, lineHeight: 1.5 } as React.CSSProperties,
-      mono: {
-        fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace',
-        fontSize: 12,
-        color: 'rgba(231,234,243,0.85)',
-      } as React.CSSProperties,
     };
   }, []);
+
+  const panels = useMemo<Array<PanelDefinition>>(
+    () => [
+      {
+        id: 'viewport',
+        title: 'Viewport',
+        render: () => <ViewportPanel />,
+      },
+    ],
+    []
+  );
 
   return (
     <section style={styles.root} aria-label="Central panel">
@@ -73,15 +74,9 @@ export function CentralPanel({
       </div>
 
       <div style={styles.viewport}>
-        <div style={styles.card}>
-          <div style={{ fontSize: 14, fontWeight: 650, marginBottom: 8 }}>3D canvas goes here</div>
-          <div style={styles.muted}>
-            This is the standalone shell’s central panel. Wire your Three.js renderer / R3F canvas into this area.
-          </div>
-          <div style={{ height: 12 }} />
-          <div style={styles.mono}>
-            rightSidebarOpen: {String(rightSidebarOpen)}
-          </div>
+        <PanelHost panels={panels} activePanelId={activePanelId} panelProps={undefined} />
+        <div style={{ position: 'absolute', right: 10, bottom: 10, ...styles.muted }}>
+          rightSidebarOpen: {String(rightSidebarOpen)}
         </div>
       </div>
     </section>
