@@ -2,7 +2,7 @@ import React, { useCallback, useMemo, useReducer, useState } from 'react';
 import type { DragPayload, LeafNode, PanelId, SplitNode, SplitPath, WorkspaceNode } from './workspace-types';
 import { createInitialWorkspaceState, workspaceReducer, type TileSide } from './workspace-reducer';
 import { getPanelDefinition } from './panel-registry';
-import { deleteViewportCamera } from '@/runtime/viewport-camera-store';
+import { deleteViewportCamera } from '@/stores/viewport-camera-store';
 
 const DRAG_MIME = 'application/x-hedral-panel-dnd';
 

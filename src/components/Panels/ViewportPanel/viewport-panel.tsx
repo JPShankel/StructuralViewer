@@ -1,8 +1,26 @@
 import React, { useMemo, useRef } from 'react';
-import { Canvas, useFrame } from '@react-three/fiber';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Grid, OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
-import { getViewportCamera } from '@/runtime/viewport-camera-store';
+import { getViewportCamera } from '@/stores/viewport-camera-store';
+
+function CameraAspectSync({ camera }: { camera: THREE.PerspectiveCamera }) {
+  const { size, invalidate } = useThree();
+
+  // When a viewport is newly tiled/moved, the canvas can mount with a temporary
+  // 0x0 or stale size. Force the camera's projection to match the real canvas size.
+  React.useEffect(() => {
+    if (size.width <= 0 || size.height <= 0) return;
+    const nextAspect = size.width / size.height;
+    if (!Number.isFinite(nextAspect)) return;
+    if (camera.aspect === nextAspect) return;
+    camera.aspect = nextAspect;
+    camera.updateProjectionMatrix();
+    invalidate();
+  }, [camera, invalidate, size.height, size.width]);
+
+  return null;
+}
 
 function SpinningBox() {
   const meshRef = useRef<THREE.Mesh>(null);
@@ -53,6 +71,7 @@ export function ViewportPanel({ viewportId }: { viewportId: string }) {
           camera={camera}
           gl={{ antialias: true, powerPreference: 'high-performance' }}
         >
+          <CameraAspectSync camera={camera} />
           <color attach="background" args={['#0b0f17']} />
           <ambientLight intensity={0.55} />
           <directionalLight
