@@ -1,6 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { PanelHost, type PanelDefinition } from '@/components/PanelSystem';
-import { ViewportPanel } from '@/components/Panels/ViewportPanel/viewport-panel';
+import { PanelWorkspace } from '@/components/PanelSystem';
 
 export function CentralPanel({
   rightSidebarOpen,
@@ -9,9 +8,9 @@ export function CentralPanel({
   rightSidebarOpen: boolean;
   onToggleRightSidebar?: () => void;
 }) {
-  // Prepare for multi-panel: we render through a lightweight PanelHost so we can
-  // add tabs/splits later without changing panel implementations.
-  const [activePanelId] = useState('viewport');
+  // Keep the existing central topbar for global actions (e.g. right sidebar toggle).
+  // The workspace itself manages panel tabs/splits internally.
+  useState(null);
 
   const styles = useMemo(() => {
     const border = '1px solid rgba(255,255,255,0.08)';
@@ -53,21 +52,10 @@ export function CentralPanel({
     };
   }, []);
 
-  const panels = useMemo<Array<PanelDefinition>>(
-    () => [
-      {
-        id: 'viewport',
-        title: 'Viewport',
-        render: () => <ViewportPanel />,
-      },
-    ],
-    []
-  );
-
   return (
     <section style={styles.root} aria-label="Central panel">
       <div style={styles.topbar}>
-        <div style={styles.title}>Viewport</div>
+        <div style={styles.title}>Workspace</div>
         <div style={styles.actions}>
           {onToggleRightSidebar && (
             <button style={styles.button} onClick={onToggleRightSidebar}>
@@ -79,7 +67,7 @@ export function CentralPanel({
 
       <div style={styles.viewport}>
         <div style={styles.panelHost}>
-          <PanelHost panels={panels} activePanelId={activePanelId} panelProps={undefined} />
+          <PanelWorkspace />
         </div>
         <div style={{ position: 'absolute', right: 10, bottom: 10, ...styles.muted }}>
           rightSidebarOpen: {String(rightSidebarOpen)}

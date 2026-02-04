@@ -2,6 +2,7 @@ import React, { useMemo, useRef } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { Grid, OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
+import { getViewportCamera } from '@/runtime/viewport-camera-store';
 
 function SpinningBox() {
   const meshRef = useRef<THREE.Mesh>(null);
@@ -20,7 +21,7 @@ function SpinningBox() {
   );
 }
 
-export function ViewportPanel() {
+export function ViewportPanel({ viewportId }: { viewportId: string }) {
   const styles = useMemo(() => {
     return {
       root: { width: '100%', height: '100%' } as React.CSSProperties,
@@ -42,12 +43,14 @@ export function ViewportPanel() {
     };
   }, []);
 
+  const camera = useMemo(() => getViewportCamera(viewportId), [viewportId]);
+
   return (
     <div style={styles.root}>
       <div style={styles.canvasWrap}>
         <Canvas
           shadows
-          camera={{ position: [3, 2, 4], fov: 55, near: 0.1, far: 1000 }}
+          camera={camera}
           gl={{ antialias: true, powerPreference: 'high-performance' }}
         >
           <color attach="background" args={['#0b0f17']} />

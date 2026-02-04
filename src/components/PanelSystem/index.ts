@@ -1,4 +1,5 @@
-export * from './panel-types';
-export * from './panel-host';
+export * from './workspace-types';
+export * from './panel-registry';
+export * from './panel-workspace';
 
 
