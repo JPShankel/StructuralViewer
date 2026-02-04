@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { Canvas, useThree } from '@react-three/fiber';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Grid, OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
 import { getViewportCamera } from '@/stores/viewport-camera-store';
@@ -19,6 +19,23 @@ function CameraAspectSync({ camera }: { camera: THREE.PerspectiveCamera }) {
     camera.updateProjectionMatrix();
     invalidate();
   }, [camera, invalidate, size.height, size.width]);
+
+  return null;
+}
+
+function ThreeDevtoolsObserver() {
+  const { scene, gl } = useThree();
+
+  useFrame(() => {
+    // Register with Three.js DevTools (Chrome extension)
+    if (typeof (globalThis as typeof globalThis & { __THREE_DEVTOOLS__?: EventTarget }).__THREE_DEVTOOLS__ === 'undefined') {
+      return;
+    }
+
+    const devtools = (globalThis as typeof globalThis & { __THREE_DEVTOOLS__?: EventTarget }).__THREE_DEVTOOLS__;
+    devtools?.dispatchEvent(new CustomEvent('observe', { detail: scene }));
+    devtools?.dispatchEvent(new CustomEvent('observe', { detail: gl }));
+  });
 
   return null;
 }
@@ -58,6 +75,7 @@ export function ViewportPanel({ viewportId }: { viewportId: string }) {
           gl={{ antialias: true, powerPreference: 'high-performance' }}
         >
           <CameraAspectSync camera={camera} />
+          <ThreeDevtoolsObserver />
           <color attach="background" args={['#0b0f17']} />
           <ambientLight intensity={0.55} />
           <directionalLight
