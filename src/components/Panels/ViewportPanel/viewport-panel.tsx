@@ -1,8 +1,9 @@
-import React, { useMemo, useRef } from 'react';
-import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import React, { useMemo } from 'react';
+import { Canvas, useThree } from '@react-three/fiber';
 import { Grid, OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
 import { getViewportCamera } from '@/stores/viewport-camera-store';
+import { EcsGeometryVisualizer } from '@/visualizers/GeometryVisualizer/ecs-geometry-visualizer';
 
 function CameraAspectSync({ camera }: { camera: THREE.PerspectiveCamera }) {
   const { size, invalidate } = useThree();
@@ -22,22 +23,7 @@ function CameraAspectSync({ camera }: { camera: THREE.PerspectiveCamera }) {
   return null;
 }
 
-function SpinningBox() {
-  const meshRef = useRef<THREE.Mesh>(null);
-  useFrame((_, delta) => {
-    const mesh = meshRef.current;
-    if (!mesh) return;
-    mesh.rotation.y += delta * 0.8;
-    mesh.rotation.x += delta * 0.35;
-  });
-
-  return (
-    <mesh ref={meshRef} castShadow position={[0, 0.5, 0]}>
-      <boxGeometry args={[1, 1, 1]} />
-      <meshStandardMaterial color="#6ea8ff" roughness={0.35} metalness={0.05} />
-    </mesh>
-  );
-}
+// Placeholder demo object removed once ECS geometry visualizer is wired.
 
 export function ViewportPanel({ viewportId }: { viewportId: string }) {
   const styles = useMemo(() => {
@@ -92,7 +78,7 @@ export function ViewportPanel({ viewportId }: { viewportId: string }) {
             fadeStrength={1}
           />
 
-          <SpinningBox />
+          <EcsGeometryVisualizer />
 
           <mesh receiveShadow rotation={[-Math.PI / 2, 0, 0]}>
             <planeGeometry args={[200, 200]} />

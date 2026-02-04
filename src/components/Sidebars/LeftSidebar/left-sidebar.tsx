@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { useEcsStore } from '@/contexts/ECSContext';
+import { useViewOptionsStore } from '@/stores/view-options-store';
 
 type LeftTab = 'library' | 'layers' | 'views' | 'workflows';
 
@@ -11,6 +12,11 @@ export function LeftSidebar() {
   const activeProjectId = useEcsStore((s) => s.activeProjectId);
   const projectsCount = useEcsStore((s) => s.projects.length);
   const entityCountsByType = useEcsStore((s) => s.entityCountsByType);
+
+  const physical = useViewOptionsStore((s) => s.physical);
+  const analytical = useViewOptionsStore((s) => s.analytical);
+  const setPhysical = useViewOptionsStore((s) => s.setPhysical);
+  const setAnalytical = useViewOptionsStore((s) => s.setAnalytical);
 
   const styles = useMemo(() => {
     const border = '1px solid rgba(255,255,255,0.08)';
@@ -54,6 +60,17 @@ export function LeftSidebar() {
       sectionTitle: { fontSize: 12, fontWeight: 650, marginBottom: 8 } as React.CSSProperties,
       help: { fontSize: 12, color: muted, lineHeight: 1.45 } as React.CSSProperties,
       kv: { fontSize: 12, color: muted, lineHeight: 1.5 } as React.CSSProperties,
+      checkboxRow: {
+        display: 'flex',
+        alignItems: 'center',
+        gap: 10,
+        marginTop: 8,
+      } as React.CSSProperties,
+      checkbox: {
+        width: 14,
+        height: 14,
+        accentColor: '#6ea8ff',
+      } as React.CSSProperties,
       pill: {
         display: 'inline-block',
         padding: '2px 8px',
@@ -105,6 +122,29 @@ export function LeftSidebar() {
         <div style={styles.kv}>activeProjectId: {activeProjectId ? activeProjectId.slice(0, 8) : '(none)'}</div>
         {ecsError && <div style={{ ...styles.kv, color: '#ff8a8a' }}>error: {ecsError}</div>}
         <div style={{ height: 10 }} />
+
+        <div style={styles.sectionTitle}>Geometry</div>
+        <label style={styles.checkboxRow}>
+          <input
+            style={styles.checkbox}
+            type="checkbox"
+            checked={physical}
+            onChange={(e) => setPhysical(e.target.checked)}
+          />
+          <span style={styles.kv}>Physical</span>
+        </label>
+        <label style={styles.checkboxRow}>
+          <input
+            style={styles.checkbox}
+            type="checkbox"
+            checked={analytical}
+            onChange={(e) => setAnalytical(e.target.checked)}
+          />
+          <span style={styles.kv}>Analytical</span>
+        </label>
+
+        <div style={{ height: 10 }} />
+
         <div style={styles.kv}>
           {Object.keys(entityCountsByType)
             .sort()
