@@ -1,17 +1,69 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { LeftSidebar } from '@/components/Sidebars/LeftSidebar/left-sidebar';
 import { RightSidebar } from '@/components/Sidebars/RightSidebar/right-sidebar';
 import { CentralPanel } from '@/components/Panels/CentralPanel/central-panel';
 
+function clamp(n: number, min: number, max: number) {
+  return Math.max(min, Math.min(max, n));
+}
+
 export function StandaloneShell() {
   const [isRightOpen, setIsRightOpen] = useState(true);
+  const [leftWidth, setLeftWidth] = useState(300);
+  const [rightWidth, setRightWidth] = useState(340);
+
+  const dragRef = useRef<
+    | { kind: 'left'; startX: number; startWidth: number }
+    | { kind: 'right'; startX: number; startWidth: number }
+    | null
+  >(null);
+
+  const onPointerMove = useCallback((e: PointerEvent) => {
+    const drag = dragRef.current;
+    if (!drag) return;
+
+    const dx = e.clientX - drag.startX;
+    if (drag.kind === 'left') {
+      setLeftWidth(clamp(drag.startWidth + dx, 220, 520));
+    } else {
+      // Handle is on the left edge of the right sidebar:
+      // moving mouse left (dx < 0) should increase sidebar width.
+      setRightWidth(clamp(drag.startWidth - dx, 260, 680));
+    }
+  }, []);
+
+  const endDrag = useCallback(() => {
+    dragRef.current = null;
+    window.removeEventListener('pointermove', onPointerMove);
+    window.removeEventListener('pointerup', endDrag);
+    window.removeEventListener('pointercancel', endDrag);
+  }, [onPointerMove]);
+
+  const beginDrag = useCallback(
+    (kind: 'left' | 'right') => (e: React.PointerEvent) => {
+      // Left button only
+      if (e.button !== 0) return;
+      (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+
+      dragRef.current =
+        kind === 'left'
+          ? { kind, startX: e.clientX, startWidth: leftWidth }
+          : { kind, startX: e.clientX, startWidth: rightWidth };
+
+      window.addEventListener('pointermove', onPointerMove);
+      window.addEventListener('pointerup', endDrag);
+      window.addEventListener('pointercancel', endDrag);
+    },
+    [endDrag, leftWidth, onPointerMove, rightWidth]
+  );
 
   const styles = useMemo(() => {
     const border = '1px solid rgba(255,255,255,0.08)';
+    const handleBg = 'rgba(255,255,255,0.06)';
     return {
       root: {
         width: '100%',
-        height: '100%',
+        height: '100vh',
         display: 'flex',
         background: '#0b0f17',
         color: '#e7eaf3',
@@ -19,10 +71,23 @@ export function StandaloneShell() {
           'ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji"',
       } as React.CSSProperties,
       left: {
-        width: 300,
+        width: leftWidth,
         flex: '0 0 auto',
         borderRight: border,
         background: '#0f1625',
+      } as React.CSSProperties,
+      handle: {
+        width: 6,
+        flex: '0 0 auto',
+        cursor: 'col-resize',
+        background: handleBg,
+        touchAction: 'none',
+      } as React.CSSProperties,
+      handleLine: {
+        width: 1,
+        height: '100%',
+        margin: '0 auto',
+        background: 'rgba(255,255,255,0.10)',
       } as React.CSSProperties,
       center: {
         flex: '1 1 auto',
@@ -30,18 +95,28 @@ export function StandaloneShell() {
         background: '#0b0f17',
       } as React.CSSProperties,
       right: {
-        width: 340,
+        width: rightWidth,
         flex: '0 0 auto',
         borderLeft: border,
         background: '#0f1625',
       } as React.CSSProperties,
     };
-  }, []);
+  }, [leftWidth, rightWidth]);
 
   return (
     <div style={styles.root}>
       <div style={styles.left}>
         <LeftSidebar />
+      </div>
+
+      <div
+        style={styles.handle}
+        role="separator"
+        aria-label="Resize left sidebar"
+        aria-orientation="vertical"
+        onPointerDown={beginDrag('left')}
+      >
+        <div style={styles.handleLine} />
       </div>
 
       <div style={styles.center}>
@@ -52,9 +127,20 @@ export function StandaloneShell() {
       </div>
 
       {isRightOpen && (
-        <div style={styles.right}>
-          <RightSidebar onClose={() => setIsRightOpen(false)} />
-        </div>
+        <>
+          <div
+            style={styles.handle}
+            role="separator"
+            aria-label="Resize right sidebar"
+            aria-orientation="vertical"
+            onPointerDown={beginDrag('right')}
+          >
+            <div style={styles.handleLine} />
+          </div>
+          <div style={styles.right}>
+            <RightSidebar onClose={() => setIsRightOpen(false)} />
+          </div>
+        </>
       )}
     </div>
   );

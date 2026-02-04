@@ -45,6 +45,10 @@ export function CentralPanel({
         position: 'relative',
         background: '#0b0f17',
       } as React.CSSProperties,
+      panelHost: {
+        position: 'absolute',
+        inset: 0,
+      } as React.CSSProperties,
       muted: { color: muted, fontSize: 12, lineHeight: 1.5 } as React.CSSProperties,
     };
   }, []);
@@ -74,7 +78,9 @@ export function CentralPanel({
       </div>
 
       <div style={styles.viewport}>
-        <PanelHost panels={panels} activePanelId={activePanelId} panelProps={undefined} />
+        <div style={styles.panelHost}>
+          <PanelHost panels={panels} activePanelId={activePanelId} panelProps={undefined} />
+        </div>
         <div style={{ position: 'absolute', right: 10, bottom: 10, ...styles.muted }}>
           rightSidebarOpen: {String(rightSidebarOpen)}
         </div>
