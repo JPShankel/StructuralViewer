@@ -1,0 +1,104 @@
+import React, { useMemo, useState } from 'react';
+
+type LeftTab = 'library' | 'layers' | 'views' | 'workflows';
+
+export function LeftSidebar() {
+  const [tab, setTab] = useState<LeftTab>('library');
+
+  const styles = useMemo(() => {
+    const border = '1px solid rgba(255,255,255,0.08)';
+    const muted = 'rgba(231,234,243,0.72)';
+    return {
+      root: {
+        height: '100%',
+        display: 'flex',
+        flexDirection: 'column',
+      } as React.CSSProperties,
+      header: {
+        padding: '12px 12px 10px',
+        borderBottom: border,
+      } as React.CSSProperties,
+      title: { fontSize: 12, letterSpacing: 1.2, textTransform: 'uppercase', color: muted } as React.CSSProperties,
+      brand: { fontSize: 14, marginTop: 6, fontWeight: 650 } as React.CSSProperties,
+      tabs: {
+        display: 'grid',
+        gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
+        gap: 8,
+        padding: 12,
+        borderBottom: border,
+      } as React.CSSProperties,
+      tab: (active: boolean) =>
+        ({
+          height: 32,
+          borderRadius: 8,
+          border,
+          background: active ? 'rgba(255,255,255,0.10)' : 'transparent',
+          color: active ? '#e7eaf3' : muted,
+          cursor: 'pointer',
+          fontSize: 12,
+          userSelect: 'none',
+        }) as React.CSSProperties,
+      body: {
+        flex: '1 1 auto',
+        minHeight: 0,
+        padding: 12,
+        overflow: 'auto',
+      } as React.CSSProperties,
+      sectionTitle: { fontSize: 12, fontWeight: 650, marginBottom: 8 } as React.CSSProperties,
+      help: { fontSize: 12, color: muted, lineHeight: 1.45 } as React.CSSProperties,
+      pill: {
+        display: 'inline-block',
+        padding: '2px 8px',
+        borderRadius: 999,
+        border,
+        background: 'rgba(255,255,255,0.06)',
+        fontSize: 11,
+        color: muted,
+        marginRight: 6,
+        marginBottom: 6,
+      } as React.CSSProperties,
+    };
+  }, []);
+
+  return (
+    <aside style={styles.root} aria-label="Left sidebar">
+      <div style={styles.header}>
+        <div style={styles.title}>Standalone</div>
+        <div style={styles.brand}>Hedral Viewer</div>
+      </div>
+
+      <div style={styles.tabs}>
+        <button style={styles.tab(tab === 'library')} onClick={() => setTab('library')}>
+          Library
+        </button>
+        <button style={styles.tab(tab === 'layers')} onClick={() => setTab('layers')}>
+          Layers
+        </button>
+        <button style={styles.tab(tab === 'views')} onClick={() => setTab('views')}>
+          Views
+        </button>
+        <button style={styles.tab(tab === 'workflows')} onClick={() => setTab('workflows')}>
+          Workflows
+        </button>
+      </div>
+
+      <div style={styles.body}>
+        <div style={styles.sectionTitle}>Left sidebar • {tab}</div>
+        <div style={styles.help}>
+          This is the standalone shell scaffold (ported from the prior UI’s 3-column structure). Next step is to
+          replace these placeholders with real panels (tree, layers, view presets, etc.).
+        </div>
+
+        <div style={{ height: 12 }} />
+
+        <div>
+          <span style={styles.pill}>Drag/drop</span>
+          <span style={styles.pill}>Search</span>
+          <span style={styles.pill}>Filters</span>
+        </div>
+      </div>
+    </aside>
+  );
+}
+
+
