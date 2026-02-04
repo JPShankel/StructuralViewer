@@ -6,6 +6,10 @@ import { deleteViewportCamera } from '@/stores/viewport-camera-store';
 
 const DRAG_MIME = 'application/x-hedral-panel-dnd';
 
+function countTabs(node: WorkspaceNode): number {
+  return node.kind === 'leaf' ? node.tabs.length : countTabs(node.a) + countTabs(node.b);
+}
+
 function parsePayload(dt: DataTransfer): DragPayload | null {
   // Note: Some browsers do not expose custom mime data during `dragover`,
   // but will provide it during `drop`. We also mirror into `text/plain`
@@ -23,6 +27,7 @@ function parsePayload(dt: DataTransfer): DragPayload | null {
 
 function LeafPanel({
   leaf,
+  canCloseTabs,
   onAddTab,
   onActivateTab,
   onCloseTab,
@@ -31,6 +36,7 @@ function LeafPanel({
   onBeginPanelDrag,
 }: {
   leaf: LeafNode;
+  canCloseTabs: boolean;
   onAddTab: (panelId: PanelId) => void;
   onActivateTab: (panelId: PanelId, tabId: string) => void;
   onCloseTab: (panelId: PanelId, tabId: string) => void;
@@ -215,7 +221,7 @@ function LeafPanel({
               title="Drag tab to move/tile"
             >
               <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{t.title}</span>
-              {leaf.tabs.length > 1 && (
+              {canCloseTabs && (
                 <span
                   style={styles.close}
                   onClick={(e) => {
@@ -337,6 +343,7 @@ function SplitView({
 
 export function PanelWorkspace() {
   const [state, dispatch] = useReducer(workspaceReducer, undefined, createInitialWorkspaceState);
+  const totalTabs = useMemo(() => countTabs(state.root), [state.root]);
 
   const styles = useMemo(() => {
     return {
@@ -354,10 +361,11 @@ export function PanelWorkspace() {
   }, []);
 
   const onCloseTab = useCallback((panelId: PanelId, tabId: string) => {
+    if (totalTabs <= 1) return; // don't allow closing the last remaining tab
     // Each viewport tab owns its camera instance; drop it when the tab is closed.
     deleteViewportCamera(tabId);
     dispatch({ type: 'CLOSE_TAB', panelId, tabId });
-  }, []);
+  }, [totalTabs]);
 
   const onHeaderDrop = useCallback((targetPanelId: PanelId, payload: DragPayload) => {
     if (payload.kind === 'tab') {
@@ -389,6 +397,7 @@ export function PanelWorkspace() {
         return (
           <LeafPanel
             leaf={node}
+            canCloseTabs={totalTabs > 1}
             onAddTab={onAddTab}
             onActivateTab={onActivateTab}
             onCloseTab={onCloseTab}
