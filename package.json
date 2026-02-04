@@ -4,7 +4,9 @@
   "description": "Hedral Viewer v2 - React + Three.js 3D building model viewer with ECS architecture",
   "main": "./dist/hedral-viewer.esm.js",
   "types": "./dist/index.d.ts",
-  "files": ["dist"],
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "dev": "vite",
     "build": "vite build && tsc --emitDeclarationOnly",
@@ -13,16 +15,18 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@react-three/drei": "^9.92.0",
+    "@react-three/fiber": "^8.15.0",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
+    "sql.js": "^1.13.0",
     "three": "^0.160.0",
-    "@react-three/fiber": "^8.15.0",
-    "@react-three/drei": "^9.92.0",
     "zustand": "^4.4.0"
   },
   "devDependencies": {
     "@types/react": "^18.2.0",
     "@types/react-dom": "^18.2.0",
+    "@types/sql.js": "^1.4.9",
     "@types/three": "^0.160.0",
     "@typescript-eslint/eslint-plugin": "^6.0.0",
     "@typescript-eslint/parser": "^6.0.0",
@@ -32,7 +36,15 @@
     "vite-plugin-dts": "^3.7.0",
     "vitest": "^1.1.0"
   },
-  "keywords": ["hedral", "viewer", "3d", "threejs", "react", "ecs", "bim"],
+  "keywords": [
+    "hedral",
+    "viewer",
+    "3d",
+    "threejs",
+    "react",
+    "ecs",
+    "bim"
+  ],
   "author": "Hedral",
   "license": "PROPRIETARY"
 }
