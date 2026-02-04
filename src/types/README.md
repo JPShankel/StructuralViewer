@@ -1,0 +1,2 @@
+# Types
+TypeScript type definitions
