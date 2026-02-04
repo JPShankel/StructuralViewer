@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { LeftSidebar } from '@/components/Sidebars/LeftSidebar/left-sidebar';
 import { RightSidebar } from '@/components/Sidebars/RightSidebar/right-sidebar';
 import { CentralPanel } from '@/components/Panels/CentralPanel/central-panel';
@@ -56,6 +56,15 @@ export function StandaloneShell() {
     },
     [endDrag, leftWidth, onPointerMove, rightWidth]
   );
+
+  // Cleanup global event listeners on unmount to prevent memory leaks
+  useEffect(() => {
+    return () => {
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', endDrag);
+      window.removeEventListener('pointercancel', endDrag);
+    };
+  }, [onPointerMove, endDrag]);
 
   const styles = useMemo(() => {
     const border = '1px solid rgba(255,255,255,0.08)';
