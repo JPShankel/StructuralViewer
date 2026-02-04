@@ -409,7 +409,7 @@ export function PanelWorkspace() {
       }
       return <SplitView node={node} path={path} onResize={onResize} renderNode={renderNode} />;
     },
-    [onActivateTab, onAddTab, onBeginPanelDrag, onCloseTab, onHeaderDrop, onResize, onTileDrop]
+    [onActivateTab, onAddTab, onBeginPanelDrag, onCloseTab, onHeaderDrop, onResize, onTileDrop, totalTabs]
   );
 
   return (
