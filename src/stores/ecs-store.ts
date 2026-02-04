@@ -40,6 +40,10 @@ function countByType(entities: HedralDbEntityRow[]) {
 }
 
 export function createEcsStore() {
+  // Guards against async race conditions when hydration is triggered multiple times rapidly.
+  // Only the latest hydration attempt is allowed to commit results to state.
+  let hydrateGeneration = 0;
+
   return createStore<EcsState>((set, get) => ({
     status: 'idle',
     error: null,
@@ -52,12 +56,18 @@ export function createEcsStore() {
     entityCountsByType: {},
 
     hydrateFromAssetDb: async (opts) => {
+      const generation = ++hydrateGeneration;
+      const isStale = () => generation !== hydrateGeneration;
+
       const dbUrl = opts?.dbUrl ?? getDefaultAssetDbUrl();
 
       set({ status: 'loading', error: null, dbUrl });
       try {
         const db = await openSqliteDbFromUrl(dbUrl);
         try {
+          // A newer hydration started while we were awaiting; ignore this result.
+          if (isStale()) return;
+
           const projects = queryProjects(db).filter((p) => !p.isDeleted);
           const activeProjectId =
             opts?.activeProjectId ?? get().activeProjectId ?? projects[0]?.id ?? null;
@@ -72,6 +82,8 @@ export function createEcsStore() {
             entitiesByApplicationId[e.applicationId] = e;
           }
 
+          if (isStale()) return;
+
           set({
             status: 'ready',
             error: null,
@@ -85,6 +97,7 @@ export function createEcsStore() {
         }
       } catch (e) {
         const msg = e instanceof Error ? e.message : String(e);
+        if (isStale()) return;
         set({ status: 'error', error: msg });
       }
     },
