@@ -1,9 +1,16 @@
 import React, { useMemo, useState } from 'react';
+import { useEcsStore } from '@/contexts/ECSContext';
 
 type LeftTab = 'library' | 'layers' | 'views' | 'workflows';
 
 export function LeftSidebar() {
   const [tab, setTab] = useState<LeftTab>('library');
+
+  const ecsStatus = useEcsStore((s) => s.status);
+  const ecsError = useEcsStore((s) => s.error);
+  const activeProjectId = useEcsStore((s) => s.activeProjectId);
+  const projectsCount = useEcsStore((s) => s.projects.length);
+  const entityCountsByType = useEcsStore((s) => s.entityCountsByType);
 
   const styles = useMemo(() => {
     const border = '1px solid rgba(255,255,255,0.08)';
@@ -46,6 +53,7 @@ export function LeftSidebar() {
       } as React.CSSProperties,
       sectionTitle: { fontSize: 12, fontWeight: 650, marginBottom: 8 } as React.CSSProperties,
       help: { fontSize: 12, color: muted, lineHeight: 1.45 } as React.CSSProperties,
+      kv: { fontSize: 12, color: muted, lineHeight: 1.5 } as React.CSSProperties,
       pill: {
         display: 'inline-block',
         padding: '2px 8px',
@@ -87,6 +95,24 @@ export function LeftSidebar() {
         <div style={styles.help}>
           This is the standalone shell scaffold (ported from the prior UI’s 3-column structure). Next step is to
           replace these placeholders with real panels (tree, layers, view presets, etc.).
+        </div>
+
+        <div style={{ height: 12 }} />
+
+        <div style={styles.sectionTitle}>ECS ingestion</div>
+        <div style={styles.kv}>status: {ecsStatus}</div>
+        <div style={styles.kv}>projects: {projectsCount}</div>
+        <div style={styles.kv}>activeProjectId: {activeProjectId ? activeProjectId.slice(0, 8) : '(none)'}</div>
+        {ecsError && <div style={{ ...styles.kv, color: '#ff8a8a' }}>error: {ecsError}</div>}
+        <div style={{ height: 10 }} />
+        <div style={styles.kv}>
+          {Object.keys(entityCountsByType)
+            .sort()
+            .map((k) => (
+              <span key={k} style={styles.pill}>
+                {k}: {entityCountsByType[k]}
+              </span>
+            ))}
         </div>
 
         <div style={{ height: 12 }} />
