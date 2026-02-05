@@ -54,6 +54,39 @@ function pickActiveProjectId(
   return projects[0]?.id ?? null;
 }
 
+interface DbDerivedState {
+  projects: HedralDbProjectRow[];
+  activeProjectId: string | null;
+  entitiesByApplicationId: Record<string, HedralDbEntityRow>;
+  entityCountsByType: Record<string, number>;
+}
+
+function getDbState(
+  db: ReturnType<typeof openSqliteDbFromUrl> extends Promise<infer T> ? T : never,
+  preferredProjectId: string | null | undefined,
+  allowMissing = false
+): DbDerivedState {
+  const projects = queryProjects(db).filter((p) => !p.isDeleted);
+  const activeProjectId = pickActiveProjectId(projects, preferredProjectId, allowMissing);
+
+  let entities: HedralDbEntityRow[] = [];
+  if (activeProjectId) {
+    entities = queryEntitiesByProjectId(db, activeProjectId);
+  }
+
+  const entitiesByApplicationId: Record<string, HedralDbEntityRow> = {};
+  for (const e of entities) {
+    entitiesByApplicationId[e.applicationId] = e;
+  }
+
+  return {
+    projects,
+    activeProjectId,
+    entitiesByApplicationId,
+    entityCountsByType: countByType(entities),
+  };
+}
+
 export function createEcsStore() {
   // Guards against async race conditions when hydration is triggered multiple times rapidly.
   // Only the latest hydration attempt is allowed to commit results to state.
@@ -84,30 +117,16 @@ export function createEcsStore() {
           // A newer hydration started while we were awaiting; ignore this result.
           if (isStale()) return;
 
-          const projects = queryProjects(db).filter((p) => !p.isDeleted);
           const prefersOverride = Object.prototype.hasOwnProperty.call(opts ?? {}, 'activeProjectId');
           const preferredProjectId = prefersOverride ? opts?.activeProjectId : get().activeProjectId;
-          const activeProjectId = pickActiveProjectId(projects, preferredProjectId, prefersOverride);
-
-          let entities: HedralDbEntityRow[] = [];
-          if (activeProjectId) {
-            entities = queryEntitiesByProjectId(db, activeProjectId);
-          }
-
-          const entitiesByApplicationId: Record<string, HedralDbEntityRow> = {};
-          for (const e of entities) {
-            entitiesByApplicationId[e.applicationId] = e;
-          }
+          const derivedState = getDbState(db, preferredProjectId, prefersOverride);
 
           if (isStale()) return;
 
           set({
             status: 'ready',
             error: null,
-            projects,
-            activeProjectId,
-            entitiesByApplicationId,
-            entityCountsByType: countByType(entities),
+            ...derivedState,
           });
         } finally {
           db.close();
@@ -147,28 +166,14 @@ export function createEcsStore() {
         try {
           if (isStale()) return;
 
-          const projects = queryProjects(db).filter((p) => !p.isDeleted);
-          const activeProjectId = pickActiveProjectId(projects, null);
-
-          let entities: HedralDbEntityRow[] = [];
-          if (activeProjectId) {
-            entities = queryEntitiesByProjectId(db, activeProjectId);
-          }
-
-          const entitiesByApplicationId: Record<string, HedralDbEntityRow> = {};
-          for (const e of entities) {
-            entitiesByApplicationId[e.applicationId] = e;
-          }
+          const derivedState = getDbState(db, null);
 
           if (isStale()) return;
 
           set({
             status: 'ready',
             error: null,
-            projects,
-            activeProjectId,
-            entitiesByApplicationId,
-            entityCountsByType: countByType(entities),
+            ...derivedState,
           });
         } finally {
           db.close();
@@ -194,28 +199,14 @@ export function createEcsStore() {
           try {
             if (isStale()) return;
 
-            const projects = queryProjects(db).filter((p) => !p.isDeleted);
-            const activeProjectId = pickActiveProjectId(projects, projectId, true);
-
-            let entities: HedralDbEntityRow[] = [];
-            if (activeProjectId) {
-              entities = queryEntitiesByProjectId(db, activeProjectId);
-            }
-
-            const entitiesByApplicationId: Record<string, HedralDbEntityRow> = {};
-            for (const e of entities) {
-              entitiesByApplicationId[e.applicationId] = e;
-            }
+            const derivedState = getDbState(db, projectId, true);
 
             if (isStale()) return;
 
             set({
               status: 'ready',
               error: null,
-              projects,
-              activeProjectId,
-              entitiesByApplicationId,
-              entityCountsByType: countByType(entities),
+              ...derivedState,
             });
           } finally {
             db.close();
