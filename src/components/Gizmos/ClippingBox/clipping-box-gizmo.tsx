@@ -1,9 +1,9 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { TransformControls } from '@react-three/drei';
 import { useThree } from '@react-three/fiber';
 
-import { useClippingBoxStore } from '@/stores/clipping-box-store';
+import { useClippingBoxStore, useGizmoKeyboardShortcuts } from '@/stores/clipping-box-store';
 
 function useStableEdgesGeometry() {
   return useMemo(() => {
@@ -18,6 +18,7 @@ function useStableEdgesGeometry() {
 export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
   const initViewportBox = useClippingBoxStore((s) => s.initViewportBox);
   const setTransform = useClippingBoxStore((s) => s.setTransform);
+  const gizmoToolMode = useClippingBoxStore((s) => s.gizmoToolMode);
 
   const box = useClippingBoxStore((s) => s.boxesByViewportId[viewportId]);
 
@@ -27,7 +28,9 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
 
   const groupRef = useRef<THREE.Group>(null);
   const edges = useStableEdgesGeometry();
-  const [mode, setMode] = useState<'translate' | 'rotate' | 'scale'>('translate');
+
+  // Register global keyboard shortcuts (uses reference counting to prevent duplicates)
+  useGizmoKeyboardShortcuts();
 
   useEffect(() => {
     return () => {
@@ -69,7 +72,7 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
 
   return (
     <TransformControls
-      mode={mode}
+      mode={gizmoToolMode}
       onMouseDown={() => {
         if (controls && typeof controls === 'object' && 'enabled' in controls) {
           controls.enabled = false;
