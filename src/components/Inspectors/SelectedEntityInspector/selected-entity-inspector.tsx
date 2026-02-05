@@ -3,12 +3,12 @@ import React, { useMemo, useState } from 'react';
 import { useEcsStore } from '@/contexts/ECSContext';
 import { useSelectionStore } from '@/contexts/SelectionContext';
 
-function safeJsonPretty(raw: string): { pretty: string; parsed: unknown | null } {
+function safeJsonPretty(raw: string): { pretty: string; parsed: unknown; success: boolean } {
   try {
     const parsed = JSON.parse(raw) as unknown;
-    return { parsed, pretty: JSON.stringify(parsed, null, 2) };
+    return { parsed, pretty: JSON.stringify(parsed, null, 2), success: true };
   } catch {
-    return { parsed: null, pretty: raw };
+    return { parsed: null, pretty: raw, success: false };
   }
 }
 
@@ -165,7 +165,7 @@ export function SelectedEntityInspector() {
         >
           <div style={styles.sectionTitle}>JSON</div>
           <div style={{ fontSize: 12, color: 'rgba(231,234,243,0.72)' }}>
-            {json?.parsed ? 'parsed' : 'raw'}
+            {json?.success ? 'parsed' : 'raw'}
           </div>
         </summary>
         <div style={styles.monoBlock}>{json?.pretty ?? ''}</div>
