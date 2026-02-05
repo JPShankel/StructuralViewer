@@ -1,7 +1,7 @@
 import { createStore } from 'zustand/vanilla';
 
 import type { HedralDbEntityRow, HedralDbProjectRow } from '@/types/db';
-import { openSqliteDbFromUrl, queryEntitiesByProjectId, queryProjects } from '@/core/loaders/ecs-db';
+import { openSqliteDbFromBytes, openSqliteDbFromUrl, queryEntitiesByProjectId, queryProjects } from '@/core/loaders/ecs-db';
 
 export type EcsHydrationStatus = 'idle' | 'loading' | 'ready' | 'error';
 
@@ -10,6 +10,7 @@ export interface EcsState {
   error: string | null;
 
   dbUrl: string | null;
+  dbBytes: Uint8Array | null;
   projects: HedralDbProjectRow[];
   activeProjectId: string | null;
 
@@ -20,6 +21,7 @@ export interface EcsState {
   entityCountsByType: Record<string, number>;
 
   hydrateFromAssetDb: (opts?: { dbUrl?: string; activeProjectId?: string | null }) => Promise<void>;
+  hydrateFromFile: (file: File) => Promise<void>;
   hydrateProject: (projectId: string) => Promise<void>;
 }
 
@@ -39,6 +41,13 @@ function countByType(entities: HedralDbEntityRow[]) {
   return out;
 }
 
+function pickActiveProjectId(projects: HedralDbProjectRow[], preferredId?: string | null) {
+  if (preferredId && projects.some((p) => p.id === preferredId)) {
+    return preferredId;
+  }
+  return projects[0]?.id ?? null;
+}
+
 export function createEcsStore() {
   // Guards against async race conditions when hydration is triggered multiple times rapidly.
   // Only the latest hydration attempt is allowed to commit results to state.
@@ -49,6 +58,7 @@ export function createEcsStore() {
     error: null,
 
     dbUrl: null,
+    dbBytes: null,
     projects: [],
     activeProjectId: null,
 
@@ -61,7 +71,7 @@ export function createEcsStore() {
 
       const dbUrl = opts?.dbUrl ?? getDefaultAssetDbUrl();
 
-      set({ status: 'loading', error: null, dbUrl });
+      set({ status: 'loading', error: null, dbUrl, dbBytes: null });
       try {
         const db = await openSqliteDbFromUrl(dbUrl);
         try {
@@ -69,8 +79,62 @@ export function createEcsStore() {
           if (isStale()) return;
 
           const projects = queryProjects(db).filter((p) => !p.isDeleted);
-          const activeProjectId =
-            opts?.activeProjectId ?? get().activeProjectId ?? projects[0]?.id ?? null;
+          const preferredProjectId = opts?.activeProjectId ?? get().activeProjectId;
+          const activeProjectId = pickActiveProjectId(projects, preferredProjectId);
+
+          let entities: HedralDbEntityRow[] = [];
+          if (activeProjectId) {
+            entities = queryEntitiesByProjectId(db, activeProjectId);
+          }
+
+          const entitiesByApplicationId: Record<string, HedralDbEntityRow> = {};
+          for (const e of entities) {
+            entitiesByApplicationId[e.applicationId] = e;
+          }
+
+          if (isStale()) return;
+
+          set({
+            status: 'ready',
+            error: null,
+            projects,
+            activeProjectId,
+            entitiesByApplicationId,
+            entityCountsByType: countByType(entities),
+          });
+        } finally {
+          db.close();
+        }
+      } catch (e) {
+        const msg = e instanceof Error ? e.message : String(e);
+        if (isStale()) return;
+        set({ status: 'error', error: msg });
+      }
+    },
+
+    hydrateFromFile: async (file) => {
+      const generation = ++hydrateGeneration;
+      const isStale = () => generation !== hydrateGeneration;
+      const bytes = new Uint8Array(await file.arrayBuffer());
+
+      set({
+        status: 'loading',
+        error: null,
+        dbUrl: file.name,
+        dbBytes: bytes,
+        projects: [],
+        activeProjectId: null,
+        entitiesByApplicationId: {},
+        entityCountsByType: {},
+      });
+
+      try {
+        const db = await openSqliteDbFromBytes(bytes);
+        try {
+          if (isStale()) return;
+
+          const projects = queryProjects(db).filter((p) => !p.isDeleted);
+          const activeProjectId = pickActiveProjectId(projects, null);
 
           let entities: HedralDbEntityRow[] = [];
           if (activeProjectId) {
@@ -104,6 +168,52 @@ export function createEcsStore() {
 
     hydrateProject: async (projectId) => {
       const dbUrl = get().dbUrl ?? getDefaultAssetDbUrl();
+      const dbBytes = get().dbBytes;
+
+      if (dbBytes) {
+        const generation = ++hydrateGeneration;
+        const isStale = () => generation !== hydrateGeneration;
+
+        set({ status: 'loading', error: null, dbUrl, dbBytes });
+        try {
+          const db = await openSqliteDbFromBytes(dbBytes);
+          try {
+            if (isStale()) return;
+
+            const projects = queryProjects(db).filter((p) => !p.isDeleted);
+            const activeProjectId = pickActiveProjectId(projects, projectId);
+
+            let entities: HedralDbEntityRow[] = [];
+            if (activeProjectId) {
+              entities = queryEntitiesByProjectId(db, activeProjectId);
+            }
+
+            const entitiesByApplicationId: Record<string, HedralDbEntityRow> = {};
+            for (const e of entities) {
+              entitiesByApplicationId[e.applicationId] = e;
+            }
+
+            if (isStale()) return;
+
+            set({
+              status: 'ready',
+              error: null,
+              projects,
+              activeProjectId,
+              entitiesByApplicationId,
+              entityCountsByType: countByType(entities),
+            });
+          } finally {
+            db.close();
+          }
+        } catch (e) {
+          const msg = e instanceof Error ? e.message : String(e);
+          if (isStale()) return;
+          set({ status: 'error', error: msg });
+        }
+        return;
+      }
+
       await get().hydrateFromAssetDb({ dbUrl, activeProjectId: projectId });
     },
   }));

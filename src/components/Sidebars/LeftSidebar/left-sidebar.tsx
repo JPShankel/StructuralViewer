@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { useEcsStore } from '@/contexts/ECSContext';
 import { useViewOptionsStore } from '@/stores/view-options-store';
 import { LayersTab } from './layers-tab';
@@ -14,6 +14,10 @@ export function LeftSidebar() {
   const activeProjectId = useEcsStore((s) => s.activeProjectId);
   const projectsCount = useEcsStore((s) => s.projects.length);
   const entityCountsByType = useEcsStore((s) => s.entityCountsByType);
+  const hydrateFromFile = useEcsStore((s) => s.hydrateFromFile);
+  const hydrateFromAssetDb = useEcsStore((s) => s.hydrateFromAssetDb);
+
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const physical = useViewOptionsStore((s) => s.physical);
   const analytical = useViewOptionsStore((s) => s.analytical);
@@ -36,6 +40,12 @@ export function LeftSidebar() {
         padding: '8px 12px 6px',
         borderBottom: border,
       } as React.CSSProperties,
+      headerTop: {
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: 8,
+      } as React.CSSProperties,
       title: {
         fontSize: 10,
         letterSpacing: 1.4,
@@ -43,6 +53,25 @@ export function LeftSidebar() {
         color: sidebarTheme.mutedForeground,
       } as React.CSSProperties,
       brand: { fontSize: 14, marginTop: 4, fontWeight: 600 } as React.CSSProperties,
+      headerButton: {
+        height: 24,
+        padding: '0 10px',
+        borderRadius: 6,
+        border,
+        background: sidebarTheme.accentSoft,
+        color: sidebarTheme.foreground,
+        cursor: 'pointer',
+        fontSize: 10,
+        fontWeight: 600,
+        textTransform: 'uppercase',
+        letterSpacing: 1.1,
+        userSelect: 'none',
+      } as React.CSSProperties,
+      headerButtons: {
+        display: 'flex',
+        alignItems: 'center',
+        gap: 6,
+      } as React.CSSProperties,
       tabs: {
         display: 'grid',
         gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
@@ -108,7 +137,37 @@ export function LeftSidebar() {
   return (
     <aside style={styles.root} aria-label="Left sidebar">
       <div style={styles.header}>
-        <div style={styles.title}>Standalone</div>
+        <div style={styles.headerTop}>
+          <div style={styles.title}>Standalone</div>
+          <div style={styles.headerButtons}>
+            <button
+              style={styles.headerButton}
+              onClick={() => void hydrateFromAssetDb()}
+              disabled={ecsStatus === 'loading'}
+            >
+              Default DB
+            </button>
+            <button
+              style={styles.headerButton}
+              onClick={() => fileInputRef.current?.click()}
+              disabled={ecsStatus === 'loading'}
+            >
+              Load DB
+            </button>
+          </div>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".db"
+            style={{ display: 'none' }}
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (!file) return;
+              void hydrateFromFile(file);
+              e.currentTarget.value = '';
+            }}
+          />
+        </div>
         <div style={styles.brand}>Hedral Viewer</div>
       </div>
 

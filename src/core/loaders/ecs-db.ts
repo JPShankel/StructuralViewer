@@ -30,6 +30,11 @@ export async function openSqliteDbFromUrl(dbUrl: string): Promise<Database> {
   return new SQL.Database(bytes);
 }
 
+export async function openSqliteDbFromBytes(bytes: Uint8Array): Promise<Database> {
+  const SQL = await getSql();
+  return new SQL.Database(bytes);
+}
+
 function execAll(db: Database, sql: string, params: Array<string | number | null> = []): any[] {
   const stmt = db.prepare(sql);
   try {
