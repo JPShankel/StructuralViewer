@@ -40,6 +40,28 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
 
   const controls = useThree((s) => s.controls as any | undefined);
 
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      // Ignore keyboard shortcuts when typing in input fields
+      const target = e.target as HTMLElement;
+      if (
+        target.tagName === 'INPUT' ||
+        target.tagName === 'TEXTAREA' ||
+        target.isContentEditable
+      ) {
+        return;
+      }
+
+      const k = e.key.toLowerCase();
+      if (k === 't') setMode('translate');
+      if (k === 'r') setMode('rotate');
+      if (k === 's') setMode('scale');
+      if (k === 'escape') setMode('translate');
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
   const styles = useMemo(() => {
     return {
       lineColor: '#6ea8ff',
