@@ -1,6 +1,9 @@
+import { useEffect } from 'react';
 import { create } from 'zustand';
 
 export type ClippingBoxMode = 'inside' | 'outside';
+
+export type GizmoToolMode = 'translate' | 'rotate' | 'scale';
 
 export type ClippingBoxState = {
   enabled: boolean;
@@ -33,12 +36,16 @@ function clampSize(v: [number, number, number]): [number, number, number] {
 export interface ClippingBoxStore {
   boxesByViewportId: Record<string, ClippingBoxState | undefined>;
 
+  /** Global gizmo tool mode shared across all viewports */
+  gizmoToolMode: GizmoToolMode;
+
   initViewportBox: (viewportId: string) => void;
   deleteViewportBox: (viewportId: string) => void;
 
   setEnabled: (viewportId: string, enabled: boolean) => void;
   toggleEnabled: (viewportId: string) => void;
   setMode: (viewportId: string, mode: ClippingBoxMode) => void;
+  setGizmoToolMode: (mode: GizmoToolMode) => void;
   setTransform: (
     viewportId: string,
     next: Partial<Pick<ClippingBoxState, 'position' | 'rotation' | 'size'>>
@@ -47,6 +54,7 @@ export interface ClippingBoxStore {
 
 export const useClippingBoxStore = create<ClippingBoxStore>((set, get) => ({
   boxesByViewportId: {},
+  gizmoToolMode: 'translate',
 
   initViewportBox: (viewportId) => {
     if (!viewportId) return;
@@ -97,6 +105,10 @@ export const useClippingBoxStore = create<ClippingBoxStore>((set, get) => ({
     });
   },
 
+  setGizmoToolMode: (mode) => {
+    set({ gizmoToolMode: mode });
+  },
+
   setTransform: (viewportId, next) => {
     get().initViewportBox(viewportId);
     set((s) => {
@@ -116,4 +128,37 @@ export const useClippingBoxStore = create<ClippingBoxStore>((set, get) => ({
   },
 }));
 
+/** Module-level counter to track active gizmo keyboard listener registrations */
+let gizmoKeyboardListenerCount = 0;
+let gizmoKeyboardHandler: ((e: KeyboardEvent) => void) | null = null;
 
+/**
+ * Hook to register global keyboard shortcuts for gizmo tool mode.
+ * Uses reference counting so multiple gizmo instances can safely call this hook,
+ * but only one listener is registered. The listener is removed when the last
+ * component using it unmounts.
+ */
+export function useGizmoKeyboardShortcuts() {
+  useEffect(() => {
+    gizmoKeyboardListenerCount++;
+
+    if (gizmoKeyboardListenerCount === 1) {
+      gizmoKeyboardHandler = (e: KeyboardEvent) => {
+        const k = e.key.toLowerCase();
+        if (k === 't') useClippingBoxStore.getState().setGizmoToolMode('translate');
+        if (k === 'r') useClippingBoxStore.getState().setGizmoToolMode('rotate');
+        if (k === 's') useClippingBoxStore.getState().setGizmoToolMode('scale');
+        if (k === 'escape') useClippingBoxStore.getState().setGizmoToolMode('translate');
+      };
+      window.addEventListener('keydown', gizmoKeyboardHandler);
+    }
+
+    return () => {
+      gizmoKeyboardListenerCount--;
+      if (gizmoKeyboardListenerCount === 0 && gizmoKeyboardHandler) {
+        window.removeEventListener('keydown', gizmoKeyboardHandler);
+        gizmoKeyboardHandler = null;
+      }
+    };
+  }, []);
+}
