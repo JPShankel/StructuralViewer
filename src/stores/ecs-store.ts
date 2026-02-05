@@ -122,13 +122,14 @@ export function createEcsStore() {
     hydrateFromFile: async (file) => {
       const generation = ++hydrateGeneration;
       const isStale = () => generation !== hydrateGeneration;
-      const bytes = new Uint8Array(await file.arrayBuffer());
 
+      // Set loading state BEFORE reading the file to prevent double-submissions
+      // and provide immediate feedback to the user
       set({
         status: 'loading',
         error: null,
         dbUrl: file.name,
-        dbBytes: bytes,
+        dbBytes: null,
         projects: [],
         activeProjectId: null,
         entitiesByApplicationId: {},
@@ -136,6 +137,12 @@ export function createEcsStore() {
       });
 
       try {
+        // Read file buffer inside try/catch to handle read errors
+        const bytes = new Uint8Array(await file.arrayBuffer());
+        if (isStale()) return;
+
+        // Store the bytes for later use (e.g., project switching)
+        set({ dbBytes: bytes });
         const db = await openSqliteDbFromBytes(bytes);
         try {
           if (isStale()) return;
