@@ -3,6 +3,7 @@ import * as THREE from 'three';
 
 import { useEcsStore } from '@/contexts/ECSContext';
 import { useSelectionStore } from '@/contexts/SelectionContext';
+import { useLayersVisibilityStore } from '@/stores/layers-visibility-store';
 import { useViewOptionsStore } from '@/stores/view-options-store';
 import type {
   EcsDisplayGeometryItemDb,
@@ -89,6 +90,7 @@ function EcsVisualizedMesh({ m }: { m: VisualizedMesh }) {
   const setHovered = useSelectionStore((s) => s.setHovered);
   const clearHoveredIfMatches = useSelectionStore((s) => s.clearHoveredIfMatches);
   const setSelected = useSelectionStore((s) => s.setSelected);
+  const entityVisibility = useLayersVisibilityStore((s) => s.entityVisibility);
 
   const isHovered = useSelectionStore((s) => s.hovered?.meshKey === m.meshKey);
   const isSelected = useSelectionStore((s) => s.selected?.meshKey === m.meshKey);
@@ -96,6 +98,7 @@ function EcsVisualizedMesh({ m }: { m: VisualizedMesh }) {
   const displayColor = isSelected ? '#ffd166' : isHovered ? '#7bdff2' : m.color;
   const emissive = isSelected ? '#ff9f1c' : isHovered ? '#2ec4b6' : '#000000';
   const emissiveIntensity = isSelected ? 0.35 : isHovered ? 0.25 : 0;
+  const visible = entityVisibility[m.applicationId] ?? true;
 
   return (
     <mesh
@@ -104,6 +107,7 @@ function EcsVisualizedMesh({ m }: { m: VisualizedMesh }) {
       geometry={m.geometry}
       castShadow
       receiveShadow
+      visible={visible}
       userData={{ hedral: { applicationId: m.applicationId, meshKey: m.meshKey } }}
       onPointerOver={(e) => {
         e.stopPropagation();
