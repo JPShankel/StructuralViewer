@@ -184,6 +184,32 @@ export function LayersTab() {
     };
   }, []);
 
+  // Memoize expensive unassigned entity filtering and grouping
+  const { unassignedIds, unassignedByType } = useMemo(() => {
+    if (!index || index.levels.length === 0) {
+      return { unassignedIds: [] as string[], unassignedByType: new Map<string, string[]>() };
+    }
+
+    const levelIdSet = new Set(index.levels.map((l) => l.applicationId));
+    const unassignedIds = index.entities
+      .filter((e) => !e.levelIds.some((id) => levelIdSet.has(id)))
+      .map((e) => e.applicationId);
+
+    const unassignedByType = new Map<string, string[]>();
+    for (const id of unassignedIds) {
+      const e = index.entitiesByApplicationId[id];
+      if (!e) continue;
+      const arr = unassignedByType.get(e.typeId) ?? [];
+      arr.push(id);
+      unassignedByType.set(e.typeId, arr);
+    }
+    for (const [, arr] of unassignedByType) {
+      arr.sort((a, b) => (index.entitiesByApplicationId[a]?.name ?? '').localeCompare(index.entitiesByApplicationId[b]?.name ?? ''));
+    }
+
+    return { unassignedIds, unassignedByType };
+  }, [index]);
+
   if (ecsStatus !== 'ready') {
     return (
       <div>
@@ -261,23 +287,6 @@ export function LayersTab() {
     if (index.levels.length === 0) {
       // Fall back: group by type only
       return renderByEntityType();
-    }
-
-    const levelIdSet = new Set(index.levels.map((l) => l.applicationId));
-    const unassignedIds = index.entities
-      .filter((e) => !e.levelIds.some((id) => levelIdSet.has(id)))
-      .map((e) => e.applicationId);
-
-    const unassignedByType = new Map<string, string[]>();
-    for (const id of unassignedIds) {
-      const e = index.entitiesByApplicationId[id];
-      if (!e) continue;
-      const arr = unassignedByType.get(e.typeId) ?? [];
-      arr.push(id);
-      unassignedByType.set(e.typeId, arr);
-    }
-    for (const [, arr] of unassignedByType) {
-      arr.sort((a, b) => (index.entitiesByApplicationId[a]?.name ?? '').localeCompare(index.entitiesByApplicationId[b]?.name ?? ''));
     }
 
     return (
