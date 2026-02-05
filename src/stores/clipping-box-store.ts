@@ -24,6 +24,17 @@ const DEFAULT_BOX: ClippingBoxState = {
   size: [2, 2, 2],
 };
 
+/** Creates a fresh ClippingBoxState with cloned arrays to avoid shared references */
+function createDefaultBox(): ClippingBoxState {
+  return {
+    enabled: DEFAULT_BOX.enabled,
+    mode: DEFAULT_BOX.mode,
+    position: [...DEFAULT_BOX.position],
+    rotation: [...DEFAULT_BOX.rotation],
+    size: [...DEFAULT_BOX.size],
+  };
+}
+
 function clampSize(v: [number, number, number]): [number, number, number] {
   const min = 0.01;
   return [
@@ -61,7 +72,7 @@ export const useClippingBoxStore = create<ClippingBoxStore>((set, get) => ({
     const cur = get().boxesByViewportId[viewportId];
     if (cur) return;
     set((s) => ({
-      boxesByViewportId: { ...s.boxesByViewportId, [viewportId]: { ...DEFAULT_BOX } },
+      boxesByViewportId: { ...s.boxesByViewportId, [viewportId]: createDefaultBox() },
     }));
   },
 
@@ -80,7 +91,7 @@ export const useClippingBoxStore = create<ClippingBoxStore>((set, get) => ({
     set((s) => ({
       boxesByViewportId: {
         ...s.boxesByViewportId,
-        [viewportId]: { ...(s.boxesByViewportId[viewportId] ?? DEFAULT_BOX), enabled },
+        [viewportId]: { ...(s.boxesByViewportId[viewportId] ?? createDefaultBox()), enabled },
       },
     }));
   },
@@ -88,7 +99,7 @@ export const useClippingBoxStore = create<ClippingBoxStore>((set, get) => ({
   toggleEnabled: (viewportId) => {
     get().initViewportBox(viewportId);
     set((s) => {
-      const cur = s.boxesByViewportId[viewportId] ?? DEFAULT_BOX;
+      const cur = s.boxesByViewportId[viewportId] ?? createDefaultBox();
       return {
         boxesByViewportId: { ...s.boxesByViewportId, [viewportId]: { ...cur, enabled: !cur.enabled } },
       };
@@ -98,7 +109,7 @@ export const useClippingBoxStore = create<ClippingBoxStore>((set, get) => ({
   setMode: (viewportId, mode) => {
     get().initViewportBox(viewportId);
     set((s) => {
-      const cur = s.boxesByViewportId[viewportId] ?? DEFAULT_BOX;
+      const cur = s.boxesByViewportId[viewportId] ?? createDefaultBox();
       return {
         boxesByViewportId: { ...s.boxesByViewportId, [viewportId]: { ...cur, mode } },
       };
@@ -112,7 +123,7 @@ export const useClippingBoxStore = create<ClippingBoxStore>((set, get) => ({
   setTransform: (viewportId, next) => {
     get().initViewportBox(viewportId);
     set((s) => {
-      const cur = s.boxesByViewportId[viewportId] ?? DEFAULT_BOX;
+      const cur = s.boxesByViewportId[viewportId] ?? createDefaultBox();
       return {
         boxesByViewportId: {
           ...s.boxesByViewportId,
