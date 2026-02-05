@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { LeftSidebar } from '@/components/Sidebars/LeftSidebar/left-sidebar';
 import { RightSidebar } from '@/components/Sidebars/RightSidebar/right-sidebar';
 import { CentralPanel } from '@/components/Panels/CentralPanel/central-panel';
+import { sidebarTheme } from '@/components/Sidebars/Shared/sidebar-theme';
 
 function clamp(n: number, min: number, max: number) {
   return Math.max(min, Math.min(max, n));
@@ -67,47 +68,45 @@ export function StandaloneShell() {
   }, [onPointerMove, endDrag]);
 
   const styles = useMemo(() => {
-    const border = '1px solid rgba(255,255,255,0.08)';
-    const handleBg = 'rgba(255,255,255,0.06)';
     return {
       root: {
         width: '100%',
         height: '100vh',
         display: 'flex',
-        background: '#0b0f17',
-        color: '#e7eaf3',
-        fontFamily:
-          'ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji"',
+        background: sidebarTheme.appBackground,
+        color: sidebarTheme.foreground,
+        fontFamily: sidebarTheme.fontFamily,
       } as React.CSSProperties,
       left: {
         width: leftWidth,
         flex: '0 0 auto',
-        borderRight: border,
-        background: '#0f1625',
+        padding: sidebarTheme.padding,
+        background: sidebarTheme.appBackground,
       } as React.CSSProperties,
       handle: {
         width: 6,
         flex: '0 0 auto',
         cursor: 'col-resize',
-        background: handleBg,
+        background: 'transparent',
         touchAction: 'none',
       } as React.CSSProperties,
       handleLine: {
-        width: 1,
+        width: 2,
         height: '100%',
         margin: '0 auto',
-        background: 'rgba(255,255,255,0.10)',
+        background: sidebarTheme.borderSubtle,
+        borderRadius: 999,
       } as React.CSSProperties,
       center: {
         flex: '1 1 auto',
         minWidth: 0,
-        background: '#0b0f17',
+        background: sidebarTheme.appBackground,
       } as React.CSSProperties,
       right: {
         width: rightWidth,
         flex: '0 0 auto',
-        borderLeft: border,
-        background: '#0f1625',
+        padding: sidebarTheme.padding,
+        background: sidebarTheme.appBackground,
       } as React.CSSProperties,
     };
   }, [leftWidth, rightWidth]);

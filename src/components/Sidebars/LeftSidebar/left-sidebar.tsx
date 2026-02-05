@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { useEcsStore } from '@/contexts/ECSContext';
 import { useViewOptionsStore } from '@/stores/view-options-store';
 import { LayersTab } from './layers-tab';
+import { sidebarTheme } from '@/components/Sidebars/Shared/sidebar-theme';
 
 type LeftTab = 'library' | 'layers' | 'views' | 'workflows';
 
@@ -20,36 +21,47 @@ export function LeftSidebar() {
   const setAnalytical = useViewOptionsStore((s) => s.setAnalytical);
 
   const styles = useMemo(() => {
-    const border = '1px solid rgba(255,255,255,0.08)';
-    const muted = 'rgba(231,234,243,0.72)';
+    const border = `1px solid ${sidebarTheme.borderSubtle}`;
     return {
       root: {
         height: '100%',
         display: 'flex',
         flexDirection: 'column',
+        background: sidebarTheme.background,
+        color: sidebarTheme.foreground,
+        borderRadius: sidebarTheme.radius,
+        overflow: 'hidden',
       } as React.CSSProperties,
       header: {
-        padding: '12px 12px 10px',
+        padding: '8px 12px 6px',
         borderBottom: border,
       } as React.CSSProperties,
-      title: { fontSize: 12, letterSpacing: 1.2, textTransform: 'uppercase', color: muted } as React.CSSProperties,
-      brand: { fontSize: 14, marginTop: 6, fontWeight: 650 } as React.CSSProperties,
+      title: {
+        fontSize: 10,
+        letterSpacing: 1.4,
+        textTransform: 'uppercase',
+        color: sidebarTheme.mutedForeground,
+      } as React.CSSProperties,
+      brand: { fontSize: 14, marginTop: 4, fontWeight: 600 } as React.CSSProperties,
       tabs: {
         display: 'grid',
         gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
-        gap: 8,
-        padding: 12,
+        gap: 6,
+        padding: 8,
         borderBottom: border,
       } as React.CSSProperties,
       tab: (active: boolean) =>
         ({
-          height: 32,
-          borderRadius: 8,
+          height: 24,
+          borderRadius: 6,
           border,
-          background: active ? 'rgba(255,255,255,0.10)' : 'transparent',
-          color: active ? '#e7eaf3' : muted,
+          background: active ? sidebarTheme.accentSoft : 'transparent',
+          color: active ? sidebarTheme.foreground : sidebarTheme.mutedForeground,
           cursor: 'pointer',
-          fontSize: 12,
+          fontSize: 10,
+          fontWeight: 600,
+          textTransform: 'uppercase',
+          letterSpacing: 1.2,
           userSelect: 'none',
         }) as React.CSSProperties,
       body: {
@@ -58,9 +70,16 @@ export function LeftSidebar() {
         padding: 12,
         overflow: 'auto',
       } as React.CSSProperties,
-      sectionTitle: { fontSize: 12, fontWeight: 650, marginBottom: 8 } as React.CSSProperties,
-      help: { fontSize: 12, color: muted, lineHeight: 1.45 } as React.CSSProperties,
-      kv: { fontSize: 12, color: muted, lineHeight: 1.5 } as React.CSSProperties,
+      sectionTitle: {
+        fontSize: 11,
+        fontWeight: 600,
+        textTransform: 'uppercase',
+        letterSpacing: 0.8,
+        color: sidebarTheme.mutedForeground,
+        marginBottom: 8,
+      } as React.CSSProperties,
+      help: { fontSize: 12, color: sidebarTheme.mutedForeground, lineHeight: 1.45 } as React.CSSProperties,
+      kv: { fontSize: 12, color: sidebarTheme.mutedForeground, lineHeight: 1.5 } as React.CSSProperties,
       checkboxRow: {
         display: 'flex',
         alignItems: 'center',
@@ -70,16 +89,16 @@ export function LeftSidebar() {
       checkbox: {
         width: 14,
         height: 14,
-        accentColor: '#6ea8ff',
+        accentColor: sidebarTheme.primary,
       } as React.CSSProperties,
       pill: {
         display: 'inline-block',
         padding: '2px 8px',
         borderRadius: 999,
         border,
-        background: 'rgba(255,255,255,0.06)',
+        background: sidebarTheme.accent,
         fontSize: 11,
-        color: muted,
+        color: sidebarTheme.mutedForeground,
         marginRight: 6,
         marginBottom: 6,
       } as React.CSSProperties,
