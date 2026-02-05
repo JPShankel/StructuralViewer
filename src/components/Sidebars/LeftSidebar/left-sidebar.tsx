@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { useEcsStore } from '@/contexts/ECSContext';
 import { useViewOptionsStore } from '@/stores/view-options-store';
+import { LayersTab } from './layers-tab';
 
 type LeftTab = 'library' | 'layers' | 'views' | 'workflows';
 
@@ -108,60 +109,66 @@ export function LeftSidebar() {
       </div>
 
       <div style={styles.body}>
-        <div style={styles.sectionTitle}>Left sidebar • {tab}</div>
-        <div style={styles.help}>
-          This is the standalone shell scaffold (ported from the prior UI’s 3-column structure). Next step is to
-          replace these placeholders with real panels (tree, layers, view presets, etc.).
-        </div>
+        {tab === 'layers' ? (
+          <LayersTab />
+        ) : (
+          <>
+            <div style={styles.sectionTitle}>Left sidebar • {tab}</div>
+            <div style={styles.help}>
+              This is the standalone shell scaffold (ported from the prior UI’s 3-column structure). The Layers tab
+              now implements a real visibility tree; other tabs are still placeholders.
+            </div>
 
-        <div style={{ height: 12 }} />
+            <div style={{ height: 12 }} />
 
-        <div style={styles.sectionTitle}>ECS ingestion</div>
-        <div style={styles.kv}>status: {ecsStatus}</div>
-        <div style={styles.kv}>projects: {projectsCount}</div>
-        <div style={styles.kv}>activeProjectId: {activeProjectId ? activeProjectId.slice(0, 8) : '(none)'}</div>
-        {ecsError && <div style={{ ...styles.kv, color: '#ff8a8a' }}>error: {ecsError}</div>}
-        <div style={{ height: 10 }} />
+            <div style={styles.sectionTitle}>ECS ingestion</div>
+            <div style={styles.kv}>status: {ecsStatus}</div>
+            <div style={styles.kv}>projects: {projectsCount}</div>
+            <div style={styles.kv}>activeProjectId: {activeProjectId ? activeProjectId.slice(0, 8) : '(none)'}</div>
+            {ecsError && <div style={{ ...styles.kv, color: '#ff8a8a' }}>error: {ecsError}</div>}
+            <div style={{ height: 10 }} />
 
-        <div style={styles.sectionTitle}>Geometry</div>
-        <label style={styles.checkboxRow}>
-          <input
-            style={styles.checkbox}
-            type="checkbox"
-            checked={physical}
-            onChange={(e) => setPhysical(e.target.checked)}
-          />
-          <span style={styles.kv}>Physical</span>
-        </label>
-        <label style={styles.checkboxRow}>
-          <input
-            style={styles.checkbox}
-            type="checkbox"
-            checked={analytical}
-            onChange={(e) => setAnalytical(e.target.checked)}
-          />
-          <span style={styles.kv}>Analytical</span>
-        </label>
+            <div style={styles.sectionTitle}>Geometry</div>
+            <label style={styles.checkboxRow}>
+              <input
+                style={styles.checkbox}
+                type="checkbox"
+                checked={physical}
+                onChange={(e) => setPhysical(e.target.checked)}
+              />
+              <span style={styles.kv}>Physical</span>
+            </label>
+            <label style={styles.checkboxRow}>
+              <input
+                style={styles.checkbox}
+                type="checkbox"
+                checked={analytical}
+                onChange={(e) => setAnalytical(e.target.checked)}
+              />
+              <span style={styles.kv}>Analytical</span>
+            </label>
 
-        <div style={{ height: 10 }} />
+            <div style={{ height: 10 }} />
 
-        <div style={styles.kv}>
-          {Object.keys(entityCountsByType)
-            .sort()
-            .map((k) => (
-              <span key={k} style={styles.pill}>
-                {k}: {entityCountsByType[k]}
-              </span>
-            ))}
-        </div>
+            <div style={styles.kv}>
+              {Object.keys(entityCountsByType)
+                .sort()
+                .map((k) => (
+                  <span key={k} style={styles.pill}>
+                    {k}: {entityCountsByType[k]}
+                  </span>
+                ))}
+            </div>
 
-        <div style={{ height: 12 }} />
+            <div style={{ height: 12 }} />
 
-        <div>
-          <span style={styles.pill}>Drag/drop</span>
-          <span style={styles.pill}>Search</span>
-          <span style={styles.pill}>Filters</span>
-        </div>
+            <div>
+              <span style={styles.pill}>Drag/drop</span>
+              <span style={styles.pill}>Search</span>
+              <span style={styles.pill}>Filters</span>
+            </div>
+          </>
+        )}
       </div>
     </aside>
   );
