@@ -14,3 +14,6 @@ export * from './contexts';
 
 // Types
 export * from './types';
+
+// Host bridge
+export * from './bridge';
