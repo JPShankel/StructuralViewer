@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { SelectedEntityInspector } from '@/components/Inspectors/SelectedEntityInspector/selected-entity-inspector';
 
 type RightTab = 'inspector' | 'insights';
 
@@ -73,11 +74,14 @@ export function RightSidebar({ onClose }: { onClose?: () => void }) {
       </div>
 
       <div style={styles.body}>
-        <div style={styles.sectionTitle}>Right sidebar • {tab}</div>
-        <div style={styles.help}>
-          Placeholder for element properties, results, and analytics. Wire this to your selection context / ECS state
-          when ready.
-        </div>
+        {tab === 'inspector' ? (
+          <SelectedEntityInspector />
+        ) : (
+          <>
+            <div style={styles.sectionTitle}>Insights</div>
+            <div style={styles.help}>Placeholder for analysis and results.</div>
+          </>
+        )}
       </div>
     </aside>
   );

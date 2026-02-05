@@ -4,6 +4,7 @@ import { Grid, OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
 import { getViewportCamera } from '@/stores/viewport-camera-store';
 import { EcsGeometryVisualizer } from '@/visualizers/GeometryVisualizer/ecs-geometry-visualizer';
+import { useSelectionStore } from '@/contexts/SelectionContext';
 
 function CameraAspectSync({ camera }: { camera: THREE.PerspectiveCamera }) {
   const { size, invalidate } = useThree();
@@ -65,14 +66,23 @@ export function ViewportPanel({ viewportId }: { viewportId: string }) {
   }, []);
 
   const camera = useMemo(() => getViewportCamera(viewportId), [viewportId]);
+  const clearSelected = useSelectionStore((s) => s.clearSelected);
+  const setHovered = useSelectionStore((s) => s.setHovered);
 
   return (
     <div style={styles.root}>
-      <div style={styles.canvasWrap}>
+      <div style={styles.canvasWrap} onPointerLeave={() => setHovered(null)}>
         <Canvas
           shadows
           camera={camera}
           gl={{ antialias: true, powerPreference: 'high-performance' }}
+          onPointerMissed={(e) => {
+            // Clear selection when clicking empty space (left click only).
+            if (e.type === 'click' && (e as unknown as { button?: number }).button === 0) {
+              clearSelected();
+              setHovered(null);
+            }
+          }}
         >
           <CameraAspectSync camera={camera} />
           <ThreeDevtoolsObserver />
