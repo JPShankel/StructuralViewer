@@ -2,6 +2,7 @@ import React, { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 
 import { useEcsStore } from '@/contexts/ECSContext';
+import { useSelectionStore } from '@/contexts/SelectionContext';
 import { useViewOptionsStore } from '@/stores/view-options-store';
 import type {
   EcsDisplayGeometryItemDb,
@@ -12,7 +13,8 @@ import type {
 import { buildBufferGeometryFromInlineMeshDb } from '@/runtime/three/ecs/display-value-geometry';
 
 type VisualizedMesh = {
-  key: string;
+  meshKey: string;
+  applicationId: string;
   geometry: THREE.BufferGeometry;
   color: string;
   opacity: number;
@@ -79,15 +81,54 @@ function normalizeGeometryItem(item: EcsDisplayGeometryItemDb): {
   };
 }
 
-function makeMaterial(color: string, opacity: number) {
-  const mat = new THREE.MeshStandardMaterial({
-    color: new THREE.Color(color),
-    transparent: opacity < 1,
-    opacity: Math.max(0, Math.min(1, opacity)),
-    roughness: 0.6,
-    metalness: 0.0,
-  });
-  return mat;
+function clamp01(n: number) {
+  return Math.max(0, Math.min(1, n));
+}
+
+function EcsVisualizedMesh({ m }: { m: VisualizedMesh }) {
+  const setHovered = useSelectionStore((s) => s.setHovered);
+  const clearHoveredIfMatches = useSelectionStore((s) => s.clearHoveredIfMatches);
+  const setSelected = useSelectionStore((s) => s.setSelected);
+
+  const isHovered = useSelectionStore((s) => s.hovered?.meshKey === m.meshKey);
+  const isSelected = useSelectionStore((s) => s.selected?.meshKey === m.meshKey);
+
+  const displayColor = isSelected ? '#ffd166' : isHovered ? '#7bdff2' : m.color;
+  const emissive = isSelected ? '#ff9f1c' : isHovered ? '#2ec4b6' : '#000000';
+  const emissiveIntensity = isSelected ? 0.35 : isHovered ? 0.25 : 0;
+
+  return (
+    <mesh
+      key={m.meshKey}
+      name={`ecs:${m.meshKey}`}
+      geometry={m.geometry}
+      castShadow
+      receiveShadow
+      userData={{ hedral: { applicationId: m.applicationId, meshKey: m.meshKey } }}
+      onPointerOver={(e) => {
+        e.stopPropagation();
+        setHovered({ applicationId: m.applicationId, meshKey: m.meshKey });
+      }}
+      onPointerOut={(e) => {
+        e.stopPropagation();
+        clearHoveredIfMatches(m.meshKey);
+      }}
+      onClick={(e) => {
+        e.stopPropagation();
+        setSelected({ applicationId: m.applicationId, meshKey: m.meshKey });
+      }}
+    >
+      <meshStandardMaterial
+        color={new THREE.Color(displayColor)}
+        transparent={m.opacity < 1}
+        opacity={clamp01(m.opacity)}
+        roughness={0.6}
+        metalness={0.0}
+        emissive={new THREE.Color(emissive)}
+        emissiveIntensity={emissiveIntensity}
+      />
+    </mesh>
+  );
 }
 
 /**
@@ -132,7 +173,8 @@ export function EcsGeometryVisualizer() {
         });
 
         out.push({
-          key: `${appId}:${i}`,
+          meshKey: `${appId}:${i}`,
+          applicationId: appId,
           geometry: geom,
           color: g.color,
           opacity: g.opacity,
@@ -157,7 +199,7 @@ export function EcsGeometryVisualizer() {
   return (
     <group name="ecs-geometry-visualizer">
       {meshes.map((m) => (
-        <mesh key={m.key} geometry={m.geometry} material={makeMaterial(m.color, m.opacity)} castShadow receiveShadow />
+        <EcsVisualizedMesh key={m.meshKey} m={m} />
       ))}
     </group>
   );

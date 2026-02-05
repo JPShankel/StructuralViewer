@@ -5,6 +5,7 @@ import React from 'react';
 import { StandaloneShell } from './standalone-shell';
 import { EmbeddedShell } from './embedded-shell';
 import { EcsProvider } from '@/contexts/ECSContext';
+import { SelectionProvider } from '@/contexts/SelectionContext';
 
 export interface HedralViewerProps {
   mode: 'standalone' | 'embedded';
@@ -13,7 +14,9 @@ export interface HedralViewerProps {
 export const HedralViewer: React.FC<HedralViewerProps> = ({ mode }) => {
   return (
     <EcsProvider>
-      {mode === 'embedded' ? <EmbeddedShell /> : <StandaloneShell />}
+      <SelectionProvider>
+        {mode === 'embedded' ? <EmbeddedShell /> : <StandaloneShell />}
+      </SelectionProvider>
     </EcsProvider>
   );
 };
