@@ -56,7 +56,7 @@ function allComponentWrappers(parsed: EcsSerializedEntityJson): EcsSerializedCom
 
 function typeMatchesSuffix(fullType: unknown, suffix: string): boolean {
   if (typeof fullType !== 'string') return false;
-  return fullType === suffix || fullType.endsWith(suffix) || fullType.includes(suffix);
+  return fullType === suffix || fullType.endsWith(suffix);
 }
 
 function findFirstComponentData<T>(parsed: EcsSerializedEntityJson, typeSuffix: string): T | null {
