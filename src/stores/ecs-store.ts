@@ -41,9 +41,15 @@ function countByType(entities: HedralDbEntityRow[]) {
   return out;
 }
 
-function pickActiveProjectId(projects: HedralDbProjectRow[], preferredId?: string | null) {
-  if (preferredId && projects.some((p) => p.id === preferredId)) {
-    return preferredId;
+function pickActiveProjectId(
+  projects: HedralDbProjectRow[],
+  preferredId: string | null | undefined,
+  allowMissing = false
+) {
+  if (preferredId != null) {
+    if (allowMissing || projects.some((p) => p.id === preferredId)) {
+      return preferredId;
+    }
   }
   return projects[0]?.id ?? null;
 }
@@ -79,8 +85,9 @@ export function createEcsStore() {
           if (isStale()) return;
 
           const projects = queryProjects(db).filter((p) => !p.isDeleted);
-          const preferredProjectId = opts?.activeProjectId ?? get().activeProjectId;
-          const activeProjectId = pickActiveProjectId(projects, preferredProjectId);
+          const prefersOverride = Object.prototype.hasOwnProperty.call(opts ?? {}, 'activeProjectId');
+          const preferredProjectId = prefersOverride ? opts?.activeProjectId : get().activeProjectId;
+          const activeProjectId = pickActiveProjectId(projects, preferredProjectId, prefersOverride);
 
           let entities: HedralDbEntityRow[] = [];
           if (activeProjectId) {
@@ -181,7 +188,7 @@ export function createEcsStore() {
             if (isStale()) return;
 
             const projects = queryProjects(db).filter((p) => !p.isDeleted);
-            const activeProjectId = pickActiveProjectId(projects, projectId);
+            const activeProjectId = pickActiveProjectId(projects, projectId, true);
 
             let entities: HedralDbEntityRow[] = [];
             if (activeProjectId) {
