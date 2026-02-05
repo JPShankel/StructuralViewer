@@ -39,6 +39,16 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      // Ignore keyboard shortcuts when typing in input fields
+      const target = e.target as HTMLElement;
+      if (
+        target.tagName === 'INPUT' ||
+        target.tagName === 'TEXTAREA' ||
+        target.isContentEditable
+      ) {
+        return;
+      }
+
       const k = e.key.toLowerCase();
       if (k === 't') setMode('translate');
       if (k === 'r') setMode('rotate');
