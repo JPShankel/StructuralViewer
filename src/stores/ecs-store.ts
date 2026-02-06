@@ -22,6 +22,10 @@ export interface EcsState {
 
   hydrateFromAssetDb: (opts?: { dbUrl?: string; activeProjectId?: string | null }) => Promise<void>;
   hydrateFromFile: (file: File) => Promise<void>;
+  hydrateFromBytes: (
+    bytes: Uint8Array,
+    opts?: { dbLabel?: string; activeProjectId?: string | null }
+  ) => Promise<void>;
   hydrateProject: (projectId: string) => Promise<void>;
 }
 
@@ -167,6 +171,48 @@ export function createEcsStore() {
           if (isStale()) return;
 
           const derivedState = getDbState(db, null);
+
+          if (isStale()) return;
+
+          set({
+            status: 'ready',
+            error: null,
+            ...derivedState,
+          });
+        } finally {
+          db.close();
+        }
+      } catch (e) {
+        const msg = e instanceof Error ? e.message : String(e);
+        if (isStale()) return;
+        set({ status: 'error', error: msg });
+      }
+    },
+
+    hydrateFromBytes: async (bytes, opts) => {
+      const generation = ++hydrateGeneration;
+      const isStale = () => generation !== hydrateGeneration;
+
+      set({
+        status: 'loading',
+        error: null,
+        dbUrl: opts?.dbLabel ?? 'in-memory.db',
+        dbBytes: null,
+        projects: [],
+        activeProjectId: null,
+        entitiesByApplicationId: {},
+        entityCountsByType: {},
+      });
+
+      try {
+        if (isStale()) return;
+        set({ dbBytes: bytes });
+
+        const db = await openSqliteDbFromBytes(bytes);
+        try {
+          if (isStale()) return;
+
+          const derivedState = getDbState(db, opts?.activeProjectId ?? null, true);
 
           if (isStale()) return;
 
