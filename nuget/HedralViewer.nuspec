@@ -13,7 +13,7 @@
     </contentFiles>
   </metadata>
   <files>
-    <file src="dist\**\*" target="contentFiles\any\any\hedral-viewer\dist" />
+    <file src="..\dist\**\*" target="contentFiles\any\any\hedral-viewer\dist" />
   </files>
 </package>
 

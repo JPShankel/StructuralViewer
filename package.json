@@ -4,6 +4,14 @@
   "description": "Hedral Viewer v2 - React + Three.js 3D building model viewer with ECS architecture",
   "main": "./dist/hedral-viewer.esm.js",
   "types": "./dist/index.d.ts",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Hedral/Hedral-Viewer.git"
+  },
+  "homepage": "https://github.com/Hedral/Hedral-Viewer",
+  "bugs": {
+    "url": "https://github.com/Hedral/Hedral-Viewer/issues"
+  },
   "files": [
     "dist"
   ],
@@ -11,6 +19,7 @@
     "dev": "vite",
     "build": "vite build && tsc --emitDeclarationOnly",
     "build:nuget": "npm run build && nuget pack nuget/HedralViewer.nuspec",
+    "check:github-pat": "powershell -ExecutionPolicy Bypass -File scripts/publish/ensure-github-pat.ps1",
     "test": "vitest",
     "typecheck": "tsc --noEmit"
   },
