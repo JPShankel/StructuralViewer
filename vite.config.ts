@@ -25,10 +25,16 @@ export default defineConfig(({ command }) => {
     },
     build: {
       lib: {
-        entry: path.resolve(__dirname, 'src/index.ts'),
+        entry: {
+          index: path.resolve(__dirname, 'src/index.ts'),
+          internal: path.resolve(__dirname, 'src/internal.ts'),
+        },
         name: 'HedralViewer',
         formats: ['es', 'umd'],
-        fileName: (format) => {
+        fileName: (format, entryName) => {
+          if (entryName === 'internal') {
+            return format === 'es' ? 'internal' : `internal.${format}`;
+          }
           if (format === 'es') return 'hedral-viewer.esm';
           return `hedral-viewer.${format}`;
         },

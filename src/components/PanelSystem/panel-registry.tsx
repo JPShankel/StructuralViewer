@@ -8,7 +8,7 @@ export interface PanelDefinition {
   render: (tab: PanelTab) => React.ReactNode;
 }
 
-const REGISTRY: Record<PanelType, PanelDefinition> = {
+export const PANEL_REGISTRY: Record<PanelType, PanelDefinition> = {
   viewport: {
     type: 'viewport',
     title: 'Viewport',
@@ -17,7 +17,7 @@ const REGISTRY: Record<PanelType, PanelDefinition> = {
 };
 
 export function getPanelDefinition(type: PanelType): PanelDefinition {
-  return REGISTRY[type];
+  return PANEL_REGISTRY[type];
 }
 
 
