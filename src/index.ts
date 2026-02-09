@@ -10,6 +10,7 @@ export { LeftSidebar } from './components/Sidebars/LeftSidebar/left-sidebar';
 // Host bridge (public embedding surface)
 export { createHedralViewerBridge } from './bridge/host-bridge';
 export type {
+  HedralHydrationEntityPayload,
   HedralHydrationRequest,
   HedralPingPayload,
   HedralPingResponse,

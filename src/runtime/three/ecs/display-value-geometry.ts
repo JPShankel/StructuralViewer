@@ -31,12 +31,21 @@ export function decodeLegacyFacesToIndices(faces: number[]): Uint32Array {
 }
 
 export function buildBufferGeometryFromInlineMeshDb(mesh: EcsInlineMeshDb): THREE.BufferGeometry {
+  const vertexCount = mesh.vertices.length / 3;
+  const indices = decodeLegacyFacesToIndices(mesh.faces);
+  const triangleCount = indices.length / 3;
+  console.log('[Viewer2 display-value-geometry] buildBufferGeometryFromInlineMeshDb', {
+    vertexCount,
+    rawFacesLength: mesh.faces.length,
+    indexCount: indices.length,
+    triangleCount,
+  });
+
   const geom = new THREE.BufferGeometry();
 
   const positions = convertVertexArrayHedralInchesToThreeMeters(mesh.vertices);
   geom.setAttribute('position', new THREE.BufferAttribute(positions, 3));
 
-  const indices = decodeLegacyFacesToIndices(mesh.faces);
   if (indices.length > 0) {
     geom.setIndex(new THREE.BufferAttribute(indices, 1));
   }
