@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { EcsMeshEngine } from './EcsGeometryPipeline/EcsMeshEngine'
+import { EcsMeshEngine } from './EcsDataToThreeMeshPipeline/EcsMeshEngine'
 
 import Setup from './Setup/Setup';
 
