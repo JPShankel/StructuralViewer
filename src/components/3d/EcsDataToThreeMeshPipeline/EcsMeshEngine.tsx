@@ -1,14 +1,12 @@
 import { Outlines, Bvh } from '@react-three/drei';
-import { button, useControls } from 'leva';
 import * as THREE from 'three';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   BufferAttribute,
   BufferGeometry,
   Color,
   DoubleSide,
   Float32BufferAttribute,
-  InstancedMesh,
   Matrix4,
   MeshLambertMaterial,
 } from 'three';
@@ -20,6 +18,9 @@ import { useViewOptionsStore } from '@/stores/view-options-store';
 import { collectEcsDisplayValueMeshesThree } from './utils/ecsDisplayValueMeshes';
 
 import { logInstancingAuditSummary } from './utils/instancingAudit';
+import { InstancedMeshBucket } from './MeshBuckets/InstancedMeshBucket';
+import { UniqueMeshBucket } from './MeshBuckets/UniqueMeshBucket';
+import type { Bucket, Pick, PickTarget } from './MeshBuckets/types';
 
 type Disposables = {
   geometries: BufferGeometry[];
@@ -32,16 +33,6 @@ type BucketBuild = {
   materialKey: string;
   templatePositions: Float32Array;
   templateIndices: Uint32Array | null;
-  material: MeshLambertMaterial;
-  baseMatrices: Matrix4[];
-  targets: PickTarget[];
-};
-
-type Bucket = {
-  bucketKey: string;
-  geometryKey: string;
-  materialKey: string;
-  geometry: BufferGeometry;
   material: MeshLambertMaterial;
   baseMatrices: Matrix4[];
   targets: PickTarget[];
@@ -111,189 +102,6 @@ function buildGeometryFromEcsBuffers(
   return geometry;
 }
 
-type PickTarget = {
-  applicationId: string;
-  meshKey: string;
-};
-
-type Pick = { geometry: BufferGeometry; matrixWorld: Matrix4; target: PickTarget };
-
-function InstancedBucket({
-  bucket,
-  hiddenMatrix,
-  entityVisibility,
-  onPick,
-  onHover,
-  onClearHover,
-  onHoverPick,
-}: {
-  bucket: Bucket;
-  hiddenMatrix: Matrix4;
-  entityVisibility: Record<string, boolean>;
-  onPick: (pick: Pick) => void;
-  onHover: (target: PickTarget) => void;
-  onClearHover: () => void;
-  onHoverPick: (pick: Pick | null) => void;
-}) {
-  const ref = useRef<InstancedMesh | null>(null);
-  const tmpInstanceMatrix = useMemo(() => new Matrix4(), []);
-  const tmpWorldMatrix = useMemo(() => new Matrix4(), []);
-
-  // Keep constructor args stable; changing args causes R3F to recreate the underlying Three object.
-  const args = useMemo(
-    () => [bucket.geometry, bucket.material, bucket.baseMatrices.length] as const,
-    [bucket.geometry, bucket.material, bucket.baseMatrices.length],
-  );
-
-  // Populate instance matrices on bucket build OR visibility changes.
-  useLayoutEffect(() => {
-    const mesh = ref.current;
-    if (!mesh) return;
-    const count = bucket.baseMatrices.length;
-    for (let i = 0; i < count; i++) {
-      const target = bucket.targets[i];
-      const visible = target ? (entityVisibility[target.applicationId] ?? true) : true;
-      mesh.setMatrixAt(i, visible ? bucket.baseMatrices[i] : hiddenMatrix);
-    }
-    mesh.instanceMatrix.needsUpdate = true;
-  }, [bucket, entityVisibility, hiddenMatrix]);
-
-  return (
-    <instancedMesh
-      // eslint-disable-next-line react/no-unknown-property
-      ref={ref}
-      args={args}
-      frustumCulled={false}
-      name={`instanced:${bucket.bucketKey}`}
-      onPointerMove={(e) => {
-        e.stopPropagation();
-        const mesh = ref.current;
-        const instanceId = (e as any)?.instanceId;
-        if (!mesh || typeof instanceId !== 'number') return;
-        const target = bucket.targets[instanceId];
-        if (!target) return;
-        onHover(target);
-
-        mesh.getMatrixAt(instanceId, tmpInstanceMatrix);
-        tmpWorldMatrix.multiplyMatrices(mesh.matrixWorld, tmpInstanceMatrix);
-        onHoverPick({
-          geometry: mesh.geometry as BufferGeometry,
-          matrixWorld: tmpWorldMatrix.clone(),
-          target,
-        });
-      }}
-      onPointerOut={(e) => {
-        e.stopPropagation();
-        onClearHover();
-        onHoverPick(null);
-      }}
-      onPointerDown={(e) => {
-        e.stopPropagation();
-        const mesh = ref.current;
-        const instanceId = (e as any)?.instanceId;
-        if (!mesh || typeof instanceId !== 'number') return;
-        const target = bucket.targets[instanceId];
-        if (!target) return;
-        mesh.getMatrixAt(instanceId, tmpInstanceMatrix);
-        tmpWorldMatrix.multiplyMatrices(mesh.matrixWorld, tmpInstanceMatrix);
-        onPick({
-          geometry: mesh.geometry as BufferGeometry,
-          matrixWorld: tmpWorldMatrix.clone(),
-          target,
-        });
-      }}
-    />
-  );
-}
-
-function UninstancedBucketMeshes({
-  bucket,
-  materialMode,
-  entityVisibility,
-  onPick,
-  onHover,
-  onUnhover,
-  onHoverPick,
-}: {
-  bucket: Bucket;
-  materialMode: 'original' | 'red';
-  entityVisibility: Record<string, boolean>;
-  onPick: (pick: Pick) => void;
-  onHover: (target: PickTarget) => void;
-  onUnhover: (meshKey: string) => void;
-  onHoverPick: (pick: Pick | null) => void;
-}) {
-  const redMaterial = useMemo(
-    () =>
-      new MeshLambertMaterial({
-        color: 0xff0000,
-        side: DoubleSide,
-        polygonOffset: true,
-        polygonOffsetUnits: 1,
-        polygonOffsetFactor: 0,
-      }),
-    [],
-  );
-
-  useEffect(() => {
-    return () => {
-      redMaterial.dispose();
-    };
-  }, [redMaterial]);
-
-  return (
-    <>
-      {bucket.baseMatrices.map((matrix, i) => {
-        const target = bucket.targets[i];
-        if (!target) return null;
-        const visible = entityVisibility[target.applicationId] ?? true;
-        if (!visible) return null;
-
-        return (
-          <mesh
-            key={`${bucket.bucketKey}:${i}`}
-            geometry={bucket.geometry}
-            material={materialMode === 'red' ? redMaterial : bucket.material}
-            matrix={matrix}
-            matrixAutoUpdate={false}
-            frustumCulled={false}
-            name={`mesh:${bucket.bucketKey}:${i}`}
-            userData={{ hedral: target }}
-            onPointerOver={(e) => {
-              e.stopPropagation();
-              onHover(target);
-              const obj: any = e.object;
-              if (obj?.geometry) {
-                obj.updateWorldMatrix?.(true, false);
-                onHoverPick({
-                  geometry: obj.geometry as BufferGeometry,
-                  matrixWorld: obj.matrixWorld.clone(),
-                  target,
-                });
-              }
-            }}
-            onPointerOut={(e) => {
-              e.stopPropagation();
-              onUnhover(target.meshKey);
-              onHoverPick(null);
-            }}
-            onPointerDown={(e) => {
-              e.stopPropagation();
-              const obj: any = e.object;
-              if (!obj?.geometry) return;
-              obj.updateWorldMatrix?.(true, false);
-              onPick({
-                geometry: obj.geometry as BufferGeometry,
-                matrixWorld: obj.matrixWorld.clone(),
-                target,
-              });
-            }}
-          />
-        );
-      })}
-    </>
-  );
-}
 
 // Fast, low-collision-enough hash for keys (NOT crypto).
 function fnv1a32Update(hash: number, v: number) {
@@ -363,13 +171,7 @@ function subtractTranslation(positions: Float32Array, t: { cx: number; cy: numbe
   return out;
 }
 
-export function EcsMeshEngine({
-  minSimilarInstances = 1,
-}: {
-  minSimilarInstances?: number;
-}) {
-  const [rebuildToken, setRebuildToken] = useState(0);
-
+export function EcsMeshEngine() {
   const status = useEcsStore((s) => s.status);
   const entitiesByApplicationId = useEcsStore((s) => s.entitiesByApplicationId);
   const physicalEnabled = useViewOptionsStore((s) => s.physical);
@@ -379,20 +181,6 @@ export function EcsMeshEngine({
   const setSelected = useSelectionStore((s) => s.setSelected);
   const setHovered = useSelectionStore((s) => s.setHovered);
   const clearHoveredIfMatches = useSelectionStore((s) => s.clearHoveredIfMatches);
-
-  const { uninstancedMaterial, threshold } = useControls('ECS Instancing', {
-    threshold: {
-      value: minSimilarInstances,
-      min: 1,
-      max: 50,
-      step: 1,
-    },
-    uninstancedMaterial: {
-      value: 'original' as 'original' | 'red',
-      options: { original: 'original', red: 'red' },
-    },
-    regenerate: button(() => setRebuildToken((t) => t + 1)),
-  });
 
   const [build, setBuild] = useState<{ buckets: Bucket[]; disposables: Disposables } | null>(null);
   const [selectedPickCache, setSelectedPickCache] = useState<Pick | null>(null);
@@ -529,14 +317,15 @@ export function EcsMeshEngine({
     return () => {
       cancelled = true;
     };
-  }, [analyticalEnabled, entitiesByApplicationId, physicalEnabled, rebuildToken, status]);
+  }, [analyticalEnabled, entitiesByApplicationId, physicalEnabled, status]);
 
   const buckets = build?.buckets ?? [];
   if (buckets.length === 0) return null;
 
-  const t = Number.isFinite(threshold) ? Math.max(1, Math.floor(threshold)) : 1;
-  const instancedBuckets = buckets.filter((b) => b.baseMatrices.length > t);
-  const uninstancedBuckets = buckets.filter((b) => b.baseMatrices.length <= t);
+  // If the number of instances is greater than the threshold, use instancing.
+  const INSTANCING_THRESHOLD = 1;
+  const instancedBuckets = buckets.filter((b) => b.baseMatrices.length > INSTANCING_THRESHOLD);
+  const uniqueBuckets = buckets.filter((b) => b.baseMatrices.length <= INSTANCING_THRESHOLD);
 
   const stableHoveredPick =
     hoveredPickCache && hoveredMeshKey && hoveredPickCache.target.meshKey === hoveredMeshKey
@@ -560,7 +349,7 @@ export function EcsMeshEngine({
       <Bvh firstHitOnly>
         <group name="instanced-recreated-root">
           {instancedBuckets.map((b) => (
-            <InstancedBucket
+            <InstancedMeshBucket
               key={b.bucketKey}
               bucket={b}
               hiddenMatrix={hiddenMatrix}
@@ -574,11 +363,10 @@ export function EcsMeshEngine({
               }}
             />
           ))}
-          {uninstancedBuckets.map((b) => (
-            <UninstancedBucketMeshes
-              key={`${b.bucketKey}:uninstanced`}
+          {uniqueBuckets.map((b) => (
+            <UniqueMeshBucket
+              key={`${b.bucketKey}:unique`}
               bucket={b}
-              materialMode={uninstancedMaterial as 'original' | 'red'}
               entityVisibility={entityVisibility}
               onHover={(target) => setHovered(target)}
               onUnhover={(meshKey) => clearHoveredIfMatches(meshKey)}
