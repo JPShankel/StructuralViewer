@@ -16,9 +16,7 @@ import { useEcsStore } from '@/contexts/ECSContext';
 import { useSelectionStore } from '@/contexts/SelectionContext';
 import { useLayersVisibilityStore } from '@/stores/layers-visibility-store';
 import { useViewOptionsStore } from '@/stores/view-options-store';
-import type { EcsDisplayGeometryItemDb, EcsDisplayValueComponentDataDb, EcsSerializedComponent, EcsSerializedEntityJson } from '@/types/ecs';
-import { decodeLegacyFacesToIndices } from '@/runtime/three/ecs/display-value-geometry';
-import { convertVertexArrayHedralInchesToThreeMeters } from '@/runtime/three/ecs/coordinates';
+import { collectEcsDisplayValueMeshesThree } from './utils/ecsDisplayValueMeshes';
 
 import { logInstancingAuditSummary } from './utils/instancingAudit';
 
@@ -288,65 +286,6 @@ function UninstancedBucketMeshes({
   );
 }
 
-const PHYSICAL_TAG = 'Hedral.EntityCore.Engine.Core.PhysicalTag';
-
-function safeParseEntityJson(raw: string): EcsSerializedEntityJson | null {
-  try {
-    return JSON.parse(raw) as EcsSerializedEntityJson;
-  } catch {
-    return null;
-  }
-}
-
-function findUniqueComponent<TData = unknown>(
-  parsed: EcsSerializedEntityJson,
-  typeSuffix: string
-): EcsSerializedComponent<string, TData> | null {
-  const uc = parsed.uc;
-  if (!Array.isArray(uc)) return null;
-  for (const w of uc) {
-    const t = (w as any)?._t;
-    if (typeof t === 'string' && (t === typeSuffix || t.endsWith(typeSuffix) || t.includes(typeSuffix))) {
-      return w as any;
-    }
-  }
-  return null;
-}
-
-function isPhysicalEntity(parsed: EcsSerializedEntityJson): boolean {
-  return Array.isArray(parsed.tags) && parsed.tags.includes(PHYSICAL_TAG);
-}
-
-function isAnalyticalEntity(parsed: EcsSerializedEntityJson): boolean {
-  const hay = JSON.stringify(parsed.uc ?? []);
-  if (hay.includes('Analytical')) return true;
-  return (parsed.tags ?? []).some((t) => typeof t === 'string' && t.includes('Analytical'));
-}
-
-function extractDisplayValue(parsed: EcsSerializedEntityJson): EcsDisplayValueComponentDataDb | null {
-  const w = findUniqueComponent<EcsDisplayValueComponentDataDb>(parsed, 'DisplayValueComponent');
-  return w?.d ?? null;
-}
-
-function normalizeGeometryItem(item: EcsDisplayGeometryItemDb): {
-  meshVertices?: number[];
-  meshFaces?: number[];
-  color: string;
-  opacity: number;
-} | null {
-  if (!item) return null;
-  const mesh = (item as any).mesh;
-  const vertices = mesh?.vertices;
-  const faces = mesh?.faces;
-  if (!Array.isArray(vertices) || !Array.isArray(faces)) return null;
-  return {
-    meshVertices: vertices,
-    meshFaces: faces,
-    color: (item as any).color ?? '#9fb7ff',
-    opacity: typeof (item as any).opacity === 'number' ? (item as any).opacity : 1,
-  };
-}
-
 // Fast, low-collision-enough hash for keys (NOT crypto).
 function fnv1a32Update(hash: number, v: number) {
   hash ^= v >>> 0;
@@ -428,7 +367,7 @@ export function InstancedRecreatedElementsRenderer({ minSimilarInstances = 1 }: 
   const clearHoveredIfMatches = useSelectionStore((s) => s.clearHoveredIfMatches);
   const setSelectedTarget = useSelectionStore((s) => s.setSelected);
 
-  const { uninstancedMaterial, threshold, keyMode } = useControls('ECS Instancing', {
+  const { uninstancedMaterial, threshold } = useControls('ECS Instancing', {
     threshold: {
       value: minSimilarInstances,
       min: 1,
@@ -438,10 +377,6 @@ export function InstancedRecreatedElementsRenderer({ minSimilarInstances = 1 }: 
     uninstancedMaterial: {
       value: 'original' as 'original' | 'red',
       options: { original: 'original', red: 'red' },
-    },
-    keyMode: {
-      value: 'translateNormalized' as 'exact' | 'translateNormalized',
-      options: { exact: 'exact', translateNormalized: 'translateNormalized' },
     },
     regenerate: button(() => setRebuildToken((t) => t + 1)),
   });
@@ -478,62 +413,43 @@ export function InstancedRecreatedElementsRenderer({ minSimilarInstances = 1 }: 
       // bucketKey -> bucket build info
       const bucketMap = new Map<string, BucketBuild>();
 
-      for (const [appId, row] of Object.entries(entitiesByApplicationId)) {
+      const parts = collectEcsDisplayValueMeshesThree(entitiesByApplicationId, { physicalEnabled, analyticalEnabled });
+      for (const p of parts) {
         if (cancelled) return;
 
-        const parsed = safeParseEntityJson(row.jsonData);
-        if (!parsed) continue;
+        const positionsWorld = p.positions;
+        const indicesOrNull = p.indices;
 
-        const isPhys = isPhysicalEntity(parsed);
-        const isAnal = isAnalyticalEntity(parsed);
-        if ((isPhys && !physicalEnabled) || (isAnal && !analyticalEnabled)) continue;
-        if (!isPhys && !isAnal && !physicalEnabled) continue;
+        // Always use translate-normalized instancing keys (Mode B):
+        // bucket by (shape) and store translation as instance matrix.
+        const center = computeBboxCenter(positionsWorld);
+        const templatePositions = subtractTranslation(positionsWorld, center);
+        const baseMatrix = new Matrix4().makeTranslation(center.cx, center.cy, center.cz);
 
-        const dv = extractDisplayValue(parsed);
-        if (!dv?.geometry || !Array.isArray(dv.geometry) || dv.geometry.length === 0) continue;
+        const pHash = hashFloat32ArraySampled(templatePositions, 64).toString(16);
+        const iHash = hashUint32ArraySampled(indicesOrNull, 64).toString(16);
+        const geometryKey = `p${templatePositions.length}:i${indicesOrNull?.length ?? 0}:ph${pHash}:ih${iHash}`;
 
-        for (let i = 0; i < dv.geometry.length; i++) {
-          const g = normalizeGeometryItem(dv.geometry[i] as any);
-          if (!g?.meshVertices || !g.meshFaces) continue;
+        const materialKey = `c:${p.color}:o:${clamp01(p.opacity)}`;
+        const bucketKey = `${materialKey}|${geometryKey}`;
 
-          const positionsWorld = convertVertexArrayHedralInchesToThreeMeters(g.meshVertices);
-          const indices = decodeLegacyFacesToIndices(g.meshFaces);
-          const indicesOrNull = indices.length > 0 ? indices : null;
-
-          let templatePositions = positionsWorld;
-          let baseMatrix = new Matrix4();
-          if (keyMode === 'translateNormalized') {
-            const center = computeBboxCenter(positionsWorld);
-            templatePositions = subtractTranslation(positionsWorld, center);
-            baseMatrix = new Matrix4().makeTranslation(center.cx, center.cy, center.cz);
-          }
-
-          const pHash = hashFloat32ArraySampled(templatePositions, 64).toString(16);
-          const iHash = hashUint32ArraySampled(indicesOrNull, 64).toString(16);
-          const geometryKey = `p${templatePositions.length}:i${indicesOrNull?.length ?? 0}:ph${pHash}:ih${iHash}`;
-
-          const materialKey = `c:${g.color}:o:${clamp01(g.opacity)}`;
-          const bucketKey = `${materialKey}|${geometryKey}`;
-
-          let bucket = bucketMap.get(bucketKey);
-          if (!bucket) {
-            bucket = {
-              bucketKey,
-              geometryKey,
-              materialKey,
-              templatePositions,
-              templateIndices: indicesOrNull,
-              material: materialResolver.resolveForEcsItem({ color: g.color, opacity: g.opacity }),
-              baseMatrices: [],
-              targets: [],
-            };
-            bucketMap.set(bucketKey, bucket);
-          }
-
-          const meshKey = `${appId}:${i}`;
-          bucket.baseMatrices.push(baseMatrix);
-          bucket.targets.push({ applicationId: appId, meshKey });
+        let bucket = bucketMap.get(bucketKey);
+        if (!bucket) {
+          bucket = {
+            bucketKey,
+            geometryKey,
+            materialKey,
+            templatePositions,
+            templateIndices: indicesOrNull,
+            material: materialResolver.resolveForEcsItem({ color: p.color, opacity: p.opacity }),
+            baseMatrices: [],
+            targets: [],
+          };
+          bucketMap.set(bucketKey, bucket);
         }
+
+        bucket.baseMatrices.push(baseMatrix);
+        bucket.targets.push({ applicationId: p.applicationId, meshKey: p.meshKey });
       }
 
       // ---- Instancing audit (bucketKey = materialKey|geometryKey) ----
@@ -586,7 +502,7 @@ export function InstancedRecreatedElementsRenderer({ minSimilarInstances = 1 }: 
     return () => {
       cancelled = true;
     };
-  }, [analyticalEnabled, entitiesByApplicationId, keyMode, physicalEnabled, rebuildToken, status]);
+  }, [analyticalEnabled, entitiesByApplicationId, physicalEnabled, rebuildToken, status]);
 
   const buckets = build?.buckets ?? [];
   if (buckets.length === 0) return null;
