@@ -5,6 +5,7 @@ import type {
   HedralPingPayload,
   HedralPingResponse,
   HedralViewerBridge,
+  HedralViewerReadyPayload,
   HedralViewerInput,
 } from '@/bridge/host-bridge';
 
@@ -13,6 +14,10 @@ function defaultPing(payload: HedralPingPayload): HedralPingResponse {
     message: `viewer:${payload.message}`,
     timestamp: new Date().toISOString(),
   };
+}
+
+function createReadyPayload(): HedralViewerReadyPayload {
+  return { timestamp: new Date().toISOString() };
 }
 
 async function hydrateFromRequest(
@@ -55,6 +60,9 @@ export function BridgeConnector({ bridge }: { bridge?: HedralViewerBridge }) {
     };
 
     bridge.input = input;
+    if (bridge.output?.ready) {
+      void bridge.output.ready(createReadyPayload());
+    }
     return () => {
       if (bridge.input === input) {
         bridge.input = null;

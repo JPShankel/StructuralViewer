@@ -1,7 +1,8 @@
 /**
  * HedralViewer - Root component
  */
-import React from 'react';
+import React, { useMemo } from 'react';
+import * as THREE from 'three';
 import { StandaloneShell } from './standalone-shell';
 import { EmbeddedShell } from './embedded-shell';
 import { BridgeConnector } from './bridge-connector';
@@ -18,6 +19,10 @@ export interface HedralViewerProps {
 
 export const HedralViewer: React.FC<HedralViewerProps> = ({ mode, bridge, dbUrl, autoHydrate }) => {
   const resolvedAutoHydrate = autoHydrate ?? mode === 'standalone';
+  useMemo(() => {
+    // Ensure Z-up convention for embedded and standalone usage.
+    THREE.Object3D.DEFAULT_UP.set(0, 0, 1);
+  }, []);
 
   return (
     <EcsProvider dbUrl={dbUrl} autoHydrate={resolvedAutoHydrate}>
