@@ -1,5 +1,4 @@
-import { Outlines, Bvh } from '@react-three/drei';
-import * as THREE from 'three';
+import { Bvh } from '@react-three/drei';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   BufferAttribute,
@@ -21,6 +20,8 @@ import { logInstancingAuditSummary } from './utils/instancingAudit';
 import { InstancedMeshBucket } from './MeshBuckets/InstancedMeshBucket';
 import { UniqueMeshBucket } from './MeshBuckets/UniqueMeshBucket';
 import type { Bucket, Pick, PickTarget } from './MeshBuckets/types';
+import { HoveredMeshOverlay } from './MeshInteractions/HoveredMeshOverlay';
+import { SelectedMeshOverlay } from './MeshInteractions/SelectedMeshOverlay';
 
 type Disposables = {
   geometries: BufferGeometry[];
@@ -336,14 +337,6 @@ export function EcsMeshEngine() {
       ? selectedPickCache
       : null;
 
-  const getHighlightMaterial = (meshKey: string) => {
-    const isSel = selectedMeshKey != null && meshKey === selectedMeshKey;
-    const isHov = hoveredMeshKey != null && meshKey === hoveredMeshKey;
-    const displayColor = isSel ? '#ffd166' : isHov ? '#7bdff2' : 'red';
-    const emissive = isSel ? '#ff9f1c' : isHov ? '#2ec4b6' : '#000000';
-    const emissiveIntensity = isSel ? 0.35 : isHov ? 0.25 : 0;
-    return { displayColor, emissive, emissiveIntensity };
-  };
   return (
     <>
       <Bvh firstHitOnly>
@@ -360,6 +353,8 @@ export function EcsMeshEngine() {
               onPick={(pick) => {
                 setSelectedPickCache(pick);
                 setSelected(pick.target);
+                console.log('selected', pick.target);
+                console.log('selectedPickCache', pick);
               }}
             />
           ))}
@@ -381,55 +376,11 @@ export function EcsMeshEngine() {
       </Bvh>
 
       {stableHoveredPick && (
-        <mesh
-          geometry={stableHoveredPick.geometry}
-          matrix={stableHoveredPick.matrixWorld}
-          matrixAutoUpdate={false}
-        >
-          {(() => {
-            const { displayColor, emissive, emissiveIntensity } = getHighlightMaterial(
-              stableHoveredPick.target.meshKey,
-            );
-            return (
-              <meshStandardMaterial
-                color={new THREE.Color(displayColor)}
-                transparent={true}
-                opacity={0.4}
-                roughness={0.6}
-                metalness={0.0}
-                emissive={new THREE.Color(emissive)}
-                emissiveIntensity={emissiveIntensity}
-              />
-            );
-          })()}
-          <Outlines thickness={1.5} color="#7bdff2" />
-        </mesh>
+        <HoveredMeshOverlay pick={stableHoveredPick} hoveredMeshKey={hoveredMeshKey} selectedMeshKey={selectedMeshKey} />
       )}
 
       {stableSelectedPick && (
-        <mesh
-          geometry={stableSelectedPick.geometry}
-          matrix={stableSelectedPick.matrixWorld}
-          matrixAutoUpdate={false}
-        >
-          {(() => {
-            const { displayColor, emissive, emissiveIntensity } = getHighlightMaterial(
-              stableSelectedPick.target.meshKey,
-            );
-            return (
-              <meshStandardMaterial
-                color={new THREE.Color(displayColor)}
-                transparent={true}
-                opacity={0.4}
-                roughness={0.6}
-                metalness={0.0}
-                emissive={new THREE.Color(emissive)}
-                emissiveIntensity={emissiveIntensity}
-              />
-            );
-          })()}
-          <Outlines thickness={2} color="white" />
-        </mesh>
+        <SelectedMeshOverlay pick={stableSelectedPick} hoveredMeshKey={hoveredMeshKey} selectedMeshKey={selectedMeshKey} />
       )}
     </>
   );

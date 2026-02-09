@@ -20,6 +20,3 @@ export type Bucket = {
   baseMatrices: Matrix4[];
   targets: PickTarget[];
 };
-
-export type UniqueMeshBucketMaterialMode = 'original' | 'red';
-
