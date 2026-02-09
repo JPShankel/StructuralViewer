@@ -1,5 +1,6 @@
 import { Outlines, Bvh } from '@react-three/drei';
 import { button, useControls } from 'leva';
+import * as THREE from 'three';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   BufferAttribute,
@@ -92,7 +93,7 @@ function createLambertMaterialResolver(disposables: Disposables) {
 function buildGeometryFromEcsBuffers(
   positions: Float32Array,
   indices: Uint32Array | null,
-  disposables: Disposables
+  disposables: Disposables,
 ): BufferGeometry | null {
   if (!positions || positions.length === 0) return null;
   const geometry = new BufferGeometry();
@@ -175,7 +176,11 @@ function InstancedBucket({
 
         mesh.getMatrixAt(instanceId, tmpInstanceMatrix);
         tmpWorldMatrix.multiplyMatrices(mesh.matrixWorld, tmpInstanceMatrix);
-        onHoverPick({ geometry: mesh.geometry as BufferGeometry, matrixWorld: tmpWorldMatrix.clone(), target });
+        onHoverPick({
+          geometry: mesh.geometry as BufferGeometry,
+          matrixWorld: tmpWorldMatrix.clone(),
+          target,
+        });
       }}
       onPointerOut={(e) => {
         e.stopPropagation();
@@ -191,7 +196,11 @@ function InstancedBucket({
         if (!target) return;
         mesh.getMatrixAt(instanceId, tmpInstanceMatrix);
         tmpWorldMatrix.multiplyMatrices(mesh.matrixWorld, tmpInstanceMatrix);
-        onPick({ geometry: mesh.geometry as BufferGeometry, matrixWorld: tmpWorldMatrix.clone(), target });
+        onPick({
+          geometry: mesh.geometry as BufferGeometry,
+          matrixWorld: tmpWorldMatrix.clone(),
+          target,
+        });
       }}
     />
   );
@@ -354,7 +363,11 @@ function subtractTranslation(positions: Float32Array, t: { cx: number; cy: numbe
   return out;
 }
 
-export function InstancedRecreatedElementsRenderer({ minSimilarInstances = 1 }: { minSimilarInstances?: number }) {
+export function InstancedRecreatedElementsRenderer({
+  minSimilarInstances = 1,
+}: {
+  minSimilarInstances?: number;
+}) {
   const [rebuildToken, setRebuildToken] = useState(0);
 
   const status = useEcsStore((s) => s.status);
@@ -363,9 +376,9 @@ export function InstancedRecreatedElementsRenderer({ minSimilarInstances = 1 }: 
   const analyticalEnabled = useViewOptionsStore((s) => s.analytical);
   const entityVisibility = useLayersVisibilityStore((s) => s.entityVisibility);
 
+  const setSelected = useSelectionStore((s) => s.setSelected);
   const setHovered = useSelectionStore((s) => s.setHovered);
   const clearHoveredIfMatches = useSelectionStore((s) => s.clearHoveredIfMatches);
-  const setSelectedTarget = useSelectionStore((s) => s.setSelected);
 
   const { uninstancedMaterial, threshold } = useControls('ECS Instancing', {
     threshold: {
@@ -382,9 +395,16 @@ export function InstancedRecreatedElementsRenderer({ minSimilarInstances = 1 }: 
   });
 
   const [build, setBuild] = useState<{ buckets: Bucket[]; disposables: Disposables } | null>(null);
-  const [selected, setSelected] = useState<Pick | null>(null);
-  const [hoveredPick, setHoveredPick] = useState<Pick | null>(null);
+  const [selectedPickCache, setSelectedPickCache] = useState<Pick | null>(null);
+  const [hoveredPickCache, setHoveredPickCache] = useState<Pick | null>(null);
   const hiddenMatrix = useMemo(() => new Matrix4().makeScale(0, 0, 0), []);
+
+  // Global hover/selection is the source of truth for "state".
+  // Local `selectedPickCache`/`hoveredPickCache` are only used to render geometry+matrix overlays.
+  const hoveredTarget = useSelectionStore((s) => s.hovered);
+  const selectedTarget = useSelectionStore((s) => s.selected);
+  const hoveredMeshKey = hoveredTarget?.meshKey ?? null;
+  const selectedMeshKey = selectedTarget?.meshKey ?? null;
 
   const buildRef = useRef(build);
   buildRef.current = build;
@@ -413,7 +433,10 @@ export function InstancedRecreatedElementsRenderer({ minSimilarInstances = 1 }: 
       // bucketKey -> bucket build info
       const bucketMap = new Map<string, BucketBuild>();
 
-      const parts = collectEcsDisplayValueMeshesThree(entitiesByApplicationId, { physicalEnabled, analyticalEnabled });
+      const parts = collectEcsDisplayValueMeshesThree(entitiesByApplicationId, {
+        physicalEnabled,
+        analyticalEnabled,
+      });
       for (const p of parts) {
         if (cancelled) return;
 
@@ -463,7 +486,11 @@ export function InstancedRecreatedElementsRenderer({ minSimilarInstances = 1 }: 
       // Build one shared geometry per bucket.
       const buckets: Bucket[] = [];
       for (const b of bucketMap.values()) {
-        const geometry = buildGeometryFromEcsBuffers(b.templatePositions, b.templateIndices, disposables);
+        const geometry = buildGeometryFromEcsBuffers(
+          b.templatePositions,
+          b.templateIndices,
+          disposables,
+        );
         if (!geometry) continue;
         buckets.push({
           bucketKey: b.bucketKey,
@@ -511,6 +538,23 @@ export function InstancedRecreatedElementsRenderer({ minSimilarInstances = 1 }: 
   const instancedBuckets = buckets.filter((b) => b.baseMatrices.length > t);
   const uninstancedBuckets = buckets.filter((b) => b.baseMatrices.length <= t);
 
+  const stableHoveredPick =
+    hoveredPickCache && hoveredMeshKey && hoveredPickCache.target.meshKey === hoveredMeshKey
+      ? hoveredPickCache
+      : null;
+  const stableSelectedPick =
+    selectedPickCache && selectedMeshKey && selectedPickCache.target.meshKey === selectedMeshKey
+      ? selectedPickCache
+      : null;
+
+  const getHighlightMaterial = (meshKey: string) => {
+    const isSel = selectedMeshKey != null && meshKey === selectedMeshKey;
+    const isHov = hoveredMeshKey != null && meshKey === hoveredMeshKey;
+    const displayColor = isSel ? '#ffd166' : isHov ? '#7bdff2' : 'red';
+    const emissive = isSel ? '#ff9f1c' : isHov ? '#2ec4b6' : '#000000';
+    const emissiveIntensity = isSel ? 0.35 : isHov ? 0.25 : 0;
+    return { displayColor, emissive, emissiveIntensity };
+  };
   return (
     <>
       <Bvh firstHitOnly>
@@ -523,10 +567,10 @@ export function InstancedRecreatedElementsRenderer({ minSimilarInstances = 1 }: 
               entityVisibility={entityVisibility}
               onHover={(target) => setHovered(target)}
               onClearHover={() => setHovered(null)}
-              onHoverPick={setHoveredPick}
+              onHoverPick={setHoveredPickCache}
               onPick={(pick) => {
-                setSelected(pick);
-                setSelectedTarget(pick.target);
+                setSelectedPickCache(pick);
+                setSelected(pick.target);
               }}
             />
           ))}
@@ -538,31 +582,64 @@ export function InstancedRecreatedElementsRenderer({ minSimilarInstances = 1 }: 
               entityVisibility={entityVisibility}
               onHover={(target) => setHovered(target)}
               onUnhover={(meshKey) => clearHoveredIfMatches(meshKey)}
-              onHoverPick={setHoveredPick}
+              onHoverPick={setHoveredPickCache}
               onPick={(pick) => {
-                setSelected(pick);
-                setSelectedTarget(pick.target);
+                setSelectedPickCache(pick);
+                setSelected(pick.target);
               }}
             />
           ))}
         </group>
       </Bvh>
 
-      {hoveredPick && (
-        <mesh geometry={hoveredPick.geometry} matrix={hoveredPick.matrixWorld} matrixAutoUpdate={false} renderOrder={998}>
-          <meshBasicMaterial transparent opacity={0} depthWrite={false} depthTest={false} />
+      {stableHoveredPick && (
+        <mesh
+          geometry={stableHoveredPick.geometry}
+          matrix={stableHoveredPick.matrixWorld}
+          matrixAutoUpdate={false}
+        >
+          {(() => {
+            const { displayColor, emissive, emissiveIntensity } = getHighlightMaterial(
+              stableHoveredPick.target.meshKey,
+            );
+            return (
+              <meshStandardMaterial
+                color={new THREE.Color(displayColor)}
+                transparent={true}
+                opacity={0.4}
+                roughness={0.6}
+                metalness={0.0}
+                emissive={new THREE.Color(emissive)}
+                emissiveIntensity={emissiveIntensity}
+              />
+            );
+          })()}
           <Outlines thickness={1.5} color="#7bdff2" />
         </mesh>
       )}
 
-      {selected && (
+      {stableSelectedPick && (
         <mesh
-          geometry={selected.geometry}
-          matrix={selected.matrixWorld}
+          geometry={stableSelectedPick.geometry}
+          matrix={stableSelectedPick.matrixWorld}
           matrixAutoUpdate={false}
-          renderOrder={999}
         >
-          <meshBasicMaterial transparent opacity={0} depthWrite={false} depthTest={false} />
+          {(() => {
+            const { displayColor, emissive, emissiveIntensity } = getHighlightMaterial(
+              stableSelectedPick.target.meshKey,
+            );
+            return (
+              <meshStandardMaterial
+                color={new THREE.Color(displayColor)}
+                transparent={true}
+                opacity={0.4}
+                roughness={0.6}
+                metalness={0.0}
+                emissive={new THREE.Color(emissive)}
+                emissiveIntensity={emissiveIntensity}
+              />
+            );
+          })()}
           <Outlines thickness={2} color="white" />
         </mesh>
       )}
