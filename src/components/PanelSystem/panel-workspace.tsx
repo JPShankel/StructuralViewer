@@ -141,6 +141,7 @@ function LeafPanel({
           outline: dragOverSide === side ? '2px solid rgba(110,168,255,0.75)' : '2px solid transparent',
           background: dragOverSide === side ? 'rgba(110,168,255,0.08)' : 'transparent',
           pointerEvents: 'auto',
+          zIndex: 1,
         }) as React.CSSProperties,
       hint: {
         position: 'absolute',
