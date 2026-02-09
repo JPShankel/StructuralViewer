@@ -2,7 +2,6 @@ import React, { useCallback, useMemo, useReducer, useState } from 'react';
 import type { DragPayload, LeafNode, PanelId, SplitNode, SplitPath, WorkspaceNode } from './workspace-types';
 import { createInitialWorkspaceState, workspaceReducer, type TileSide } from './workspace-reducer';
 import { getPanelDefinition } from './panel-registry';
-import { deleteViewportCamera } from '@/stores/viewport-camera-store';
 
 const DRAG_MIME = 'application/x-hedral-panel-dnd';
 
@@ -130,7 +129,7 @@ function LeafPanel({
         flex: '0 0 auto',
       } as React.CSSProperties,
       body: { position: 'relative', flex: '1 1 auto', minHeight: 0 } as React.CSSProperties,
-      content: { position: 'absolute', inset: 0 } as React.CSSProperties,
+      content: { position: 'relative', height: '100%', width: '100%' } as React.CSSProperties,
       dropZone: (side: TileSide) =>
         ({
           position: 'absolute',
@@ -291,7 +290,8 @@ function SplitView({
         display: 'flex',
       } as React.CSSProperties,
       handle: {
-        flex: '0 0 auto',
+        // flex: '0 0 auto',
+        display: 'flex',
         width: node.direction === 'row' ? 6 : 'auto',
         height: node.direction === 'col' ? 6 : 'auto',
         cursor: node.direction === 'row' ? 'col-resize' : 'row-resize',
@@ -363,7 +363,6 @@ export function PanelWorkspace() {
   const onCloseTab = useCallback((panelId: PanelId, tabId: string) => {
     if (totalTabs <= 1) return; // don't allow closing the last remaining tab
     // Each viewport tab owns its camera instance; drop it when the tab is closed.
-    deleteViewportCamera(tabId);
     dispatch({ type: 'CLOSE_TAB', panelId, tabId });
   }, [totalTabs]);
 
