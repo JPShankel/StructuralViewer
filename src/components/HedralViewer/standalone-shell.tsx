@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import { useEffect } from 'react';
 import { ShellLayout } from './shell-layout';
 
 export function StandaloneShell() {
@@ -27,5 +27,4 @@ export function StandaloneShell() {
 
   return <ShellLayout rootHeight="100vh" />;
 }
-
 

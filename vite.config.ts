@@ -30,13 +30,12 @@ export default defineConfig(({ command }) => {
           internal: path.resolve(__dirname, 'src/internal.ts'),
         },
         name: 'HedralViewer',
-        formats: ['es', 'umd'],
-        fileName: (format, entryName) => {
+        formats: ['es'],
+        fileName: (_format, entryName) => {
           if (entryName === 'internal') {
-            return format === 'es' ? 'internal' : `internal.${format}`;
+            return 'internal.js';
           }
-          if (format === 'es') return 'hedral-viewer.esm';
-          return `hedral-viewer.${format}`;
+          return 'hedral-viewer.esm.js';
         },
       },
       rollupOptions: {
