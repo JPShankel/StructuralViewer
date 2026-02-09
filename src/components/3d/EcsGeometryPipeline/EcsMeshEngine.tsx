@@ -363,7 +363,7 @@ function subtractTranslation(positions: Float32Array, t: { cx: number; cy: numbe
   return out;
 }
 
-export function InstancedRecreatedElementsRenderer({
+export function EcsMeshEngine({
   minSimilarInstances = 1,
 }: {
   minSimilarInstances?: number;

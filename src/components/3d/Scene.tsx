@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { InstancedRecreatedElementsRenderer } from './EcsGeometryPipeline/InstancedRecreatedElementsRenderer'
+import { EcsMeshEngine } from './EcsGeometryPipeline/EcsMeshEngine'
 
 import Setup from './Setup/Setup';
 
@@ -13,7 +13,7 @@ export default function Scene() {
     <>
       <Setup />
 
-      <InstancedRecreatedElementsRenderer />
+      <EcsMeshEngine />
     </>
   );
 }
