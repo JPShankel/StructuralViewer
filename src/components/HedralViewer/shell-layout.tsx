@@ -10,10 +10,16 @@ function clamp(n: number, min: number, max: number) {
 
 export interface ShellLayoutProps {
   rootHeight: '100%' | '100vh';
+  showLeftSidebar?: boolean;
+  showRightSidebar?: boolean;
 }
 
-export function ShellLayout({ rootHeight }: ShellLayoutProps) {
-  const [isRightOpen, setIsRightOpen] = useState(true);
+export function ShellLayout({
+  rootHeight,
+  showLeftSidebar = true,
+  showRightSidebar = true,
+}: ShellLayoutProps) {
+  const [isRightOpen, setIsRightOpen] = useState(() => showRightSidebar);
   const [leftWidth, setLeftWidth] = useState(300);
   const [rightWidth, setRightWidth] = useState(340);
 
@@ -115,30 +121,38 @@ export function ShellLayout({ rootHeight }: ShellLayoutProps) {
     };
   }, [leftWidth, rightWidth, rootHeight]);
 
+  const rightSidebarOpen = showRightSidebar ? isRightOpen : false;
+
   return (
     <div style={styles.root}>
-      <div style={styles.left}>
-        <LeftSidebar />
-      </div>
+      {showLeftSidebar && (
+        <>
+          <div style={styles.left}>
+            <LeftSidebar />
+          </div>
 
-      <div
-        style={styles.handle}
-        role="separator"
-        aria-label="Resize left sidebar"
-        aria-orientation="vertical"
-        onPointerDown={beginDrag('left')}
-      >
-        <div style={styles.handleLine} />
-      </div>
+          <div
+            style={styles.handle}
+            role="separator"
+            aria-label="Resize left sidebar"
+            aria-orientation="vertical"
+            onPointerDown={beginDrag('left')}
+          >
+            <div style={styles.handleLine} />
+          </div>
+        </>
+      )}
 
       <div style={styles.center}>
         <CentralPanel
-          rightSidebarOpen={isRightOpen}
-          onToggleRightSidebar={() => setIsRightOpen((v) => !v)}
+          rightSidebarOpen={rightSidebarOpen}
+          onToggleRightSidebar={
+            showRightSidebar ? () => setIsRightOpen((v) => !v) : undefined
+          }
         />
       </div>
 
-      {isRightOpen && (
+      {showRightSidebar && rightSidebarOpen && (
         <>
           <div
             style={styles.handle}

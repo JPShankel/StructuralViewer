@@ -8,6 +8,10 @@ export interface HedralPingResponse {
   timestamp?: string;
 }
 
+export interface HedralViewerReadyPayload {
+  timestamp?: string;
+}
+
 export interface HedralHydrationRequest {
   dbUrl?: string;
   dbBytes?: Uint8Array;
@@ -22,6 +26,7 @@ export interface HedralViewerInput {
 
 export interface HedralViewerOutput {
   ping: (payload: HedralPingPayload) => Promise<HedralPingResponse>;
+  ready?: (payload: HedralViewerReadyPayload) => void | Promise<void>;
 }
 
 export interface HedralViewerBridge {

@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
+import type { ThreeEvent } from '@react-three/fiber';
 import * as THREE from 'three';
 
 import { useEcsStore } from '@/contexts/ECSContext';
@@ -109,15 +110,15 @@ function EcsVisualizedMesh({ m }: { m: VisualizedMesh }) {
       receiveShadow
       visible={visible}
       userData={{ hedral: { applicationId: m.applicationId, meshKey: m.meshKey } }}
-      onPointerOver={(e) => {
+      onPointerOver={(e: ThreeEvent<PointerEvent>) => {
         e.stopPropagation();
         setHovered({ applicationId: m.applicationId, meshKey: m.meshKey });
       }}
-      onPointerOut={(e) => {
+      onPointerOut={(e: ThreeEvent<PointerEvent>) => {
         e.stopPropagation();
         clearHoveredIfMatches(m.meshKey);
       }}
-      onClick={(e) => {
+      onClick={(e: ThreeEvent<MouseEvent>) => {
         e.stopPropagation();
         setSelected({ applicationId: m.applicationId, meshKey: m.meshKey });
       }}
@@ -208,5 +209,4 @@ export function EcsGeometryVisualizer() {
     </group>
   );
 }
-
 
