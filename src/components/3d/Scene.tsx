@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { InstancedRecreatedElementsRenderer } from './EcsGeometryPipeline/InstancedRecreatedElementsRenderer'
-// import { EcsGeometryVisualizer } from '@/components/3d/EcsGeometryPipeline/ecs-geometry-visualizer';
 
 import Setup from './Setup/Setup';
 
@@ -13,8 +12,6 @@ export default function Scene() {
   return (
     <>
       <Setup />
-
-      {/* <EcsGeometryVisualizer /> */}
 
       <InstancedRecreatedElementsRenderer />
     </>
