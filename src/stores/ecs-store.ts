@@ -26,6 +26,12 @@ export interface EcsState {
     bytes: Uint8Array,
     opts?: { dbLabel?: string; activeProjectId?: string | null }
   ) => Promise<void>;
+  /** Hydrate from host-provided entity list (e.g. same entities sent to viewer1) */
+  hydrateFromEntities: (
+    entities: Array<{ applicationId: string; jsonData: string; projectId: string; type?: string | null }>,
+    activeProjectId: string,
+    projectName?: string
+  ) => Promise<void>;
   hydrateProject: (projectId: string) => Promise<void>;
 }
 
@@ -88,6 +94,43 @@ function getDbState(
     activeProjectId,
     entitiesByApplicationId,
     entityCountsByType: countByType(entities),
+  };
+}
+
+export type HostEntityPayload = {
+  applicationId: string;
+  jsonData: string;
+  projectId: string;
+  type?: string | null;
+};
+
+function entitiesPayloadToRows(
+  entities: HostEntityPayload[],
+  activeProjectId: string
+): { entitiesByApplicationId: Record<string, HedralDbEntityRow>; entityCountsByType: Record<string, number> } {
+  console.log('[Viewer2 ECS store] entitiesPayloadToRows: iterating over', entities.length, 'entities');
+  const entitiesByApplicationId: Record<string, HedralDbEntityRow> = {};
+  let i = 0;
+  for (const e of entities) {
+    entitiesByApplicationId[e.applicationId] = {
+      id: e.applicationId,
+      applicationId: e.applicationId,
+      projectId: e.projectId || activeProjectId,
+      type: e.type ?? null,
+      jsonData: e.jsonData,
+      createdAt: new Date().toISOString(),
+      isActive: true,
+    };
+    i++;
+    if (i <= 3 || i % 500 === 0) {
+      console.log('[Viewer2 ECS store] entitiesPayloadToRows: processed', i, '/', entities.length);
+    }
+  }
+  const count = Object.keys(entitiesByApplicationId).length;
+  console.log('[Viewer2 ECS store] entitiesPayloadToRows: built', count, 'rows');
+  return {
+    entitiesByApplicationId,
+    entityCountsByType: countByType(Object.values(entitiesByApplicationId)),
   };
 }
 
@@ -226,6 +269,63 @@ export function createEcsStore() {
         }
       } catch (e) {
         const msg = e instanceof Error ? e.message : String(e);
+        if (isStale()) return;
+        set({ status: 'error', error: msg });
+      }
+    },
+
+    hydrateFromEntities: async (entities, activeProjectId, projectName) => {
+      console.log('[Viewer2 ECS store] hydrateFromEntities start:', {
+        entityCount: entities.length,
+        activeProjectId,
+        projectName: projectName ?? null,
+      });
+      const generation = ++hydrateGeneration;
+      const isStale = () => generation !== hydrateGeneration;
+
+      set({
+        status: 'loading',
+        error: null,
+        dbUrl: null,
+        dbBytes: null,
+        projects: [
+          {
+            id: activeProjectId,
+            name: projectName ?? activeProjectId,
+            description: null,
+            settingsJson: '{}',
+            thumbnailUrl: null,
+            projectDetailsJson: null,
+            hazardDataJson: null,
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+            isDeleted: false,
+          },
+        ],
+        activeProjectId: null,
+        entitiesByApplicationId: {},
+        entityCountsByType: {},
+      });
+
+      try {
+        if (isStale()) return;
+        const { entitiesByApplicationId, entityCountsByType } = entitiesPayloadToRows(entities, activeProjectId);
+        if (isStale()) return;
+        console.log('[Viewer2 ECS store] hydrateFromEntities committed:', {
+          status: 'ready',
+          entitiesByApplicationIdCount: Object.keys(entitiesByApplicationId).length,
+          entityCountsByType,
+        });
+        set({
+          status: 'ready',
+          error: null,
+          activeProjectId,
+          entitiesByApplicationId,
+          entityCountsByType,
+        });
+      } catch (e) {
+        const msg = e instanceof Error ? e.message : String(e);
+        console.error('[Viewer2 ECS store] hydrateFromEntities error:', msg);
         if (isStale()) return;
         set({ status: 'error', error: msg });
       }

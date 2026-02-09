@@ -27,7 +27,8 @@ const PHYSICAL_TAG = 'Hedral.EntityCore.Engine.Core.PhysicalTag';
 function safeParseEntityJson(raw: string): EcsSerializedEntityJson | null {
   try {
     return JSON.parse(raw) as EcsSerializedEntityJson;
-  } catch {
+  } catch (e) {
+    console.log('[Viewer2 EcsGeometryVisualizer] safeParseEntityJson failed:', e instanceof Error ? e.message : String(e));
     return null;
   }
 }
@@ -64,17 +65,33 @@ function extractDisplayValue(parsed: EcsSerializedEntityJson): EcsDisplayValueCo
   return w?.d ?? null;
 }
 
-function normalizeGeometryItem(item: EcsDisplayGeometryItemDb): {
+function normalizeGeometryItem(
+  item: EcsDisplayGeometryItemDb,
+  logLabel: string
+): {
   meshVertices?: number[];
   meshFaces?: number[];
   color: string;
   opacity: number;
 } | null {
-  if (!item) return null;
+  if (!item) {
+    console.log('[Viewer2 EcsGeometryVisualizer] normalizeGeometryItem null item', logLabel);
+    return null;
+  }
   const mesh = (item as any).mesh;
   const vertices = mesh?.vertices;
   const faces = mesh?.faces;
-  if (!Array.isArray(vertices) || !Array.isArray(faces)) return null;
+  if (!Array.isArray(vertices) || !Array.isArray(faces)) {
+    console.log('[Viewer2 EcsGeometryVisualizer] normalizeGeometryItem missing mesh data', logLabel, {
+      hasMesh: !!mesh,
+      verticesType: Array.isArray(vertices) ? 'array' : typeof vertices,
+      verticesLength: Array.isArray(vertices) ? vertices.length : 0,
+      facesType: Array.isArray(faces) ? 'array' : typeof faces,
+      facesLength: Array.isArray(faces) ? faces.length : 0,
+      itemKeys: Object.keys(item as object),
+    });
+    return null;
+  }
   return {
     meshVertices: vertices,
     meshFaces: faces,
@@ -147,14 +164,41 @@ export function EcsGeometryVisualizer() {
   const analyticalEnabled = useViewOptionsStore((s) => s.analytical);
 
   const meshes: VisualizedMesh[] = useMemo(() => {
-    if (status !== 'ready') return [];
-    if (!physicalEnabled && !analyticalEnabled) return [];
+    const entityCount = Object.keys(entitiesByApplicationId).length;
+    console.log('[Viewer2 EcsGeometryVisualizer] Iteration start:', {
+      entityCount,
+      status,
+      physicalEnabled,
+      analyticalEnabled,
+    });
+    if (status !== 'ready') {
+      console.log('[Viewer2 EcsGeometryVisualizer] Skip: status not ready', { status, entityCount });
+      return [];
+    }
+    if (!physicalEnabled && !analyticalEnabled) {
+      console.log('[Viewer2 EcsGeometryVisualizer] Skip: view options off', { physicalEnabled, analyticalEnabled, entityCount });
+      return [];
+    }
 
     const out: VisualizedMesh[] = [];
+    let loggedSample = 0;
+    const LOG_SAMPLE_ENTITIES = 3;
+    let processedCount = 0;
+    const ENTITY_LOG_INTERVAL = 500;
 
     for (const [appId, row] of Object.entries(entitiesByApplicationId)) {
+      processedCount++;
+      if (processedCount <= 3 || processedCount % ENTITY_LOG_INTERVAL === 0) {
+        console.log('[Viewer2 EcsGeometryVisualizer] Iterating entity', processedCount, '/', entityCount, 'appId:', appId.slice(0, 8));
+      }
       const parsed = safeParseEntityJson(row.jsonData);
-      if (!parsed) continue;
+      if (!parsed) {
+        if (loggedSample < LOG_SAMPLE_ENTITIES) {
+          console.log('[Viewer2 EcsGeometryVisualizer] Entity parse failed', { appId, jsonDataLength: row.jsonData?.length, jsonDataPreview: row.jsonData?.slice(0, 120) });
+          loggedSample++;
+        }
+        continue;
+      }
 
       const isPhys = isPhysicalEntity(parsed);
       const isAnal = isAnalyticalEntity(parsed);
@@ -166,10 +210,24 @@ export function EcsGeometryVisualizer() {
       if (!isPhys && !isAnal && !physicalEnabled) continue;
 
       const dv = extractDisplayValue(parsed);
-      if (!dv?.geometry || !Array.isArray(dv.geometry) || dv.geometry.length === 0) continue;
+      if (!dv?.geometry || !Array.isArray(dv.geometry) || dv.geometry.length === 0) {
+        if (loggedSample < LOG_SAMPLE_ENTITIES) {
+          console.log('[Viewer2 EcsGeometryVisualizer] Entity no DisplayValue/geometry', {
+            appId,
+            hasDv: !!dv,
+            geometryIsArray: Array.isArray(dv?.geometry),
+            geometryLength: dv?.geometry?.length ?? 0,
+            parsedKeys: Object.keys(parsed),
+            ucLength: parsed.uc?.length ?? 0,
+            ucTypes: (parsed.uc ?? []).map((c: any) => c?._t).slice(0, 5),
+          });
+          loggedSample++;
+        }
+        continue;
+      }
 
       for (let i = 0; i < dv.geometry.length; i++) {
-        const g = normalizeGeometryItem(dv.geometry[i]);
+        const g = normalizeGeometryItem(dv.geometry[i], `${appId}:${i}`);
         if (!g?.meshVertices || !g.meshFaces) continue;
 
         const geom = buildBufferGeometryFromInlineMeshDb({
@@ -177,6 +235,13 @@ export function EcsGeometryVisualizer() {
           faces: g.meshFaces,
         });
 
+        if (out.length < 5) {
+          console.log('[Viewer2 EcsGeometryVisualizer] Geometry created', {
+            meshKey: `${appId}:${i}`,
+            vertexCount: g.meshVertices.length / 3,
+            faceCount: g.meshFaces.length,
+          });
+        }
         out.push({
           meshKey: `${appId}:${i}`,
           applicationId: appId,
@@ -187,6 +252,13 @@ export function EcsGeometryVisualizer() {
       }
     }
 
+    console.log('[Viewer2 EcsGeometryVisualizer] Iteration done:', {
+      entityCount,
+      processedCount,
+      meshCount: out.length,
+      physicalEnabled,
+      analyticalEnabled,
+    });
     return out;
   }, [analyticalEnabled, entitiesByApplicationId, physicalEnabled, status]);
 
