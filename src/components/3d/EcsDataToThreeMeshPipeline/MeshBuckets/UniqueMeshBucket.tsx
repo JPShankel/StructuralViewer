@@ -1,5 +1,5 @@
-import { useEffect, useMemo } from 'react';
 import { DoubleSide, MeshLambertMaterial, type BufferGeometry } from 'three';
+import { useMemo } from 'react';
 
 import type { Bucket, Pick, PickTarget } from './types';
 
@@ -10,6 +10,7 @@ export function UniqueMeshBucket({
   onHover,
   onUnhover,
   onHoverPick,
+  materialMode,
 }: {
   bucket: Bucket;
   entityVisibility: Record<string, boolean>;
@@ -17,7 +18,15 @@ export function UniqueMeshBucket({
   onHover: (target: PickTarget) => void;
   onUnhover: (meshKey: string) => void;
   onHoverPick: (pick: Pick | null) => void;
+  materialMode: 'original' | 'red';
 }) {
+
+  const redMaterial = useMemo(() => {
+    return new MeshLambertMaterial({
+      color: 0xff0000,
+      side: DoubleSide,
+    });
+  }, []);
 
   return (
     <>
@@ -31,7 +40,7 @@ export function UniqueMeshBucket({
           <mesh
             key={`${bucket.bucketKey}:${i}`}
             geometry={bucket.geometry}
-            material={bucket.material}
+            material={materialMode === 'red' ? redMaterial : bucket.material}
             matrix={matrix}
             matrixAutoUpdate={false}
             frustumCulled={false}

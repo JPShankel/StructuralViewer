@@ -1,4 +1,5 @@
 import { Bvh } from '@react-three/drei';
+import { useControls } from 'leva';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   BufferAttribute,
@@ -183,6 +184,13 @@ export function EcsMeshEngine() {
   const setHovered = useSelectionStore((s) => s.setHovered);
   const clearHoveredIfMatches = useSelectionStore((s) => s.clearHoveredIfMatches);
 
+  const { uniqueMeshesMaterial } = useControls('ECS Instancing', {
+    uniqueMeshesMaterial: {
+      value: 'original' as 'original' | 'red',
+      options: { original: 'original', red: 'red' },
+    },
+  });
+
   const [build, setBuild] = useState<{ buckets: Bucket[]; disposables: Disposables } | null>(null);
   const [selectedPickCache, setSelectedPickCache] = useState<Pick | null>(null);
   const [hoveredPickCache, setHoveredPickCache] = useState<Pick | null>(null);
@@ -353,8 +361,6 @@ export function EcsMeshEngine() {
               onPick={(pick) => {
                 setSelectedPickCache(pick);
                 setSelected(pick.target);
-                console.log('selected', pick.target);
-                console.log('selectedPickCache', pick);
               }}
             />
           ))}
@@ -362,6 +368,7 @@ export function EcsMeshEngine() {
             <UniqueMeshBucket
               key={`${b.bucketKey}:unique`}
               bucket={b}
+              materialMode={uniqueMeshesMaterial as 'original' | 'red'}
               entityVisibility={entityVisibility}
               onHover={(target) => setHovered(target)}
               onUnhover={(meshKey) => clearHoveredIfMatches(meshKey)}
@@ -376,11 +383,11 @@ export function EcsMeshEngine() {
       </Bvh>
 
       {stableHoveredPick && (
-        <HoveredMeshOverlay pick={stableHoveredPick} hoveredMeshKey={hoveredMeshKey} selectedMeshKey={selectedMeshKey} />
+        <HoveredMeshOverlay pick={stableHoveredPick} hoveredMeshKey={hoveredMeshKey} />
       )}
 
       {stableSelectedPick && (
-        <SelectedMeshOverlay pick={stableSelectedPick} hoveredMeshKey={hoveredMeshKey} selectedMeshKey={selectedMeshKey} />
+        <SelectedMeshOverlay pick={stableSelectedPick} selectedMeshKey={selectedMeshKey} />
       )}
     </>
   );

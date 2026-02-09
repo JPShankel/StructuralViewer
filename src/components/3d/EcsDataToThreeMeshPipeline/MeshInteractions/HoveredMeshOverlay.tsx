@@ -7,16 +7,13 @@ import { getHighlightMaterialParams } from './getHighlightMaterial';
 export function HoveredMeshOverlay({
   pick,
   hoveredMeshKey,
-  selectedMeshKey,
 }: {
   pick: Pick;
   hoveredMeshKey: string | null;
-  selectedMeshKey: string | null;
 }) {
   const { displayColor, emissive, emissiveIntensity } = getHighlightMaterialParams({
     meshKey: pick.target.meshKey,
     hoveredMeshKey,
-    selectedMeshKey,
   });
 
   return (

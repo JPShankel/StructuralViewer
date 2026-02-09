@@ -1,7 +1,7 @@
 export function getHighlightMaterialParams(opts: {
   meshKey: string;
-  hoveredMeshKey: string | null;
-  selectedMeshKey: string | null;
+  hoveredMeshKey?: string | null;
+  selectedMeshKey?: string | null;
 }) {
   const isSel = opts.selectedMeshKey != null && opts.meshKey === opts.selectedMeshKey;
   const isHov = opts.hoveredMeshKey != null && opts.meshKey === opts.hoveredMeshKey;
