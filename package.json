@@ -38,20 +38,19 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "hedral-ui-react": "file:../..",
     "sql.js": "^1.13.0"
   },
   "peerDependencies": {
-    "@react-three/drei": "^9.92.0",
-    "@react-three/fiber": "^8.15.0",
+    "@react-three/drei": "^10.0.7",
+    "@react-three/fiber": "^9.0.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "three": "^0.160.0",
     "zustand": "^4.4.0"
   },
   "devDependencies": {
-    "@react-three/drei": "^9.92.0",
-    "@react-three/fiber": "^8.15.0",
+    "@react-three/drei": "^10.0.7",
+    "@react-three/fiber": "^9.0.0",
     "@types/react": "^19.1.2",
     "@types/react-dom": "^19.1.2",
     "@types/sql.js": "^1.4.9",
