@@ -19,7 +19,13 @@ export interface HedralViewerProps {
   skipProviders?: boolean;
 }
 
-export const HedralViewer: React.FC<HedralViewerProps> = ({ mode, bridge, dbUrl, autoHydrate, skipProviders }) => {
+export const HedralViewer: React.FC<HedralViewerProps> = ({
+  mode,
+  bridge,
+  dbUrl,
+  autoHydrate,
+  skipProviders = false,
+}) => {
   useEffect(() => {
     // Ensure Z-up convention for embedded and standalone usage.
     THREE.Object3D.DEFAULT_UP.set(0, 0, 1);
@@ -34,14 +40,12 @@ export const HedralViewer: React.FC<HedralViewerProps> = ({ mode, bridge, dbUrl,
   );
 
   if (skipProviders) {
-    return <>{content}</>;
+    return content;
   }
 
   return (
     <EcsProvider dbUrl={dbUrl} autoHydrate={resolvedAutoHydrate}>
-      <SelectionProvider>
-        {content}
-      </SelectionProvider>
+      <SelectionProvider>{content}</SelectionProvider>
     </EcsProvider>
   );
 };

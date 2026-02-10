@@ -5,6 +5,7 @@
 
 // Main component
 export { HedralViewer } from './components/HedralViewer';
+export type { HedralViewerProps } from './components/HedralViewer';
 export { LeftSidebar } from './components/Sidebars/LeftSidebar/left-sidebar';
 
 // Host bridge (public embedding surface)
