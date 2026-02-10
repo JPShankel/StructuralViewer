@@ -29,11 +29,29 @@ const LEFT_TABS: { id: LeftTab; label: string; icon: LucideIcon }[] = [
 export interface LeftSidebarProps {
   variant?: 'standalone' | 'embedded';
   showHydrationControls?: boolean;
+  /** When provided (e.g. by host app), renders as the Views tab content instead of the placeholder. */
+  viewsTabContent?: React.ReactNode;
+  /** When provided (e.g. by host app), renders as the Design tab content instead of the placeholder. */
+  designTabContent?: React.ReactNode;
+  /** When provided (e.g. by host app), renders as the Compute tab content instead of the placeholder. */
+  computeTabContent?: React.ReactNode;
+  /** When provided (e.g. by host app), renders as the Workflows tab content instead of the placeholder. */
+  workflowsTabContent?: React.ReactNode;
+  /** When provided (e.g. by host app), renders as the Generation tab content instead of the placeholder. */
+  generationTabContent?: React.ReactNode;
+  /** When provided (e.g. by host app), renders as the Renders tab content instead of the placeholder. */
+  rendersTabContent?: React.ReactNode;
 }
 
 export function LeftSidebar({
   variant = 'standalone',
   showHydrationControls = true,
+  viewsTabContent,
+  designTabContent,
+  computeTabContent,
+  workflowsTabContent,
+  generationTabContent,
+  rendersTabContent,
 }: LeftSidebarProps) {
   const [tab, setTab] = useState<LeftTab>('views');
   const [tooltipTab, setTooltipTab] = useState<LeftTab | null>(null);
@@ -304,9 +322,32 @@ export function LeftSidebar({
         </div>
         <div style={styles.contentRow}>
           <div style={styles.contentPanel} role="tabpanel" aria-label={LEFT_TABS.find((t) => t.id === tab)?.label}>
-            <div style={styles.body}>
+            <div
+              style={
+                (tab === 'views' && viewsTabContent) ||
+                (tab === 'design' && designTabContent) ||
+                (tab === 'compute' && computeTabContent) ||
+                (tab === 'workflows' && workflowsTabContent) ||
+                (tab === 'generation' && generationTabContent) ||
+                (tab === 'renders' && rendersTabContent)
+                  ? { ...styles.body, padding: 0 }
+                  : styles.body
+              }
+            >
         {tab === 'layers' ? (
           <LayersTab />
+        ) : tab === 'views' && viewsTabContent ? (
+          viewsTabContent
+        ) : tab === 'design' && designTabContent ? (
+          designTabContent
+        ) : tab === 'compute' && computeTabContent ? (
+          computeTabContent
+        ) : tab === 'workflows' && workflowsTabContent ? (
+          workflowsTabContent
+        ) : tab === 'generation' && generationTabContent ? (
+          generationTabContent
+        ) : tab === 'renders' && rendersTabContent ? (
+          rendersTabContent
         ) : (
           <>
             <div style={styles.sectionTitle}>Left sidebar • {tab}</div>
