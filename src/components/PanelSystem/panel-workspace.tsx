@@ -51,6 +51,7 @@ function LeafPanel({
 }) {
   const activeTab = leaf.tabs.find((t) => t.id === leaf.activeTabId) ?? leaf.tabs[0];
   const def = activeTab ? getPanelDefinition(activeTab.type) : null;
+  const isViewportTab = activeTab?.type === 'viewport';
 
   const [dragOverSide, setDragOverSide] = useState<TileSide | null>(null);
 
@@ -68,7 +69,8 @@ function LeafPanel({
         border,
         borderRadius: 10,
         overflow: 'hidden',
-        background: 'rgba(255,255,255,0.02)',
+        // For viewport tabs, keep the panel body transparent so the shared canvas can show through.
+        background: isViewportTab ? 'transparent' : 'rgba(255,255,255,0.02)',
       } as React.CSSProperties,
       header: {
         height: 36,
@@ -161,7 +163,7 @@ function LeafPanel({
         pointerEvents: 'none',
       } as React.CSSProperties,
     };
-  }, [dragOverSide, isAnyDragActive]);
+  }, [dragOverSide, isAnyDragActive, isViewportTab]);
 
   const onTabDragStart = useCallback(
     (e: React.DragEvent, tabId: string) => {
@@ -368,6 +370,9 @@ export function PanelWorkspace() {
 
   const styles = useMemo(() => {
     return {
+      // IMPORTANT:
+      // Keep workspace background transparent so the shared canvas (behind the HTML panels) is visible.
+      // The owning container (`CentralPanel`) and/or the canvas clear color should provide the base background.
       root: { width: '100%', height: '100%', padding: 8, boxSizing: 'border-box', minWidth: 0, minHeight: 0 } as React.CSSProperties,
       fill: { width: '100%', height: '100%', minWidth: 0, minHeight: 0 } as React.CSSProperties,
     };
@@ -440,8 +445,8 @@ export function PanelWorkspace() {
   );
 
   return (
-    <div style={styles.root}>
-      <div style={styles.fill}>{renderNode(state.root, [])}</div>
+    <div style={styles.root} id="panel-workspace-root">
+      <div style={styles.fill} id="panel-workspace-fill">{renderNode(state.root, [])}</div>
     </div>
   );
 }

@@ -1,9 +1,8 @@
 import React, { useMemo } from 'react';
 
-import { Viewer } from '../../3d/Viewer';
+import { ViewportView } from '@/components/3d/viewport-view';
 
-
-export function ViewportPanel({ viewportId: _viewportId }: { viewportId: string }) {
+export function ViewportPanel({ viewportId }: { viewportId: string }) {
   const styles = useMemo(() => {
     return {
       root: { width: '100%', height: '100%' } as React.CSSProperties,
@@ -11,8 +10,8 @@ export function ViewportPanel({ viewportId: _viewportId }: { viewportId: string 
   }, []);
 
   return (
-    <div style={styles.root} id="root">
-      <Viewer />
+    <div style={styles.root} id="viewport-panel-root">
+      <ViewportView viewportId={viewportId} />
     </div>
   );
 }

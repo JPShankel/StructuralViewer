@@ -1,5 +1,7 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { PanelWorkspace } from '@/components/PanelSystem';
+import { WorkspaceCanvasHost } from '@/components/3d/workspace-canvas-host';
+import { Leva } from 'leva';
 
 export function CentralPanel({
   rightSidebarOpen,
@@ -11,6 +13,8 @@ export function CentralPanel({
   // Keep the existing central topbar for global actions (e.g. right sidebar toggle).
   // The workspace itself manages panel tabs/splits internally.
   useState(null);
+  const viewportContainerRef = useRef<HTMLDivElement>(null!);
+  const viewportEventSourceRef = useRef<HTMLDivElement>(null!);
 
   const styles = useMemo(() => {
     const border = '1px solid rgba(255,255,255,0.08)';
@@ -44,6 +48,10 @@ export function CentralPanel({
         position: 'relative',
         background: '#0b0f17',
       } as React.CSSProperties,
+      viewportEventLayer: {
+        position: 'absolute',
+        inset: 0,
+      } as React.CSSProperties,
       panelHost: {
         position: 'absolute',
         inset: 0,
@@ -65,9 +73,25 @@ export function CentralPanel({
         </div>
       </div>
 
-      <div style={styles.viewport}>
-        <div style={styles.panelHost}>
-          <PanelWorkspace />
+      <div style={styles.viewport} ref={viewportContainerRef} id="viewport-container">
+        <Leva
+          collapsed={true}
+          oneLineLabels={false}
+          flat={true}
+          theme={{
+            sizes: {
+              titleBarHeight: '28px',
+            },
+            fontSizes: {
+              root: '10px',
+            },
+          }}
+        />
+        <div style={styles.viewportEventLayer} ref={viewportEventSourceRef} id="viewport-event-layer">
+          <WorkspaceCanvasHost eventSource={viewportEventSourceRef} />
+          <div style={styles.panelHost} id="panel-workspace-host">
+            <PanelWorkspace />
+          </div>
         </div>
         <div style={{ position: 'absolute', right: 10, bottom: 10, ...styles.muted }}>
           rightSidebarOpen: {String(rightSidebarOpen)}
