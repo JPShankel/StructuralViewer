@@ -6,7 +6,6 @@ import type { RefObject } from 'react';
 import { useSelectionStore } from '@/contexts/SelectionContext';
 
 function ClearFrame({ clearColor }: { clearColor: string }) {
-  console.log('clearColor', clearColor);
   const gl = useThree((s) => s.gl);
   useFrame(() => {
     // Ensure scissor state from views doesn't leak into the clear.
@@ -26,20 +25,6 @@ export function WorkspaceCanvasHost({
    */
   eventSource: Parameters<typeof Canvas>[0]['eventSource'];
 }) {
-  const styles = useMemo(() => {
-    return {
-      canvas: {
-        position: 'absolute',
-        inset: 0,
-        width: '100%',
-        height: '100%',
-        // Important: the HTML panel system sits above the canvas.
-        // Events are connected to `eventSource`, not the canvas element itself.
-        pointerEvents: 'none',
-      } as React.CSSProperties,
-    };
-  }, []);
-
   const { performance } = useControls('Stats', {
     performance: true,
   });
@@ -50,7 +35,6 @@ export function WorkspaceCanvasHost({
   return (
     <Canvas
       // One shared WebGL context for all viewport Views.
-      // style={styles.canvas}
       eventSource={eventSource}
       eventPrefix="client"
       shadows
