@@ -6,7 +6,7 @@ import { useControls } from 'leva';
 import { Canvas } from '@react-three/fiber';
 import { useSelectionStore } from '@/contexts/SelectionContext';
 
-import Scene from '@/components/3d/Scene';
+import Scene from './Scene';
 
 
 export function Viewer() {

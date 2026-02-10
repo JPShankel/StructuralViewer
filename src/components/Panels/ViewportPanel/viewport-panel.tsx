@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 
-import { Viewer } from '@/components/3d/Viewer';
+import { Viewer } from '../../3d/Viewer';
 
 
 export function ViewportPanel({ viewportId }: { viewportId: string }) {

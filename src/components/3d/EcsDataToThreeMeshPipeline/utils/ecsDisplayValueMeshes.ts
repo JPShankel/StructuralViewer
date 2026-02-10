@@ -31,35 +31,71 @@ function safeParseEntityJson(raw: string): EcsSerializedEntityJson | null {
   }
 }
 
+/** C# JSON often uses PascalCase; accept both. */
+function getUniqueComponents(parsed: Record<string, unknown>): unknown[] {
+  const uc = (parsed as any).uc ?? (parsed as any).Uc;
+  return Array.isArray(uc) ? uc : [];
+}
+
+function getTags(parsed: Record<string, unknown>): string[] {
+  const tags = (parsed as any).tags ?? (parsed as any).Tags ?? (parsed as any).t;
+  return Array.isArray(tags) ? tags : [];
+}
+
 function findUniqueComponent<TData = unknown>(
   parsed: EcsSerializedEntityJson,
   typeSuffix: string
 ): EcsSerializedComponent<string, TData> | null {
-  const uc = parsed.uc;
-  if (!Array.isArray(uc)) return null;
+  const uc = getUniqueComponents(parsed as unknown as Record<string, unknown>);
+  if (uc.length === 0) return null;
   for (const w of uc) {
-    const t = (w as any)?._t;
+    const comp = w as Record<string, unknown>;
+    const t = (comp._t ?? comp._T ?? comp.t ?? comp.T ?? (comp as any).Type ?? (comp as any).TypeName) as string | undefined;
     if (typeof t === 'string' && (t === typeSuffix || t.endsWith(typeSuffix) || t.includes(typeSuffix))) {
-      return w as any;
+      return w as EcsSerializedComponent<string, TData>;
     }
   }
   return null;
 }
 
 function isPhysicalEntity(parsed: EcsSerializedEntityJson): boolean {
-  return Array.isArray(parsed.tags) && parsed.tags.includes(PHYSICAL_TAG);
+  const tags = getTags(parsed as unknown as Record<string, unknown>);
+  return tags.includes(PHYSICAL_TAG);
 }
 
 function isAnalyticalEntity(parsed: EcsSerializedEntityJson): boolean {
-  // Forward-compat heuristic: any Analytical* component/tag.
-  const hay = JSON.stringify(parsed.uc ?? []);
+  const uc = getUniqueComponents(parsed as unknown as Record<string, unknown>);
+  const hay = JSON.stringify(uc);
   if (hay.includes('Analytical')) return true;
-  return (parsed.tags ?? []).some((t) => typeof t === 'string' && t.includes('Analytical'));
+  const tags = getTags(parsed as unknown as Record<string, unknown>);
+  return tags.some((t) => typeof t === 'string' && t.includes('Analytical'));
 }
 
 function extractDisplayValue(parsed: EcsSerializedEntityJson): EcsDisplayValueComponentDataDb | null {
   const w = findUniqueComponent<EcsDisplayValueComponentDataDb>(parsed, 'DisplayValueComponent');
-  return w?.d ?? null;
+  if (w) {
+    const data = (w as any).d ?? (w as any).D;
+    if (data) {
+      const geometry = data.geometry ?? data.Geometry;
+      if (Array.isArray(geometry) && geometry.length > 0) return { geometry } as EcsDisplayValueComponentDataDb;
+    }
+  }
+  return extractDisplayValueFromFlattened(parsed as unknown as Record<string, unknown>);
+}
+
+/** Fallback when entity uses flattened top-level keys (e.g. "DisplayValueComponent.geometry" as JSON string). */
+function extractDisplayValueFromFlattened(parsed: Record<string, unknown>): EcsDisplayValueComponentDataDb | null {
+  const raw =
+    (parsed['DisplayValueComponent.geometry'] as string) ??
+    (parsed['DisplayValueComponent.Geometry'] as string);
+  if (typeof raw !== 'string' || !raw) return null;
+  try {
+    const geometry = JSON.parse(raw) as unknown[];
+    if (!Array.isArray(geometry) || geometry.length === 0) return null;
+    return { geometry } as EcsDisplayValueComponentDataDb;
+  } catch {
+    return null;
+  }
 }
 
 function normalizeGeometryItem(item: EcsDisplayGeometryItemDb): {
@@ -69,15 +105,20 @@ function normalizeGeometryItem(item: EcsDisplayGeometryItemDb): {
   opacity: number;
 } | null {
   if (!item) return null;
-  const mesh = (item as any).mesh;
-  const vertices = mesh?.vertices;
-  const faces = mesh?.faces;
+  const anyItem = item as any;
+  const mesh = anyItem.mesh ?? anyItem.Mesh;
+  let vertices = mesh?.vertices ?? mesh?.Vertices;
+  let faces = mesh?.faces ?? mesh?.Faces;
+  if ((!Array.isArray(vertices) || !Array.isArray(faces)) && mesh == null) {
+    vertices = anyItem.vertices ?? anyItem.Vertices;
+    faces = anyItem.faces ?? anyItem.Faces;
+  }
   if (!Array.isArray(vertices) || !Array.isArray(faces)) return null;
   return {
     meshVertices: vertices,
     meshFaces: faces,
-    color: (item as any).color ?? '#9fb7ff',
-    opacity: typeof (item as any).opacity === 'number' ? (item as any).opacity : 1,
+    color: anyItem.color ?? anyItem.Color ?? '#9fb7ff',
+    opacity: typeof anyItem.opacity === 'number' ? anyItem.opacity : typeof anyItem.Opacity === 'number' ? anyItem.Opacity : 1,
   };
 }
 

@@ -211,6 +211,9 @@ export function EcsMeshEngine() {
     if (status !== 'ready') return;
     if (!physicalEnabled && !analyticalEnabled) return;
 
+    const entityCount = Object.keys(entitiesByApplicationId).length;
+    console.log('[EcsMeshEngine] Building meshes:', { entityCount, physicalEnabled, analyticalEnabled });
+
     setBuild(null);
 
     // Defensive: if any unexpected mesh/entity data throws during the build,
@@ -226,6 +229,18 @@ export function EcsMeshEngine() {
         physicalEnabled,
         analyticalEnabled,
       });
+
+      if (parts.length === 0 && Object.keys(entitiesByApplicationId).length > 0) {
+        try {
+          const sampleId = Object.keys(entitiesByApplicationId)[0];
+          const sampleRow = entitiesByApplicationId[sampleId];
+          const sampleJson = sampleRow?.jsonData ?? '';
+          const sampleKeys = sampleJson.length > 0 ? Object.keys(JSON.parse(sampleJson) as object) : [];
+          console.warn('[EcsMeshEngine] No geometry produced from ECS entities. Sample entity keys:', sampleKeys);
+        } catch (_) {
+          console.warn('[EcsMeshEngine] No geometry produced from ECS entities; could not inspect sample JSON.');
+        }
+      }
 
       for (const p of parts) {
         const positionsWorld = p.positions;
