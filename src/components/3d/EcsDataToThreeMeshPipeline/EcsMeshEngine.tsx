@@ -20,7 +20,9 @@ import { collectEcsDisplayValueMeshesThree } from './utils/ecsDisplayValueMeshes
 import { logInstancingAuditSummary } from './utils/instancingAudit';
 import { InstancedMeshBucket } from './MeshBuckets/InstancedMeshBucket';
 import { UniqueMeshBucket } from './MeshBuckets/UniqueMeshBucket';
+
 import type { Bucket, Pick, PickTarget } from './MeshBuckets/types';
+
 import { HoveredMeshOverlay } from './MeshInteractions/HoveredMeshOverlay';
 import { SelectedMeshOverlay } from './MeshInteractions/SelectedMeshOverlay';
 
@@ -192,16 +194,6 @@ export function EcsMeshEngine() {
   });
 
   const [build, setBuild] = useState<{ buckets: Bucket[]; disposables: Disposables } | null>(null);
-  const [selectedPickCache, setSelectedPickCache] = useState<Pick | null>(null);
-  const [hoveredPickCache, setHoveredPickCache] = useState<Pick | null>(null);
-  const hiddenMatrix = useMemo(() => new Matrix4().makeScale(0, 0, 0), []);
-
-  // Global hover/selection is the source of truth for "state".
-  // Local `selectedPickCache`/`hoveredPickCache` are only used to render geometry+matrix overlays.
-  const hoveredTarget = useSelectionStore((s) => s.hovered);
-  const selectedTarget = useSelectionStore((s) => s.selected);
-  const hoveredMeshKey = hoveredTarget?.meshKey ?? null;
-  const selectedMeshKey = selectedTarget?.meshKey ?? null;
 
   const buildRef = useRef(build);
   buildRef.current = build;
@@ -328,13 +320,16 @@ export function EcsMeshEngine() {
     };
   }, [analyticalEnabled, entitiesByApplicationId, physicalEnabled, status]);
 
-  const buckets = build?.buckets ?? [];
-  if (buckets.length === 0) return null;
+  // ______ Mesh Selection state _____________________________________________________________________________________
+  const [selectedPickCache, setSelectedPickCache] = useState<Pick | null>(null);
+  const [hoveredPickCache, setHoveredPickCache] = useState<Pick | null>(null);
 
-  // If the number of instances is greater than the threshold, use instancing.
-  const INSTANCING_THRESHOLD = 1;
-  const instancedBuckets = buckets.filter((b) => b.baseMatrices.length > INSTANCING_THRESHOLD);
-  const uniqueBuckets = buckets.filter((b) => b.baseMatrices.length <= INSTANCING_THRESHOLD);
+  // Global hover/selection is the source of truth for "state".
+  // Local `selectedPickCache`/`hoveredPickCache` are only used to render geometry+matrix overlays.
+  const hoveredTarget = useSelectionStore((s) => s.hovered);
+  const selectedTarget = useSelectionStore((s) => s.selected);
+  const hoveredMeshKey = hoveredTarget?.meshKey ?? null;
+  const selectedMeshKey = selectedTarget?.meshKey ?? null;
 
   const stableHoveredPick =
     hoveredPickCache && hoveredMeshKey && hoveredPickCache.target.meshKey === hoveredMeshKey
@@ -345,6 +340,18 @@ export function EcsMeshEngine() {
       ? selectedPickCache
       : null;
 
+
+  // ______ Bucket rendering _____________________________________________________________________________________
+  const buckets = build?.buckets ?? [];
+  if (buckets.length === 0) return null;
+
+  // ______ Bucket filtering _____________________________________________________________________________________
+  // If the number of instances is greater than the threshold, use instancing.
+  const INSTANCING_THRESHOLD = 1;
+  const instancedBuckets = buckets.filter((b) => b.baseMatrices.length > INSTANCING_THRESHOLD);
+  const uniqueBuckets = buckets.filter((b) => b.baseMatrices.length <= INSTANCING_THRESHOLD);
+
+
   return (
     <>
       <Bvh firstHitOnly>
@@ -353,7 +360,6 @@ export function EcsMeshEngine() {
             <InstancedMeshBucket
               key={b.bucketKey}
               bucket={b}
-              hiddenMatrix={hiddenMatrix}
               entityVisibility={entityVisibility}
               onHover={(target) => setHovered(target)}
               onClearHover={() => setHovered(null)}

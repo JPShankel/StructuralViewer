@@ -5,7 +5,6 @@ import type { Bucket, Pick, PickTarget } from './types';
 
 export function InstancedMeshBucket({
   bucket,
-  hiddenMatrix,
   entityVisibility,
   onPick,
   onHover,
@@ -13,7 +12,6 @@ export function InstancedMeshBucket({
   onHoverPick,
 }: {
   bucket: Bucket;
-  hiddenMatrix: Matrix4;
   entityVisibility: Record<string, boolean>;
   onPick: (pick: Pick) => void;
   onHover: (target: PickTarget) => void;
@@ -23,6 +21,7 @@ export function InstancedMeshBucket({
   const ref = useRef<InstancedMesh | null>(null);
   const tmpInstanceMatrix = useMemo(() => new Matrix4(), []);
   const tmpWorldMatrix = useMemo(() => new Matrix4(), []);
+  const hiddenMatrix = useMemo(() => new Matrix4().makeScale(0, 0, 0), []);
 
   // Keep constructor args stable; changing args causes R3F to recreate the underlying Three object.
   const args = useMemo(
