@@ -5,12 +5,35 @@
 
 // Main component
 export { HedralViewer } from './components/HedralViewer';
+export { LeftSidebar } from './components/Sidebars/LeftSidebar/left-sidebar';
 
-// Hooks
-export * from './hooks';
+// Host bridge (public embedding surface)
+export { createHedralViewerBridge } from './bridge/host-bridge';
+export type {
+  HedralHydrationEntityPayload,
+  HedralHydrationRequest,
+  HedralPingPayload,
+  HedralPingResponse,
+  HedralViewerBridge,
+  HedralViewerInput,
+  HedralViewerOutput,
+  HedralViewerReadyPayload,
+} from './bridge/host-bridge';
 
-// Contexts  
-export * from './contexts';
+// Core contexts (optional host composition)
+export {
+  EcsProvider,
+  useEcsApi,
+  useEcsStore,
+} from './contexts/ECSContext';
+export type { EcsProviderProps, EcsStoreApi } from './contexts/ECSContext';
 
-// Types
-export * from './types';
+export {
+  SelectionProvider,
+  useSelectionApi,
+  useSelectionStore,
+} from './contexts/SelectionContext';
+export type {
+  SelectionProviderProps,
+  SelectionStoreApi,
+} from './contexts/SelectionContext';

@@ -25,7 +25,7 @@ export interface LayersVisibilityState {
   showAll: () => void;
 }
 
-export const useLayersVisibilityStore = create<LayersVisibilityState>((set, get) => ({
+export const useLayersVisibilityStore = create<LayersVisibilityState>((set) => ({
   arrangement: 'by-level',
   entityVisibility: {},
   expanded: {},
@@ -89,5 +89,4 @@ export const useLayersVisibilityStore = create<LayersVisibilityState>((set, get)
       return { ...s, entityVisibility: next };
     }),
 }));
-
 

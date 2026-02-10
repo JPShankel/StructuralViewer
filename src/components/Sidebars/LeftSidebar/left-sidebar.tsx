@@ -6,8 +6,17 @@ import { sidebarTheme } from '@/components/Sidebars/Shared/sidebar-theme';
 
 type LeftTab = 'library' | 'layers' | 'views' | 'workflows';
 
-export function LeftSidebar() {
+export interface LeftSidebarProps {
+  variant?: 'standalone' | 'embedded';
+  showHydrationControls?: boolean;
+}
+
+export function LeftSidebar({
+  variant = 'standalone',
+  showHydrationControls = true,
+}: LeftSidebarProps) {
   const [tab, setTab] = useState<LeftTab>('library');
+  const isEmbedded = variant === 'embedded';
 
   const ecsStatus = useEcsStore((s) => s.status);
   const ecsError = useEcsStore((s) => s.error);
@@ -138,35 +147,39 @@ export function LeftSidebar() {
     <aside style={styles.root} aria-label="Left sidebar">
       <div style={styles.header}>
         <div style={styles.headerTop}>
-          <div style={styles.title}>Standalone</div>
-          <div style={styles.headerButtons}>
-            <button
-              style={styles.headerButton}
-              onClick={() => void hydrateFromAssetDb()}
-              disabled={ecsStatus === 'loading'}
-            >
-              Default DB
-            </button>
-            <button
-              style={styles.headerButton}
-              onClick={() => fileInputRef.current?.click()}
-              disabled={ecsStatus === 'loading'}
-            >
-              Load DB
-            </button>
-          </div>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept=".db"
-            style={{ display: 'none' }}
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              if (!file) return;
-              void hydrateFromFile(file);
-              e.currentTarget.value = '';
-            }}
-          />
+          <div style={styles.title}>{isEmbedded ? 'Viewer' : 'Standalone'}</div>
+          {showHydrationControls && !isEmbedded && (
+            <>
+              <div style={styles.headerButtons}>
+                <button
+                  style={styles.headerButton}
+                  onClick={() => void hydrateFromAssetDb()}
+                  disabled={ecsStatus === 'loading'}
+                >
+                  Default DB
+                </button>
+                <button
+                  style={styles.headerButton}
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={ecsStatus === 'loading'}
+                >
+                  Load DB
+                </button>
+              </div>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".db"
+                style={{ display: 'none' }}
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  void hydrateFromFile(file);
+                  e.currentTarget.value = '';
+                }}
+              />
+            </>
+          )}
         </div>
         <div style={styles.brand}>Hedral Viewer</div>
       </div>
