@@ -1,4 +1,14 @@
 import React, { useMemo, useRef, useState } from 'react';
+import {
+  View,
+  Layers,
+  Network,
+  Calculator,
+  Workflow,
+  Sparkles,
+  Image,
+  type LucideIcon,
+} from 'lucide-react';
 import { useEcsStore } from '@/contexts/ECSContext';
 import { useViewOptionsStore } from '@/stores/view-options-store';
 import { LayersTab } from './layers-tab';
@@ -6,14 +16,14 @@ import { sidebarTheme } from '@/components/Sidebars/Shared/sidebar-theme';
 
 type LeftTab = 'views' | 'layers' | 'design' | 'compute' | 'workflows' | 'generation' | 'renders';
 
-const LEFT_TABS: { id: LeftTab; label: string }[] = [
-  { id: 'views', label: 'Views' },
-  { id: 'layers', label: 'Layers' },
-  { id: 'design', label: 'Design' },
-  { id: 'compute', label: 'Compute' },
-  { id: 'workflows', label: 'Workflows' },
-  { id: 'generation', label: 'Generation' },
-  { id: 'renders', label: 'Renders' },
+const LEFT_TABS: { id: LeftTab; label: string; icon: LucideIcon }[] = [
+  { id: 'views', label: 'Views', icon: View },
+  { id: 'layers', label: 'Layers', icon: Layers },
+  { id: 'design', label: 'Design', icon: Network },
+  { id: 'compute', label: 'Compute', icon: Calculator },
+  { id: 'workflows', label: 'Workflows', icon: Workflow },
+  { id: 'generation', label: 'Generation', icon: Sparkles },
+  { id: 'renders', label: 'Renders', icon: Image },
 ];
 
 export interface LeftSidebarProps {
@@ -101,7 +111,7 @@ export function LeftSidebar({
       } as React.CSSProperties,
       tab: (active: boolean) =>
         ({
-          width: 56,
+          width: active ? 36 : 32,
           height: 32,
           borderRadius: '6px 0 0 6px',
           border,
@@ -109,16 +119,12 @@ export function LeftSidebar({
           background: active ? sidebarTheme.background : 'transparent',
           color: active ? sidebarTheme.foreground : sidebarTheme.mutedForeground,
           cursor: 'pointer',
-          fontSize: 10,
-          fontWeight: 600,
-          textTransform: 'uppercase',
-          letterSpacing: 0.6,
           userSelect: 'none',
           marginRight: active ? -1 : 0,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          padding: '0 6px',
+          flexShrink: 0,
         }) as React.CSSProperties,
       contentRow: {
         flex: '1 1 auto',
@@ -214,19 +220,23 @@ export function LeftSidebar({
 
       <div style={{ display: 'flex', flex: 1, minHeight: 0, overflow: 'hidden' }}>
         <div style={styles.tabStrip} role="tablist" aria-label="Viewer tabs">
-          {LEFT_TABS.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              role="tab"
-              aria-selected={tab === t.id}
-              aria-label={t.label}
-              style={styles.tab(tab === t.id)}
-              onClick={() => setTab(t.id)}
-            >
-              {t.label}
-            </button>
-          ))}
+          {LEFT_TABS.map((t) => {
+            const Icon = t.icon;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                role="tab"
+                aria-selected={tab === t.id}
+                aria-label={t.label}
+                title={t.label}
+                style={styles.tab(tab === t.id)}
+                onClick={() => setTab(t.id)}
+              >
+                <Icon size={16} />
+              </button>
+            );
+          })}
         </div>
         <div style={styles.contentRow}>
           <div style={styles.body} role="tabpanel" aria-label={LEFT_TABS.find((t) => t.id === tab)?.label}>
