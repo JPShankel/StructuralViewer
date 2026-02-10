@@ -2,7 +2,6 @@ import React, { useCallback, useMemo, useReducer, useState } from 'react';
 import type { DragPayload, LeafNode, PanelId, SplitNode, SplitPath, WorkspaceNode } from './workspace-types';
 import { createInitialWorkspaceState, workspaceReducer, type TileSide } from './workspace-reducer';
 import { getPanelDefinition } from './panel-registry';
-import { deleteViewportCamera } from '@/stores/viewport-camera-store';
 
 const DRAG_MIME = 'application/x-hedral-panel-dnd';
 
@@ -34,6 +33,9 @@ function LeafPanel({
   onHeaderDrop,
   onTileDrop,
   onBeginPanelDrag,
+  onBeginAnyDrag,
+  onEndAnyDrag,
+  isAnyDragActive,
 }: {
   leaf: LeafNode;
   canCloseTabs: boolean;
@@ -43,6 +45,9 @@ function LeafPanel({
   onHeaderDrop: (targetPanelId: PanelId, payload: DragPayload) => void;
   onTileDrop: (targetPanelId: PanelId, side: TileSide, payload: DragPayload) => void;
   onBeginPanelDrag: (e: React.DragEvent, panelId: PanelId) => void;
+  onBeginAnyDrag: () => void;
+  onEndAnyDrag: () => void;
+  isAnyDragActive: boolean;
 }) {
   const activeTab = leaf.tabs.find((t) => t.id === leaf.activeTabId) ?? leaf.tabs[0];
   const def = activeTab ? getPanelDefinition(activeTab.type) : null;
@@ -130,7 +135,7 @@ function LeafPanel({
         flex: '0 0 auto',
       } as React.CSSProperties,
       body: { position: 'relative', flex: '1 1 auto', minHeight: 0 } as React.CSSProperties,
-      content: { position: 'absolute', inset: 0 } as React.CSSProperties,
+      content: { position: 'relative', height: '100%', width: '100%' } as React.CSSProperties,
       dropZone: (side: TileSide) =>
         ({
           position: 'absolute',
@@ -140,8 +145,8 @@ function LeafPanel({
           ...(side === 'bottom' ? { left: 0, right: 0, bottom: 0, height: '18%' } : {}),
           outline: dragOverSide === side ? '2px solid rgba(110,168,255,0.75)' : '2px solid transparent',
           background: dragOverSide === side ? 'rgba(110,168,255,0.08)' : 'transparent',
-          pointerEvents: 'auto',
-          zIndex: 1,
+          pointerEvents: isAnyDragActive ? 'auto' : 'none',
+          zIndex: isAnyDragActive ? 1 : -1,
         }) as React.CSSProperties,
       hint: {
         position: 'absolute',
@@ -156,17 +161,18 @@ function LeafPanel({
         pointerEvents: 'none',
       } as React.CSSProperties,
     };
-  }, [dragOverSide]);
+  }, [dragOverSide, isAnyDragActive]);
 
   const onTabDragStart = useCallback(
     (e: React.DragEvent, tabId: string) => {
+      onBeginAnyDrag();
       const payload: DragPayload = { kind: 'tab', tabId, fromPanelId: leaf.panelId };
       const text = JSON.stringify(payload);
       e.dataTransfer.setData(DRAG_MIME, text);
       e.dataTransfer.setData('text/plain', text);
       e.dataTransfer.effectAllowed = 'move';
     },
-    [leaf.panelId]
+    [leaf.panelId, onBeginAnyDrag]
   );
 
   const onHeaderDragOver = useCallback((e: React.DragEvent) => {
@@ -179,9 +185,10 @@ function LeafPanel({
       const payload = parsePayload(e.dataTransfer);
       if (!payload) return;
       e.preventDefault();
+      onEndAnyDrag();
       onHeaderDrop(leaf.panelId, payload);
     },
-    [leaf.panelId, onHeaderDrop]
+    [leaf.panelId, onEndAnyDrag, onHeaderDrop]
   );
 
   const makeZoneHandlers = useCallback(
@@ -198,17 +205,27 @@ function LeafPanel({
           if (!payload) return;
           e.preventDefault();
           setDragOverSide(null);
+          onEndAnyDrag();
           onTileDrop(leaf.panelId, side, payload);
         },
       };
     },
-    [leaf.panelId, onTileDrop]
+    [leaf.panelId, onEndAnyDrag, onTileDrop]
   );
 
   return (
     <div style={styles.root}>
       <div style={styles.header} onDragOver={onHeaderDragOver} onDrop={onHeaderDropLocal}>
-        <div draggable style={styles.dragHandle} onDragStart={(e) => onBeginPanelDrag(e, leaf.panelId)} title="Drag panel">
+        <div
+          draggable
+          style={styles.dragHandle}
+          onDragStart={(e) => {
+            onBeginAnyDrag();
+            onBeginPanelDrag(e, leaf.panelId);
+          }}
+          onDragEnd={onEndAnyDrag}
+          title="Drag panel"
+        >
           ::
         </div>
         <div style={styles.tabs}>
@@ -219,6 +236,7 @@ function LeafPanel({
               style={styles.tab(t.id === leaf.activeTabId)}
               onClick={() => onActivateTab(leaf.panelId, t.id)}
               onDragStart={(e) => onTabDragStart(e, t.id)}
+              onDragEnd={onEndAnyDrag}
               title="Drag tab to move/tile"
             >
               <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{t.title}</span>
@@ -292,7 +310,8 @@ function SplitView({
         display: 'flex',
       } as React.CSSProperties,
       handle: {
-        flex: '0 0 auto',
+        // flex: '0 0 auto',
+        display: 'flex',
         width: node.direction === 'row' ? 6 : 'auto',
         height: node.direction === 'col' ? 6 : 'auto',
         cursor: node.direction === 'row' ? 'col-resize' : 'row-resize',
@@ -345,6 +364,7 @@ function SplitView({
 export function PanelWorkspace() {
   const [state, dispatch] = useReducer(workspaceReducer, undefined, createInitialWorkspaceState);
   const totalTabs = useMemo(() => countTabs(state.root), [state.root]);
+  const [isAnyDragActive, setIsAnyDragActive] = useState(false);
 
   const styles = useMemo(() => {
     return {
@@ -364,7 +384,6 @@ export function PanelWorkspace() {
   const onCloseTab = useCallback((panelId: PanelId, tabId: string) => {
     if (totalTabs <= 1) return; // don't allow closing the last remaining tab
     // Each viewport tab owns its camera instance; drop it when the tab is closed.
-    deleteViewportCamera(tabId);
     dispatch({ type: 'CLOSE_TAB', panelId, tabId });
   }, [totalTabs]);
 
@@ -385,12 +404,16 @@ export function PanelWorkspace() {
   }, []);
 
   const onBeginPanelDrag = useCallback((e: React.DragEvent, panelId: PanelId) => {
+    setIsAnyDragActive(true);
     const payload: DragPayload = { kind: 'panel', panelId };
     const text = JSON.stringify(payload);
     e.dataTransfer.setData(DRAG_MIME, text);
     e.dataTransfer.setData('text/plain', text);
     e.dataTransfer.effectAllowed = 'move';
   }, []);
+
+  const onBeginAnyDrag = useCallback(() => setIsAnyDragActive(true), []);
+  const onEndAnyDrag = useCallback(() => setIsAnyDragActive(false), []);
 
   const renderNode = useCallback(
     (node: WorkspaceNode, path: SplitPath): React.ReactNode => {
@@ -405,12 +428,15 @@ export function PanelWorkspace() {
             onHeaderDrop={onHeaderDrop}
             onTileDrop={onTileDrop}
             onBeginPanelDrag={onBeginPanelDrag}
+            onBeginAnyDrag={onBeginAnyDrag}
+            onEndAnyDrag={onEndAnyDrag}
+            isAnyDragActive={isAnyDragActive}
           />
         );
       }
       return <SplitView node={node} path={path} onResize={onResize} renderNode={renderNode} />;
     },
-    [onActivateTab, onAddTab, onBeginPanelDrag, onCloseTab, onHeaderDrop, onResize, onTileDrop, totalTabs]
+    [isAnyDragActive, onActivateTab, onAddTab, onBeginAnyDrag, onBeginPanelDrag, onCloseTab, onEndAnyDrag, onHeaderDrop, onResize, onTileDrop, totalTabs]
   );
 
   return (
