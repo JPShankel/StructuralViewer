@@ -1,6 +1,8 @@
 import React from 'react';
 import { View } from '@react-three/drei';
-import Scene from './Scene';
+import Controls from './Setup/Controls/Controls';
+import MainCamera from './Setup/Cameras/MainCamera';
+import { SharedSceneContent  } from './SharedSceneContent ';
 
 export function ViewportView({ viewportId }: { viewportId: string }) {
   return (
@@ -13,7 +15,12 @@ export function ViewportView({ viewportId }: { viewportId: string }) {
       // Used to distinguish real viewport views from other elements (e.g. #viewport-container).
       data-viewport-view="true"
     >
-      <Scene />
+      {/* Per-view camera + controls */}
+      <Controls />
+      <MainCamera />
+
+      {/* Shared scene content */}
+      <SharedSceneContent  />
     </View>
   );
 }

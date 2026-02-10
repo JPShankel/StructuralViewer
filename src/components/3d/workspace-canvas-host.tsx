@@ -1,4 +1,3 @@
-import React, { useMemo } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Stats, View } from '@react-three/drei';
 import { useControls } from 'leva';
@@ -57,9 +56,24 @@ export function WorkspaceCanvasHost({
     >
       <ClearFrame clearColor="#0b0f17" />
       {performance && (
+        // Stats belong on the global Canvas: all views share one WebGL renderer + frame loop,
+        // so per-view Stats would mostly duplicate the same numbers.
         <Stats className="stats" parent={eventSource as RefObject<HTMLElement> | undefined} />
       )}
       <View.Port />
+
+      {/*
+        ⚠️ IMPORTANT (drei <View>):
+
+        This Canvas is a *shared renderer* for many viewport <View> rectangles.
+        <View.Port /> renders the *virtual scenes created by each <View>* (scissored per viewport).
+
+        That means: if you add meshes/lights/etc directly under this Canvas, they go into the
+        Canvas' *default scene* and generally WILL NOT show up inside the viewport Views.
+
+        Put shared 3D content inside the <View> subtree instead (e.g. `SharedSceneContent`),
+        and keep per-view-only things (camera/controls) inside `ViewportView`.
+      */}
     </Canvas>
   );
 }
