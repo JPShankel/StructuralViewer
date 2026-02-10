@@ -19,6 +19,7 @@ export default function Grid() {
   return (
     <>
       <GridDrei
+        name="grid-drei"
         // drei's Grid is XZ (Y-up). Rotate so it lies on XY (Z-up).
         rotation={[Math.PI / 2, 0, 0]}
         position={[0, 0, 0.001]}
