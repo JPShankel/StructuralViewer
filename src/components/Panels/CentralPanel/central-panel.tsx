@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { PanelWorkspace } from '@/components/PanelSystem';
+import { sidebarTheme } from '@/components/Sidebars/Shared/sidebar-theme';
 
 export function CentralPanel({
   rightSidebarOpen,
@@ -13,8 +14,8 @@ export function CentralPanel({
   useState(null);
 
   const styles = useMemo(() => {
-    const border = '1px solid rgba(255,255,255,0.08)';
-    const muted = 'rgba(231,234,243,0.72)';
+    const border = `1px solid ${sidebarTheme.borderSubtle}`;
+    const muted = sidebarTheme.mutedForeground;
     return {
       root: { height: '100%', display: 'flex', flexDirection: 'column' } as React.CSSProperties,
       topbar: {
@@ -25,9 +26,9 @@ export function CentralPanel({
         gap: 12,
         padding: '0 12px',
         borderBottom: border,
-        background: 'rgba(255,255,255,0.02)',
+        background: 'oklch(0.2223 0.0060 271.1393 / 0.2)',
       } as React.CSSProperties,
-      title: { fontSize: 13, fontWeight: 650 } as React.CSSProperties,
+      title: { fontSize: 13, fontWeight: 650, color: sidebarTheme.foreground } as React.CSSProperties,
       actions: { display: 'flex', gap: 8, alignItems: 'center' } as React.CSSProperties,
       button: {
         height: 28,
@@ -42,7 +43,7 @@ export function CentralPanel({
         flex: '1 1 auto',
         minHeight: 0,
         position: 'relative',
-        background: '#0b0f17',
+        background: sidebarTheme.viewportBackground,
       } as React.CSSProperties,
       panelHost: {
         position: 'absolute',
