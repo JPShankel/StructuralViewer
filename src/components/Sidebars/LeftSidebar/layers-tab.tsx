@@ -1,8 +1,11 @@
-import React, { useEffect, useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Settings } from 'lucide-react';
 
 import { useEcsStore } from '@/contexts/ECSContext';
 import { buildLayersIndex } from '@/runtime/ecs/layers-index';
 import { useLayersVisibilityStore, type LayersTreeArrangement } from '@/stores/layers-visibility-store';
+import { useViewOptionsStore } from '@/stores/view-options-store';
+import { sidebarTheme } from '@/components/Sidebars/Shared/sidebar-theme';
 
 function EyeIcon({ off }: { off: boolean }) {
   // Minimal inline icon (no external deps).
@@ -27,6 +30,8 @@ function EyeIcon({ off }: { off: boolean }) {
   );
 }
 
+const borderStyle = `1px solid ${sidebarTheme.borderSubtle}`;
+
 function IconButton({
   title,
   onClick,
@@ -38,27 +43,22 @@ function IconButton({
   disabled?: boolean;
   children: React.ReactNode;
 }) {
-  const styles = useMemo(() => {
-    const border = '1px solid rgba(255,255,255,0.08)';
-    return {
-      btn: {
-        width: 24,
-        height: 24,
-        borderRadius: 8,
-        border,
-        background: 'rgba(255,255,255,0.04)',
-        display: 'grid',
-        placeItems: 'center',
-        color: 'rgba(231,234,243,0.82)',
-        cursor: disabled ? 'not-allowed' : 'pointer',
-        opacity: disabled ? 0.5 : 1,
-        flex: '0 0 auto',
-      } as React.CSSProperties,
-    };
-  }, [disabled]);
+  const btnStyle: React.CSSProperties = {
+    width: 24,
+    height: 24,
+    borderRadius: 4,
+    border: borderStyle,
+    background: sidebarTheme.accentSoft,
+    display: 'grid',
+    placeItems: 'center',
+    color: sidebarTheme.foreground,
+    cursor: disabled ? 'not-allowed' : 'pointer',
+    opacity: disabled ? 0.5 : 1,
+    flex: '0 0 auto',
+  };
 
   return (
-    <button type="button" title={title} onClick={onClick} disabled={disabled} style={styles.btn}>
+    <button type="button" title={title} onClick={onClick} disabled={disabled} style={btnStyle}>
       {children}
     </button>
   );
@@ -77,37 +77,32 @@ function Row({
   onClickLabel?: () => void;
   muted?: boolean;
 }) {
-  const styles = useMemo(() => {
-    return {
-      root: {
-        display: 'flex',
-        alignItems: 'center',
-        gap: 8,
-        padding: '4px 6px',
-        paddingLeft: 6 + indent * 14,
-        borderRadius: 8,
-      } as React.CSSProperties,
-      label: {
-        flex: '1 1 auto',
-        minWidth: 0,
-        fontSize: 12,
-        color: muted ? 'rgba(231,234,243,0.62)' : 'rgba(231,234,243,0.88)',
-        overflow: 'hidden',
-        textOverflow: 'ellipsis',
-        whiteSpace: 'nowrap',
-        cursor: onClickLabel ? 'pointer' : 'default',
-        userSelect: 'none',
-      } as React.CSSProperties,
-      right: { display: 'flex', alignItems: 'center', gap: 6, flex: '0 0 auto' } as React.CSSProperties,
-    };
-  }, [indent, muted, onClickLabel]);
+  const rootStyle: React.CSSProperties = {
+    display: 'flex',
+    alignItems: 'center',
+    gap: 8,
+    padding: '6px 8px',
+    paddingLeft: 8 + indent * 14,
+    borderRadius: 4,
+  };
+  const labelStyle: React.CSSProperties = {
+    flex: '1 1 auto',
+    minWidth: 0,
+    fontSize: 12,
+    color: muted ? sidebarTheme.mutedForeground : sidebarTheme.foreground,
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+    cursor: onClickLabel ? 'pointer' : 'default',
+    userSelect: 'none',
+  };
 
   return (
-    <div style={styles.root}>
-      <div style={styles.label} onClick={onClickLabel} title={label}>
+    <div style={rootStyle}>
+      <div style={labelStyle} onClick={onClickLabel} title={label}>
         {label}
       </div>
-      {right ? <div style={styles.right}>{right}</div> : null}
+      {right ? <div style={{ display: 'flex', alignItems: 'center', gap: 6, flex: '0 0 auto' }}>{right}</div> : null}
     </div>
   );
 }
@@ -123,6 +118,51 @@ function GroupChevron({ open }: { open: boolean }) {
         strokeLinejoin="round"
       />
     </svg>
+  );
+}
+
+function ViewOptionsGroup({
+  children,
+  defaultOpen = true,
+}: {
+  children: React.ReactNode;
+  defaultOpen?: boolean;
+}) {
+  const [open, setOpen] = useState(defaultOpen);
+  const triggerStyle: React.CSSProperties = {
+    display: 'flex',
+    alignItems: 'center',
+    gap: 8,
+    width: '100%',
+    padding: '6px 8px',
+    fontSize: 12,
+    fontWeight: 500,
+    color: sidebarTheme.foreground,
+    background: 'transparent',
+    border: 'none',
+    borderRadius: 4,
+    cursor: 'pointer',
+    textAlign: 'left',
+  };
+
+  return (
+    <div>
+      <button
+        type="button"
+        style={triggerStyle}
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+      >
+        {open ? (
+          <GroupChevron open={true} />
+        ) : (
+          <GroupChevron open={false} />
+        )}
+        <Settings size={14} style={{ flexShrink: 0 }} />
+        <span>View Options</span>
+      </button>
+      {open ? <div style={{ paddingLeft: 8 }}>{children}</div> : null}
+    </div>
   );
 }
 
@@ -152,37 +192,70 @@ export function LayersTab() {
     syncEntities(index.entities.map((e) => e.applicationId));
   }, [index, syncEntities]);
 
-  const styles = useMemo(() => {
-    const border = '1px solid rgba(255,255,255,0.08)';
-    const muted = 'rgba(231,234,243,0.72)';
-    return {
-      sectionTitle: { fontSize: 12, fontWeight: 650, marginBottom: 8 } as React.CSSProperties,
-      help: { fontSize: 12, color: muted, lineHeight: 1.45 } as React.CSSProperties,
-      toolbar: {
-        display: 'flex',
-        alignItems: 'center',
-        gap: 8,
-        padding: '8px 0 10px',
-        borderBottom: border,
-        marginBottom: 10,
-      } as React.CSSProperties,
-      select: {
-        height: 28,
-        borderRadius: 8,
-        border,
-        background: 'rgba(255,255,255,0.03)',
-        color: 'rgba(231,234,243,0.88)',
-        padding: '0 8px',
-        fontSize: 12,
-        outline: 'none',
-      } as React.CSSProperties,
-      spacer: { flex: '1 1 auto' } as React.CSSProperties,
-      tree: { display: 'flex', flexDirection: 'column', gap: 2 } as React.CSSProperties,
-      empty: { fontSize: 12, color: muted, padding: '8px 0' } as React.CSSProperties,
-      groupRowLeft: { display: 'inline-flex', alignItems: 'center', gap: 6 } as React.CSSProperties,
-      tiny: { fontSize: 11, color: muted } as React.CSSProperties,
-    };
-  }, []);
+  const physical = useViewOptionsStore((s) => s.physical);
+  const analytical = useViewOptionsStore((s) => s.analytical);
+  const setPhysical = useViewOptionsStore((s) => s.setPhysical);
+  const setAnalytical = useViewOptionsStore((s) => s.setAnalytical);
+
+  const styles = useMemo(() => ({
+    root: {
+      display: 'flex',
+      flexDirection: 'column',
+      height: '100%',
+      minHeight: 0,
+    } as React.CSSProperties,
+    topSection: {
+      flexShrink: 0,
+    } as React.CSSProperties,
+    optionsTreeLabel: {
+      padding: '4px 8px',
+      fontSize: 12,
+      fontWeight: 600,
+      color: sidebarTheme.mutedForeground,
+    } as React.CSSProperties,
+    selectWrap: {
+      padding: '8px 8px',
+    } as React.CSSProperties,
+    select: {
+      height: 28,
+      borderRadius: 6,
+      border: borderStyle,
+      background: sidebarTheme.accentSoft,
+      color: sidebarTheme.foreground,
+      padding: '0 8px',
+      fontSize: 12,
+      outline: 'none',
+      width: '100%',
+    } as React.CSSProperties,
+    treeScroll: {
+      flex: 1,
+      minHeight: 0,
+      overflowY: 'auto' as const,
+    } as React.CSSProperties,
+    treeInner: { marginTop: 4 } as React.CSSProperties,
+    tree: { display: 'flex', flexDirection: 'column', gap: 2 } as React.CSSProperties,
+    empty: { fontSize: 12, color: sidebarTheme.mutedForeground, padding: '8px 0' } as React.CSSProperties,
+    bottomSection: {
+      flexShrink: 0,
+      borderTop: borderStyle,
+      padding: '8px 8px',
+    } as React.CSSProperties,
+    showAllBtn: {
+      width: '100%',
+      height: 32,
+      borderRadius: 6,
+      border: borderStyle,
+      background: sidebarTheme.accentSoft,
+      color: sidebarTheme.foreground,
+      fontSize: 12,
+      cursor: 'pointer',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 8,
+    } as React.CSSProperties,
+    help: { fontSize: 12, color: sidebarTheme.mutedForeground, lineHeight: 1.45 } as React.CSSProperties,
+  }), []);
 
   // Memoize expensive unassigned entity filtering and grouping
   const { unassignedIds, unassignedByType } = useMemo(() => {
@@ -212,18 +285,66 @@ export function LayersTab() {
 
   if (ecsStatus !== 'ready') {
     return (
-      <div>
-        <div style={styles.sectionTitle}>Layers</div>
-        <div style={styles.help}>Load a project to see levels and entity visibility.</div>
+      <div style={styles.root}>
+        <div style={styles.topSection}>
+          <ViewOptionsGroup>
+            <div style={{ padding: '8px 0', display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, cursor: 'pointer' }}>
+                <input
+                  type="checkbox"
+                  checked={physical}
+                  onChange={(e) => setPhysical(e.target.checked)}
+                  style={{ accentColor: sidebarTheme.primary }}
+                />
+                <span>Physical</span>
+              </label>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, cursor: 'pointer' }}>
+                <input
+                  type="checkbox"
+                  checked={analytical}
+                  onChange={(e) => setAnalytical(e.target.checked)}
+                  style={{ accentColor: sidebarTheme.primary }}
+                />
+                <span>Analytical</span>
+              </label>
+            </div>
+          </ViewOptionsGroup>
+          <div style={styles.optionsTreeLabel}>Options Tree</div>
+        </div>
+        <div style={{ padding: 8, ...styles.help }}>Load a project to see levels and entity visibility.</div>
       </div>
     );
   }
 
   if (!index) {
     return (
-      <div>
-        <div style={styles.sectionTitle}>Layers</div>
-        <div style={styles.help}>No ECS index available.</div>
+      <div style={styles.root}>
+        <div style={styles.topSection}>
+          <ViewOptionsGroup>
+            <div style={{ padding: '8px 0', display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, cursor: 'pointer' }}>
+                <input
+                  type="checkbox"
+                  checked={physical}
+                  onChange={(e) => setPhysical(e.target.checked)}
+                  style={{ accentColor: sidebarTheme.primary }}
+                />
+                <span>Physical</span>
+              </label>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, cursor: 'pointer' }}>
+                <input
+                  type="checkbox"
+                  checked={analytical}
+                  onChange={(e) => setAnalytical(e.target.checked)}
+                  style={{ accentColor: sidebarTheme.primary }}
+                />
+                <span>Analytical</span>
+              </label>
+            </div>
+          </ViewOptionsGroup>
+          <div style={styles.optionsTreeLabel}>Options Tree</div>
+        </div>
+        <div style={{ padding: 8, ...styles.help }}>No ECS index available.</div>
       </div>
     );
   }
@@ -365,54 +486,76 @@ export function LayersTab() {
     );
   };
 
+  const viewOptionsBlock = (
+    <ViewOptionsGroup>
+      <div style={{ padding: '8px 0', display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, cursor: 'pointer' }}>
+          <input
+            type="checkbox"
+            checked={physical}
+            onChange={(e) => setPhysical(e.target.checked)}
+            style={{ accentColor: sidebarTheme.primary }}
+          />
+          <span>Physical</span>
+        </label>
+        <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, cursor: 'pointer' }}>
+          <input
+            type="checkbox"
+            checked={analytical}
+            onChange={(e) => setAnalytical(e.target.checked)}
+            style={{ accentColor: sidebarTheme.primary }}
+          />
+          <span>Analytical</span>
+        </label>
+      </div>
+    </ViewOptionsGroup>
+  );
+
   return (
-    <div>
-      <div style={styles.sectionTitle}>Layers</div>
-      <div style={styles.toolbar}>
-        <select
-          style={styles.select}
-          value={arrangement}
-          onChange={(e) => setArrangement(e.target.value as LayersTreeArrangement)}
-          aria-label="Layers tree arrangement"
-        >
-          <option value="by-level">By level</option>
-          <option value="by-entity-type">By entity type</option>
-        </select>
-        <div style={styles.spacer} />
+    <div style={styles.root}>
+      <div style={styles.topSection}>
+        {viewOptionsBlock}
+        <div style={styles.optionsTreeLabel}>Options Tree</div>
+        <div style={styles.selectWrap}>
+          <select
+            style={styles.select}
+            value={arrangement}
+            onChange={(e) => setArrangement(e.target.value as LayersTreeArrangement)}
+            aria-label="Layers tree arrangement"
+          >
+            <option value="by-level">By Level</option>
+            <option value="by-entity-type">By Entity Type</option>
+          </select>
+        </div>
+      </div>
+
+      <div style={styles.treeScroll}>
+        <div style={styles.treeInner}>
+          {index.entities.length === 0 ? (
+            <div style={styles.empty}>No entities found in the active project.</div>
+          ) : arrangement === 'by-level' ? (
+            renderByLevel()
+          ) : (
+            renderByEntityType()
+          )}
+        </div>
+      </div>
+
+      <div style={styles.bottomSection}>
         <button
           type="button"
           onClick={() => showAll()}
           disabled={index.entities.length === 0}
           style={{
-            height: 28,
-            borderRadius: 8,
-            border: '1px solid rgba(255,255,255,0.08)',
-            background: 'rgba(255,255,255,0.04)',
-            color: 'rgba(231,234,243,0.88)',
-            fontSize: 12,
-            padding: '0 10px',
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 8,
+            ...styles.showAllBtn,
             cursor: index.entities.length === 0 ? 'not-allowed' : 'pointer',
             opacity: index.entities.length === 0 ? 0.6 : 1,
           }}
           title="Show all entities"
         >
-          <EyeIcon off={false} /> Show all
+          <EyeIcon off={false} /> Show All
         </button>
       </div>
-
-      {index.entities.length === 0 ? (
-        <div style={styles.empty}>No entities found in the active project.</div>
-      ) : arrangement === 'by-level' ? (
-        renderByLevel()
-      ) : (
-        renderByEntityType()
-      )}
-
-      <div style={{ height: 10 }} />
-      <div style={styles.tiny}>Visibility is applied by entity `applicationId` (meshes are hidden without rebuilding geometry).</div>
     </div>
   );
 }

@@ -55,6 +55,7 @@ export function LeftSidebar({
 
   const styles = useMemo(() => {
     const border = `1px solid ${sidebarTheme.borderSubtle}`;
+    const contentBg = sidebarTheme.appBackground;
     return {
       root: {
         height: '100%',
@@ -64,6 +65,17 @@ export function LeftSidebar({
         color: sidebarTheme.foreground,
         borderRadius: sidebarTheme.radius,
         overflow: 'hidden',
+      } as React.CSSProperties,
+      titleRow: {
+        padding: '8px 12px',
+        flexShrink: 0,
+      } as React.CSSProperties,
+      title: {
+        fontSize: 12,
+        fontWeight: 600,
+        textTransform: 'uppercase',
+        letterSpacing: '0.05em',
+        color: sidebarTheme.mutedForeground,
       } as React.CSSProperties,
       header: {
         padding: '8px 12px 6px',
@@ -75,7 +87,7 @@ export function LeftSidebar({
         justifyContent: 'space-between',
         gap: 8,
       } as React.CSSProperties,
-      title: {
+      headerTitle: {
         fontSize: 10,
         letterSpacing: 1.4,
         textTransform: 'uppercase',
@@ -101,12 +113,16 @@ export function LeftSidebar({
         alignItems: 'center',
         gap: 6,
       } as React.CSSProperties,
+      mainRow: {
+        flex: 1,
+        minHeight: 0,
+        display: 'flex',
+        padding: '0 4px 4px',
+      } as React.CSSProperties,
       tabStrip: {
         display: 'flex',
         flexDirection: 'column',
         gap: 2,
-        padding: 6,
-        borderRight: border,
         flexShrink: 0,
       } as React.CSSProperties,
       tab: (active: boolean) =>
@@ -116,7 +132,7 @@ export function LeftSidebar({
           borderRadius: '6px 0 0 6px',
           border,
           borderRight: active ? 'none' : border,
-          background: active ? sidebarTheme.background : 'transparent',
+          background: active ? contentBg : 'transparent',
           color: active ? sidebarTheme.foreground : sidebarTheme.mutedForeground,
           cursor: 'pointer',
           userSelect: 'none',
@@ -125,6 +141,8 @@ export function LeftSidebar({
           alignItems: 'center',
           justifyContent: 'center',
           flexShrink: 0,
+          position: active ? ('relative' as const) : undefined,
+          zIndex: active ? 10 : undefined,
         }) as React.CSSProperties,
       contentRow: {
         flex: '1 1 auto',
@@ -133,14 +151,22 @@ export function LeftSidebar({
         display: 'flex',
         flexDirection: 'column',
       } as React.CSSProperties,
+      contentPanel: {
+        flex: '1 1 auto',
+        minHeight: 0,
+        background: contentBg,
+        border,
+        borderRadius: '0 6px 6px 0',
+        marginLeft: -1,
+        overflow: 'hidden',
+        display: 'flex',
+        flexDirection: 'column',
+      } as React.CSSProperties,
       body: {
         flex: '1 1 auto',
         minHeight: 0,
         padding: 12,
         overflow: 'auto',
-        border: border,
-        borderRadius: '0 8px 8px 0',
-        marginLeft: -1,
       } as React.CSSProperties,
       sectionTitle: {
         fontSize: 11,
@@ -179,46 +205,52 @@ export function LeftSidebar({
 
   return (
     <aside style={styles.root} aria-label="Left sidebar">
-      <div style={styles.header}>
-        <div style={styles.headerTop}>
-          <div style={styles.title}>{isEmbedded ? 'Viewer' : 'Standalone'}</div>
-          {showHydrationControls && !isEmbedded && (
-            <>
-              <div style={styles.headerButtons}>
-                <button
-                  style={styles.headerButton}
-                  onClick={() => void hydrateFromAssetDb()}
-                  disabled={ecsStatus === 'loading'}
-                >
-                  Default DB
-                </button>
-                <button
-                  style={styles.headerButton}
-                  onClick={() => fileInputRef.current?.click()}
-                  disabled={ecsStatus === 'loading'}
-                >
-                  Load DB
-                </button>
-              </div>
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept=".db"
-                style={{ display: 'none' }}
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (!file) return;
-                  void hydrateFromFile(file);
-                  e.currentTarget.value = '';
-                }}
-              />
-            </>
-          )}
+      {isEmbedded ? (
+        <div style={styles.titleRow}>
+          <h2 style={styles.title}>viewer</h2>
         </div>
-        <div style={styles.brand}>Hedral Viewer</div>
-      </div>
+      ) : (
+        <div style={styles.header}>
+          <div style={styles.headerTop}>
+            <div style={styles.headerTitle}>Standalone</div>
+            {showHydrationControls && (
+              <>
+                <div style={styles.headerButtons}>
+                  <button
+                    style={styles.headerButton}
+                    onClick={() => void hydrateFromAssetDb()}
+                    disabled={ecsStatus === 'loading'}
+                  >
+                    Default DB
+                  </button>
+                  <button
+                    style={styles.headerButton}
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={ecsStatus === 'loading'}
+                  >
+                    Load DB
+                  </button>
+                </div>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept=".db"
+                  style={{ display: 'none' }}
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    void hydrateFromFile(file);
+                    e.currentTarget.value = '';
+                  }}
+                />
+              </>
+            )}
+          </div>
+          <div style={styles.brand}>Hedral Viewer</div>
+        </div>
+      )}
 
-      <div style={{ display: 'flex', flex: 1, minHeight: 0, overflow: 'hidden' }}>
+      <div style={styles.mainRow}>
         <div style={styles.tabStrip} role="tablist" aria-label="Viewer tabs">
           {LEFT_TABS.map((t) => {
             const Icon = t.icon;
@@ -239,7 +271,8 @@ export function LeftSidebar({
           })}
         </div>
         <div style={styles.contentRow}>
-          <div style={styles.body} role="tabpanel" aria-label={LEFT_TABS.find((t) => t.id === tab)?.label}>
+          <div style={styles.contentPanel} role="tabpanel" aria-label={LEFT_TABS.find((t) => t.id === tab)?.label}>
+            <div style={styles.body}>
         {tab === 'layers' ? (
           <LayersTab />
         ) : (
@@ -300,6 +333,7 @@ export function LeftSidebar({
             </div>
           </>
         )}
+            </div>
           </div>
         </div>
       </div>
