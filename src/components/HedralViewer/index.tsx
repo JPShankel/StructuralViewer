@@ -15,7 +15,7 @@ export interface HedralViewerProps {
   bridge?: HedralViewerBridge;
   dbUrl?: string;
   autoHydrate?: boolean;
-  /** When true (e.g. host provides EcsProvider + SelectionProvider), do not render providers; use host's. */
+  /** When true, do not wrap in EcsProvider/SelectionProvider; use the host's (e.g. ViewerV2LayoutWrapper). Required for geometry when host hydrates the outer store. */
   skipProviders?: boolean;
 }
 
@@ -26,12 +26,12 @@ export const HedralViewer: React.FC<HedralViewerProps> = ({
   autoHydrate,
   skipProviders = false,
 }) => {
-  const resolvedAutoHydrate = autoHydrate ?? mode === 'standalone';
   useEffect(() => {
     // Ensure Z-up convention for embedded and standalone usage.
     THREE.Object3D.DEFAULT_UP.set(0, 0, 1);
   }, []);
 
+  const resolvedAutoHydrate = autoHydrate ?? mode === 'standalone';
   const content = (
     <>
       <BridgeConnector bridge={bridge} />
