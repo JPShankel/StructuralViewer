@@ -15,21 +15,37 @@ export interface HedralViewerProps {
   bridge?: HedralViewerBridge;
   dbUrl?: string;
   autoHydrate?: boolean;
+  /** When true (e.g. host provides EcsProvider + SelectionProvider), do not render providers; use host's. */
+  skipProviders?: boolean;
 }
 
-export const HedralViewer: React.FC<HedralViewerProps> = ({ mode, bridge, dbUrl, autoHydrate }) => {
+export const HedralViewer: React.FC<HedralViewerProps> = ({
+  mode,
+  bridge,
+  dbUrl,
+  autoHydrate,
+  skipProviders = false,
+}) => {
   const resolvedAutoHydrate = autoHydrate ?? mode === 'standalone';
   useEffect(() => {
     // Ensure Z-up convention for embedded and standalone usage.
     THREE.Object3D.DEFAULT_UP.set(0, 0, 1);
   }, []);
 
+  const content = (
+    <>
+      <BridgeConnector bridge={bridge} />
+      {mode === 'embedded' ? <EmbeddedShell /> : <StandaloneShell />}
+    </>
+  );
+
+  if (skipProviders) {
+    return content;
+  }
+
   return (
     <EcsProvider dbUrl={dbUrl} autoHydrate={resolvedAutoHydrate}>
-      <SelectionProvider>
-        <BridgeConnector bridge={bridge} />
-        {mode === 'embedded' ? <EmbeddedShell /> : <StandaloneShell />}
-      </SelectionProvider>
+      <SelectionProvider>{content}</SelectionProvider>
     </EcsProvider>
   );
 };
