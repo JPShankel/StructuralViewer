@@ -36,6 +36,7 @@ export function LeftSidebar({
   showHydrationControls = true,
 }: LeftSidebarProps) {
   const [tab, setTab] = useState<LeftTab>('views');
+  const [tooltipTab, setTooltipTab] = useState<LeftTab | null>(null);
   const isEmbedded = variant === 'embedded';
 
   const ecsStatus = useEcsStore((s) => s.status);
@@ -144,6 +145,25 @@ export function LeftSidebar({
           position: active ? ('relative' as const) : undefined,
           zIndex: active ? 10 : undefined,
         }) as React.CSSProperties,
+      tabWithTooltip: {
+        position: 'relative' as const,
+        flexShrink: 0,
+      } as React.CSSProperties,
+      tooltip: {
+        position: 'absolute' as const,
+        left: '100%',
+        top: '50%',
+        transform: 'translateY(-50%)',
+        marginLeft: 8,
+        padding: '6px 12px',
+        fontSize: 12,
+        background: sidebarTheme.foreground,
+        color: sidebarTheme.background,
+        borderRadius: 6,
+        whiteSpace: 'nowrap' as const,
+        pointerEvents: 'none' as const,
+        zIndex: 50,
+      } as React.CSSProperties,
       contentRow: {
         flex: '1 1 auto',
         minWidth: 0,
@@ -254,19 +274,31 @@ export function LeftSidebar({
         <div style={styles.tabStrip} role="tablist" aria-label="Viewer tabs">
           {LEFT_TABS.map((t) => {
             const Icon = t.icon;
+            const showTooltip = tooltipTab === t.id;
             return (
-              <button
+              <div
                 key={t.id}
-                type="button"
-                role="tab"
-                aria-selected={tab === t.id}
-                aria-label={t.label}
-                title={t.label}
-                style={styles.tab(tab === t.id)}
-                onClick={() => setTab(t.id)}
+                style={styles.tabWithTooltip}
+                onMouseEnter={() => setTooltipTab(t.id)}
+                onMouseLeave={() => setTooltipTab(null)}
               >
-                <Icon size={16} />
-              </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === t.id}
+                  aria-label={t.label}
+                  title={t.label}
+                  style={styles.tab(tab === t.id)}
+                  onClick={() => setTab(t.id)}
+                >
+                  <Icon size={16} />
+                </button>
+                {showTooltip && (
+                  <span style={styles.tooltip} role="tooltip">
+                    {t.label}
+                  </span>
+                )}
+              </div>
             );
           })}
         </div>
