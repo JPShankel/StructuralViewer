@@ -106,7 +106,6 @@ function buildGeometryFromEcsBuffers(
   return geometry;
 }
 
-
 // Fast, low-collision-enough hash for keys (NOT crypto).
 function fnv1a32Update(hash: number, v: number) {
   hash ^= v >>> 0;
@@ -212,10 +211,11 @@ export function EcsMeshEngine() {
     if (status !== 'ready') return;
     if (!physicalEnabled && !analyticalEnabled) return;
 
-    let cancelled = false;
     setBuild(null);
 
-    const run = async () => {
+    // Defensive: if any unexpected mesh/entity data throws during the build,
+    // catch it so we don't crash the whole scene/canvas render.
+    try {
       const disposables: Disposables = { geometries: [], materials: [] };
       const materialResolver = createLambertMaterialResolver(disposables);
 
@@ -226,9 +226,8 @@ export function EcsMeshEngine() {
         physicalEnabled,
         analyticalEnabled,
       });
-      for (const p of parts) {
-        if (cancelled) return;
 
+      for (const p of parts) {
         const positionsWorld = p.positions;
         const indicesOrNull = p.indices;
 
@@ -292,12 +291,6 @@ export function EcsMeshEngine() {
         });
       }
 
-      if (cancelled) {
-        for (const g of disposables.geometries) g.dispose();
-        for (const m of disposables.materials) m.dispose();
-        return;
-      }
-
       setBuild((prev) => {
         if (prev) {
           for (const g of prev.disposables.geometries) g.dispose();
@@ -311,26 +304,26 @@ export function EcsMeshEngine() {
         buckets: buckets.length,
         instances: buckets.reduce((acc, b) => acc + b.baseMatrices.length, 0),
       });
-    };
-
-    run().catch(console.error);
-
-    return () => {
-      cancelled = true;
-    };
+    } catch (e) {
+      // eslint-disable-next-line no-console
+      console.error(e);
+    }
   }, [analyticalEnabled, entitiesByApplicationId, physicalEnabled, status]);
 
   // ______ Mesh Selection state _____________________________________________________________________________________
+  // Local caches of the *last pointer pick result* (geometry + world matrix + target ids).
+  // We keep these out of the global store because they are Three.js objects and can go stale after rebuilds.
   const [selectedPickCache, setSelectedPickCache] = useState<Pick | null>(null);
   const [hoveredPickCache, setHoveredPickCache] = useState<Pick | null>(null);
 
-  // Global hover/selection is the source of truth for "state".
-  // Local `selectedPickCache`/`hoveredPickCache` are only used to render geometry+matrix overlays.
+  // Global hover/selection is the source of truth for "which mesh is hovered/selected" (ids only).
   const hoveredTarget = useSelectionStore((s) => s.hovered);
   const selectedTarget = useSelectionStore((s) => s.selected);
   const hoveredMeshKey = hoveredTarget?.meshKey ?? null;
   const selectedMeshKey = selectedTarget?.meshKey ?? null;
 
+  // Guard overlays against stale caches: only render the cached pick if it still matches
+  // the current global hovered/selected meshKey.
   const stableHoveredPick =
     hoveredPickCache && hoveredMeshKey && hoveredPickCache.target.meshKey === hoveredMeshKey
       ? hoveredPickCache
@@ -339,7 +332,6 @@ export function EcsMeshEngine() {
     selectedPickCache && selectedMeshKey && selectedPickCache.target.meshKey === selectedMeshKey
       ? selectedPickCache
       : null;
-
 
   // ______ Bucket rendering _____________________________________________________________________________________
   const buckets = build?.buckets ?? [];
@@ -350,7 +342,6 @@ export function EcsMeshEngine() {
   const INSTANCING_THRESHOLD = 1;
   const instancedBuckets = buckets.filter((b) => b.baseMatrices.length > INSTANCING_THRESHOLD);
   const uniqueBuckets = buckets.filter((b) => b.baseMatrices.length <= INSTANCING_THRESHOLD);
-
 
   return (
     <>
