@@ -4,7 +4,17 @@ import { useViewOptionsStore } from '@/stores/view-options-store';
 import { LayersTab } from './layers-tab';
 import { sidebarTheme } from '@/components/Sidebars/Shared/sidebar-theme';
 
-type LeftTab = 'library' | 'layers' | 'views' | 'workflows';
+type LeftTab = 'views' | 'layers' | 'design' | 'compute' | 'workflows' | 'generation' | 'renders';
+
+const LEFT_TABS: { id: LeftTab; label: string }[] = [
+  { id: 'views', label: 'Views' },
+  { id: 'layers', label: 'Layers' },
+  { id: 'design', label: 'Design' },
+  { id: 'compute', label: 'Compute' },
+  { id: 'workflows', label: 'Workflows' },
+  { id: 'generation', label: 'Generation' },
+  { id: 'renders', label: 'Renders' },
+];
 
 export interface LeftSidebarProps {
   variant?: 'standalone' | 'embedded';
@@ -15,7 +25,7 @@ export function LeftSidebar({
   variant = 'standalone',
   showHydrationControls = true,
 }: LeftSidebarProps) {
-  const [tab, setTab] = useState<LeftTab>('library');
+  const [tab, setTab] = useState<LeftTab>('views');
   const isEmbedded = variant === 'embedded';
 
   const ecsStatus = useEcsStore((s) => s.status);
@@ -81,32 +91,50 @@ export function LeftSidebar({
         alignItems: 'center',
         gap: 6,
       } as React.CSSProperties,
-      tabs: {
-        display: 'grid',
-        gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
-        gap: 6,
-        padding: 8,
-        borderBottom: border,
+      tabStrip: {
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 2,
+        padding: 6,
+        borderRight: border,
+        flexShrink: 0,
       } as React.CSSProperties,
       tab: (active: boolean) =>
         ({
-          height: 24,
-          borderRadius: 6,
+          width: 56,
+          height: 32,
+          borderRadius: '6px 0 0 6px',
           border,
-          background: active ? sidebarTheme.accentSoft : 'transparent',
+          borderRight: active ? 'none' : border,
+          background: active ? sidebarTheme.background : 'transparent',
           color: active ? sidebarTheme.foreground : sidebarTheme.mutedForeground,
           cursor: 'pointer',
           fontSize: 10,
           fontWeight: 600,
           textTransform: 'uppercase',
-          letterSpacing: 1.2,
+          letterSpacing: 0.6,
           userSelect: 'none',
+          marginRight: active ? -1 : 0,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: '0 6px',
         }) as React.CSSProperties,
+      contentRow: {
+        flex: '1 1 auto',
+        minWidth: 0,
+        minHeight: 0,
+        display: 'flex',
+        flexDirection: 'column',
+      } as React.CSSProperties,
       body: {
         flex: '1 1 auto',
         minHeight: 0,
         padding: 12,
         overflow: 'auto',
+        border: border,
+        borderRadius: '0 8px 8px 0',
+        marginLeft: -1,
       } as React.CSSProperties,
       sectionTitle: {
         fontSize: 11,
@@ -184,22 +212,24 @@ export function LeftSidebar({
         <div style={styles.brand}>Hedral Viewer</div>
       </div>
 
-      <div style={styles.tabs}>
-        <button style={styles.tab(tab === 'library')} onClick={() => setTab('library')}>
-          Library
-        </button>
-        <button style={styles.tab(tab === 'layers')} onClick={() => setTab('layers')}>
-          Layers
-        </button>
-        <button style={styles.tab(tab === 'views')} onClick={() => setTab('views')}>
-          Views
-        </button>
-        <button style={styles.tab(tab === 'workflows')} onClick={() => setTab('workflows')}>
-          Workflows
-        </button>
-      </div>
-
-      <div style={styles.body}>
+      <div style={{ display: 'flex', flex: 1, minHeight: 0, overflow: 'hidden' }}>
+        <div style={styles.tabStrip} role="tablist" aria-label="Viewer tabs">
+          {LEFT_TABS.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              role="tab"
+              aria-selected={tab === t.id}
+              aria-label={t.label}
+              style={styles.tab(tab === t.id)}
+              onClick={() => setTab(t.id)}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+        <div style={styles.contentRow}>
+          <div style={styles.body} role="tabpanel" aria-label={LEFT_TABS.find((t) => t.id === tab)?.label}>
         {tab === 'layers' ? (
           <LayersTab />
         ) : (
@@ -260,6 +290,8 @@ export function LeftSidebar({
             </div>
           </>
         )}
+          </div>
+        </div>
       </div>
     </aside>
   );
