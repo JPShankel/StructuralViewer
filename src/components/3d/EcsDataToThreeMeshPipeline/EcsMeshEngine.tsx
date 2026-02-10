@@ -1,6 +1,6 @@
 import { Bvh } from '@react-three/drei';
 import { useControls } from 'leva';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   BufferAttribute,
   BufferGeometry,

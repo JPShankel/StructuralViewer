@@ -45,7 +45,6 @@ export function UniqueMeshBucket({
             matrixAutoUpdate={false}
             frustumCulled={false}
             name={`mesh:${bucket.bucketKey}:${i}`}
-            userData={{ hedral: target }}
             onPointerOver={(e) => {
               e.stopPropagation();
               onHover(target);
