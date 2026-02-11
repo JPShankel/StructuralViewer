@@ -1,21 +1,60 @@
 import React, { useMemo, useRef, useState } from 'react';
+import {
+  View,
+  Layers,
+  Network,
+  Calculator,
+  Workflow,
+  Sparkles,
+  Image,
+  type LucideIcon,
+} from 'lucide-react';
 import { useEcsStore } from '@/contexts/ECSContext';
 import { useViewOptionsStore } from '@/stores/view-options-store';
 import { LayersTab } from './layers-tab';
 import { sidebarTheme } from '@/components/Sidebars/Shared/sidebar-theme';
 
-type LeftTab = 'library' | 'layers' | 'views' | 'workflows';
+type LeftTab = 'views' | 'layers' | 'design' | 'compute' | 'workflows' | 'generation' | 'renders';
+
+const LEFT_TABS: { id: LeftTab; label: string; icon: LucideIcon }[] = [
+  { id: 'views', label: 'Views', icon: View },
+  { id: 'layers', label: 'Layers', icon: Layers },
+  { id: 'design', label: 'Design', icon: Network },
+  { id: 'compute', label: 'Compute', icon: Calculator },
+  { id: 'workflows', label: 'Workflows', icon: Workflow },
+  { id: 'generation', label: 'Generation', icon: Sparkles },
+  { id: 'renders', label: 'Renders', icon: Image },
+];
 
 export interface LeftSidebarProps {
   variant?: 'standalone' | 'embedded';
   showHydrationControls?: boolean;
+  /** When provided (e.g. by host app), renders as the Views tab content instead of the placeholder. */
+  viewsTabContent?: React.ReactNode;
+  /** When provided (e.g. by host app), renders as the Design tab content instead of the placeholder. */
+  designTabContent?: React.ReactNode;
+  /** When provided (e.g. by host app), renders as the Compute tab content instead of the placeholder. */
+  computeTabContent?: React.ReactNode;
+  /** When provided (e.g. by host app), renders as the Workflows tab content instead of the placeholder. */
+  workflowsTabContent?: React.ReactNode;
+  /** When provided (e.g. by host app), renders as the Generation tab content instead of the placeholder. */
+  generationTabContent?: React.ReactNode;
+  /** When provided (e.g. by host app), renders as the Renders tab content instead of the placeholder. */
+  rendersTabContent?: React.ReactNode;
 }
 
 export function LeftSidebar({
   variant = 'standalone',
   showHydrationControls = true,
+  viewsTabContent,
+  designTabContent,
+  computeTabContent,
+  workflowsTabContent,
+  generationTabContent,
+  rendersTabContent,
 }: LeftSidebarProps) {
-  const [tab, setTab] = useState<LeftTab>('library');
+  const [tab, setTab] = useState<LeftTab>('views');
+  const [tooltipTab, setTooltipTab] = useState<LeftTab | null>(null);
   const isEmbedded = variant === 'embedded';
 
   const ecsStatus = useEcsStore((s) => s.status);
@@ -35,6 +74,7 @@ export function LeftSidebar({
 
   const styles = useMemo(() => {
     const border = `1px solid ${sidebarTheme.borderSubtle}`;
+    const contentBg = sidebarTheme.appBackground;
     return {
       root: {
         height: '100%',
@@ -44,6 +84,17 @@ export function LeftSidebar({
         color: sidebarTheme.foreground,
         borderRadius: sidebarTheme.radius,
         overflow: 'hidden',
+      } as React.CSSProperties,
+      titleRow: {
+        padding: '8px 12px',
+        flexShrink: 0,
+      } as React.CSSProperties,
+      title: {
+        fontSize: 12,
+        fontWeight: 600,
+        textTransform: 'uppercase',
+        letterSpacing: '0.05em',
+        color: sidebarTheme.mutedForeground,
       } as React.CSSProperties,
       header: {
         padding: '8px 12px 6px',
@@ -55,7 +106,7 @@ export function LeftSidebar({
         justifyContent: 'space-between',
         gap: 8,
       } as React.CSSProperties,
-      title: {
+      headerTitle: {
         fontSize: 10,
         letterSpacing: 1.4,
         textTransform: 'uppercase',
@@ -81,27 +132,74 @@ export function LeftSidebar({
         alignItems: 'center',
         gap: 6,
       } as React.CSSProperties,
-      tabs: {
-        display: 'grid',
-        gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
-        gap: 6,
-        padding: 8,
-        borderBottom: border,
+      mainRow: {
+        flex: 1,
+        minHeight: 0,
+        display: 'flex',
+        padding: '0 4px 4px',
+      } as React.CSSProperties,
+      tabStrip: {
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 2,
+        flexShrink: 0,
       } as React.CSSProperties,
       tab: (active: boolean) =>
         ({
-          height: 24,
-          borderRadius: 6,
+          width: active ? 36 : 32,
+          height: 32,
+          borderRadius: '6px 0 0 6px',
           border,
-          background: active ? sidebarTheme.accentSoft : 'transparent',
+          borderRight: active ? 'none' : border,
+          background: active ? contentBg : 'transparent',
           color: active ? sidebarTheme.foreground : sidebarTheme.mutedForeground,
           cursor: 'pointer',
-          fontSize: 10,
-          fontWeight: 600,
-          textTransform: 'uppercase',
-          letterSpacing: 1.2,
           userSelect: 'none',
+          marginRight: active ? -1 : 0,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          flexShrink: 0,
+          position: active ? ('relative' as const) : undefined,
+          zIndex: active ? 10 : undefined,
         }) as React.CSSProperties,
+      tabWithTooltip: {
+        position: 'relative' as const,
+        flexShrink: 0,
+      } as React.CSSProperties,
+      tooltip: {
+        position: 'absolute' as const,
+        left: '100%',
+        top: '50%',
+        transform: 'translateY(-50%)',
+        marginLeft: 8,
+        padding: '6px 12px',
+        fontSize: 12,
+        background: sidebarTheme.foreground,
+        color: sidebarTheme.background,
+        borderRadius: 6,
+        whiteSpace: 'nowrap' as const,
+        pointerEvents: 'none' as const,
+        zIndex: 50,
+      } as React.CSSProperties,
+      contentRow: {
+        flex: '1 1 auto',
+        minWidth: 0,
+        minHeight: 0,
+        display: 'flex',
+        flexDirection: 'column',
+      } as React.CSSProperties,
+      contentPanel: {
+        flex: '1 1 auto',
+        minHeight: 0,
+        background: contentBg,
+        border,
+        borderRadius: '0 6px 6px 0',
+        marginLeft: -1,
+        overflow: 'hidden',
+        display: 'flex',
+        flexDirection: 'column',
+      } as React.CSSProperties,
       body: {
         flex: '1 1 auto',
         minHeight: 0,
@@ -145,63 +243,111 @@ export function LeftSidebar({
 
   return (
     <aside style={styles.root} aria-label="Left sidebar">
-      <div style={styles.header}>
-        <div style={styles.headerTop}>
-          <div style={styles.title}>{isEmbedded ? 'Viewer' : 'Standalone'}</div>
-          {showHydrationControls && !isEmbedded && (
-            <>
-              <div style={styles.headerButtons}>
-                <button
-                  style={styles.headerButton}
-                  onClick={() => void hydrateFromAssetDb()}
-                  disabled={ecsStatus === 'loading'}
-                >
-                  Default DB
-                </button>
-                <button
-                  style={styles.headerButton}
-                  onClick={() => fileInputRef.current?.click()}
-                  disabled={ecsStatus === 'loading'}
-                >
-                  Load DB
-                </button>
-              </div>
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept=".db"
-                style={{ display: 'none' }}
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (!file) return;
-                  void hydrateFromFile(file);
-                  e.currentTarget.value = '';
-                }}
-              />
-            </>
-          )}
+      {isEmbedded ? (
+        <div style={styles.titleRow}>
+          <h2 style={styles.title}>viewer</h2>
         </div>
-        <div style={styles.brand}>Hedral Viewer</div>
-      </div>
+      ) : (
+        <div style={styles.header}>
+          <div style={styles.headerTop}>
+            <div style={styles.headerTitle}>Standalone</div>
+            {showHydrationControls && (
+              <>
+                <div style={styles.headerButtons}>
+                  <button
+                    style={styles.headerButton}
+                    onClick={() => void hydrateFromAssetDb()}
+                    disabled={ecsStatus === 'loading'}
+                  >
+                    Default DB
+                  </button>
+                  <button
+                    style={styles.headerButton}
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={ecsStatus === 'loading'}
+                  >
+                    Load DB
+                  </button>
+                </div>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept=".db"
+                  style={{ display: 'none' }}
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    void hydrateFromFile(file);
+                    e.currentTarget.value = '';
+                  }}
+                />
+              </>
+            )}
+          </div>
+          <div style={styles.brand}>Hedral Viewer</div>
+        </div>
+      )}
 
-      <div style={styles.tabs}>
-        <button style={styles.tab(tab === 'library')} onClick={() => setTab('library')}>
-          Library
-        </button>
-        <button style={styles.tab(tab === 'layers')} onClick={() => setTab('layers')}>
-          Layers
-        </button>
-        <button style={styles.tab(tab === 'views')} onClick={() => setTab('views')}>
-          Views
-        </button>
-        <button style={styles.tab(tab === 'workflows')} onClick={() => setTab('workflows')}>
-          Workflows
-        </button>
-      </div>
-
-      <div style={styles.body}>
+      <div style={styles.mainRow}>
+        <div style={styles.tabStrip} role="tablist" aria-label="Viewer tabs">
+          {LEFT_TABS.map((t) => {
+            const Icon = t.icon;
+            const showTooltip = tooltipTab === t.id;
+            return (
+              <div
+                key={t.id}
+                style={styles.tabWithTooltip}
+                onMouseEnter={() => setTooltipTab(t.id)}
+                onMouseLeave={() => setTooltipTab(null)}
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === t.id}
+                  aria-label={t.label}
+                  title={t.label}
+                  style={styles.tab(tab === t.id)}
+                  onClick={() => setTab(t.id)}
+                >
+                  <Icon size={16} />
+                </button>
+                {showTooltip && (
+                  <span style={styles.tooltip} role="tooltip">
+                    {t.label}
+                  </span>
+                )}
+              </div>
+            );
+          })}
+        </div>
+        <div style={styles.contentRow}>
+          <div style={styles.contentPanel} role="tabpanel" aria-label={LEFT_TABS.find((t) => t.id === tab)?.label}>
+            <div
+              style={
+                (tab === 'views' && viewsTabContent) ||
+                (tab === 'design' && designTabContent) ||
+                (tab === 'compute' && computeTabContent) ||
+                (tab === 'workflows' && workflowsTabContent) ||
+                (tab === 'generation' && generationTabContent) ||
+                (tab === 'renders' && rendersTabContent)
+                  ? { ...styles.body, padding: 0 }
+                  : styles.body
+              }
+            >
         {tab === 'layers' ? (
           <LayersTab />
+        ) : tab === 'views' && viewsTabContent ? (
+          viewsTabContent
+        ) : tab === 'design' && designTabContent ? (
+          designTabContent
+        ) : tab === 'compute' && computeTabContent ? (
+          computeTabContent
+        ) : tab === 'workflows' && workflowsTabContent ? (
+          workflowsTabContent
+        ) : tab === 'generation' && generationTabContent ? (
+          generationTabContent
+        ) : tab === 'renders' && rendersTabContent ? (
+          rendersTabContent
         ) : (
           <>
             <div style={styles.sectionTitle}>Left sidebar • {tab}</div>
@@ -260,6 +406,9 @@ export function LeftSidebar({
             </div>
           </>
         )}
+            </div>
+          </div>
+        </div>
       </div>
     </aside>
   );

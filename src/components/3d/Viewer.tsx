@@ -5,6 +5,7 @@ import { useControls } from 'leva';
 
 import { Canvas } from '@react-three/fiber';
 import { useSelectionStore } from '@/contexts/SelectionContext';
+import { sidebarTheme } from '@/components/Sidebars/Shared/sidebar-theme';
 
 import Scene from './Scene';
 
@@ -18,14 +19,14 @@ export function Viewer() {
         left: 10,
         padding: '6px 10px',
         borderRadius: 10,
-        background: 'rgba(15, 22, 37, 0.75)',
-        border: '1px solid rgba(255,255,255,0.08)',
-        color: 'rgba(231,234,243,0.85)',
+        background: `oklch(0.2223 0.0060 271.1393 / 0.85)`,
+        border: `1px solid ${sidebarTheme.borderSubtle}`,
+        color: sidebarTheme.foreground,
         fontSize: 12,
         backdropFilter: 'blur(6px)',
         userSelect: 'none' as const,
         pointerEvents: 'none' as const,
-      },
+      } as React.CSSProperties,
       canvasWrap: {
         width: '100%',
         height: '100%',
