@@ -5,6 +5,35 @@ import { getPanelDefinition } from './panel-registry';
 
 const DRAG_MIME = 'application/x-hedral-panel-dnd';
 
+// ---- HTML5 DnD robustness (extension-friendly) --------------------------------
+// Some extensions interfere with native DnD by:
+// - clearing `dataTransfer.getData(...)`, and/or
+// - preventing `drop` from firing.
+//
+// We keep a minimal in-memory payload + "last hovered drop zone" so we can complete
+// tiling on `dragend` when `drop` is blocked.
+let inMemoryDragPayload: DragPayload | null = null;
+let isInternalDragActive = false;
+let didAnyDrop = false;
+let lastHover: { targetPanelId: PanelId; side: TileSide; atMs: number } | null = null;
+const HOVER_LATCH_MS = 250;
+
+function nowMs() {
+  return typeof performance !== 'undefined' && typeof performance.now === 'function' ? performance.now() : Date.now();
+}
+
+function startInternalDrag(payload: DragPayload) {
+  isInternalDragActive = true;
+  inMemoryDragPayload = payload;
+  didAnyDrop = false;
+  lastHover = null;
+}
+
+function markDidDrop() {
+  didAnyDrop = true;
+  lastHover = null;
+}
+
 function countTabs(node: WorkspaceNode): number {
   return node.kind === 'leaf' ? node.tabs.length : countTabs(node.a) + countTabs(node.b);
 }
@@ -22,6 +51,10 @@ function parsePayload(dt: DataTransfer): DragPayload | null {
   } catch {
     return null;
   }
+}
+
+function resolvePayload(dt: DataTransfer): DragPayload | null {
+  return parsePayload(dt) ?? (isInternalDragActive ? inMemoryDragPayload : null);
 }
 
 function LeafPanel({
@@ -173,6 +206,7 @@ function LeafPanel({
       e.dataTransfer.setData(DRAG_MIME, text);
       e.dataTransfer.setData('text/plain', text);
       e.dataTransfer.effectAllowed = 'move';
+      startInternalDrag(payload);
     },
     [leaf.panelId, onBeginAnyDrag]
   );
@@ -184,11 +218,12 @@ function LeafPanel({
 
   const onHeaderDropLocal = useCallback(
     (e: React.DragEvent) => {
-      const payload = parsePayload(e.dataTransfer);
+      const payload = resolvePayload(e.dataTransfer);
       if (!payload) return;
       e.preventDefault();
-      onEndAnyDrag();
+      markDidDrop();
       onHeaderDrop(leaf.panelId, payload);
+      onEndAnyDrag();
     },
     [leaf.panelId, onEndAnyDrag, onHeaderDrop]
   );
@@ -199,16 +234,20 @@ function LeafPanel({
         onDragOver: (e: React.DragEvent) => {
           // Always allow drop; payload parsing happens on `drop` for compatibility.
           e.preventDefault();
-          if (parsePayload(e.dataTransfer)) setDragOverSide(side);
+          if (resolvePayload(e.dataTransfer)) {
+            setDragOverSide(side);
+            lastHover = { targetPanelId: leaf.panelId, side, atMs: nowMs() };
+          }
         },
         onDragLeave: () => setDragOverSide((cur) => (cur === side ? null : cur)),
         onDrop: (e: React.DragEvent) => {
-          const payload = parsePayload(e.dataTransfer);
+          const payload = resolvePayload(e.dataTransfer);
           if (!payload) return;
           e.preventDefault();
           setDragOverSide(null);
-          onEndAnyDrag();
+          markDidDrop();
           onTileDrop(leaf.panelId, side, payload);
+          onEndAnyDrag();
         },
       };
     },
@@ -393,6 +432,7 @@ export function PanelWorkspace() {
   }, [totalTabs]);
 
   const onHeaderDrop = useCallback((targetPanelId: PanelId, payload: DragPayload) => {
+    didAnyDrop = true;
     if (payload.kind === 'tab') {
       dispatch({ type: 'MOVE_TAB', tabId: payload.tabId, fromPanelId: payload.fromPanelId, toPanelId: targetPanelId });
     } else {
@@ -401,6 +441,7 @@ export function PanelWorkspace() {
   }, []);
 
   const onTileDrop = useCallback((targetPanelId: PanelId, side: TileSide, payload: DragPayload) => {
+    didAnyDrop = true;
     dispatch({ type: 'TILE_DROP', targetPanelId, side, payload });
   }, []);
 
@@ -415,10 +456,27 @@ export function PanelWorkspace() {
     e.dataTransfer.setData(DRAG_MIME, text);
     e.dataTransfer.setData('text/plain', text);
     e.dataTransfer.effectAllowed = 'move';
+    startInternalDrag(payload);
   }, []);
 
   const onBeginAnyDrag = useCallback(() => setIsAnyDragActive(true), []);
-  const onEndAnyDrag = useCallback(() => setIsAnyDragActive(false), []);
+  const onEndAnyDrag = useCallback(() => {
+    // If `drop` didn't fire (extension interference), but the user released while hovering a zone,
+    // complete the tile operation on drag end.
+    if (!didAnyDrop && isInternalDragActive && inMemoryDragPayload && lastHover) {
+      const age = nowMs() - lastHover.atMs;
+      if (age >= 0 && age <= HOVER_LATCH_MS) {
+        dispatch({ type: 'TILE_DROP', targetPanelId: lastHover.targetPanelId, side: lastHover.side, payload: inMemoryDragPayload });
+      }
+    }
+
+    setIsAnyDragActive(false);
+    // Reset internal drag state.
+    isInternalDragActive = false;
+    inMemoryDragPayload = null;
+    didAnyDrop = false;
+    lastHover = null;
+  }, []);
 
   const renderNode = useCallback(
     (node: WorkspaceNode, path: SplitPath): React.ReactNode => {
