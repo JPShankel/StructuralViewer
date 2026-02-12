@@ -1,6 +1,5 @@
 import React, { useMemo } from 'react';
 import { PanelWorkspace } from '@/components/PanelSystem';
-import { ActivePanelProvider } from '@/contexts/ActivePanelContext';
 import { sidebarTheme } from '@/components/Sidebars/Shared/sidebar-theme';
 
 export function CentralPanel({
@@ -28,9 +27,7 @@ export function CentralPanel({
     <section style={styles.root} aria-label="Central panel">
       <div style={styles.viewport}>
         <div style={styles.panelHost}>
-          <ActivePanelProvider>
-            <PanelWorkspace />
-          </ActivePanelProvider>
+          <PanelWorkspace />
         </div>
       </div>
     </section>

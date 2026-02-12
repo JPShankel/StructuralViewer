@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { LeftSidebar } from '@/components/Sidebars/LeftSidebar/left-sidebar';
 import { RightSidebar } from '@/components/Sidebars/RightSidebar/right-sidebar';
 import { CentralPanel } from '@/components/Panels/CentralPanel/central-panel';
+import { ActivePanelProvider } from '@/contexts/ActivePanelContext';
 import { sidebarTheme } from '@/components/Sidebars/Shared/sidebar-theme';
 
 function clamp(n: number, min: number, max: number) {
@@ -124,8 +125,9 @@ export function ShellLayout({
   const rightSidebarOpen = showRightSidebar ? isRightOpen : false;
 
   return (
-    <div style={styles.root}>
-      {showLeftSidebar && (
+    <ActivePanelProvider>
+      <div style={styles.root}>
+        {showLeftSidebar && (
         <>
           <div style={styles.left}>
             <LeftSidebar />
@@ -168,7 +170,8 @@ export function ShellLayout({
           </div>
         </>
       )}
-    </div>
+      </div>
+    </ActivePanelProvider>
   );
 }
 

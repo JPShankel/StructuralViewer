@@ -1,5 +1,6 @@
 import Controls from './Controls/Controls';
 import MainCamera from './Cameras/MainCamera';
+import CameraRegistrar from './CameraRegistrar';
 import Lighting from './Lighting';
 import ShadowCatcher from './ShadowCatcher';
 import Grid from './Grid';
@@ -12,6 +13,7 @@ export default function Setup() {
 
       <Controls />
       <MainCamera />
+      <CameraRegistrar />
 
       <Lighting />
       <ShadowCatcher />

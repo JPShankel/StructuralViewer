@@ -296,7 +296,7 @@ function LeafPanel({
       </div>
 
       <div style={styles.body}>
-        <div style={styles.content}>{activeTab && def ? def.render(activeTab) : null}</div>
+        <div style={styles.content}>{activeTab && def ? def.render(activeTab, leaf.panelId) : null}</div>
 
         {/* Edge drop zones for tiling */}
         {(['left', 'right', 'top', 'bottom'] as TileSide[]).map((side) => (

@@ -1,35 +1,19 @@
-import React, { useMemo } from 'react';
+import React from 'react';
 import { Plus } from 'lucide-react';
-import { useEcsStore } from '@/contexts/ECSContext';
+import { useActivePanelOptional } from '@/contexts/ActivePanelContext';
 import { useViewOptionsStore } from '@/stores/view-options-store';
-import { getViewsFromEntities, type ViewRow } from './views-utils';
+import { useViewsStore } from '@/stores/views-store';
+import { useViewportCameraRegistry } from '@/stores/viewport-camera-registry';
 import { sidebarTheme } from '@/components/Sidebars/Shared/sidebar-theme';
 
 const border = `1px solid ${sidebarTheme.borderSubtle}`;
-
-function formatUpdatedAt(lastModified: string | undefined): string {
-  if (!lastModified) return '';
-  try {
-    const date = new Date(lastModified);
-    if (isNaN(date.getTime())) return '';
-    const now = Date.now();
-    const sec = Math.floor((now - date.getTime()) / 1000);
-    if (sec < 60) return 'just now';
-    if (sec < 3600) return `${Math.floor(sec / 60)}m ago`;
-    if (sec < 86400) return `${Math.floor(sec / 3600)}h ago`;
-    if (sec < 604800) return `${Math.floor(sec / 86400)}d ago`;
-    return date.toLocaleDateString();
-  } catch {
-    return '';
-  }
-}
 
 function ViewItem({
   view,
   active,
   onSelect,
 }: {
-  view: ViewRow;
+  view: { id: string; name: string };
   active: boolean;
   onSelect: () => void;
 }) {
@@ -53,33 +37,28 @@ function ViewItem({
     textOverflow: 'ellipsis',
     whiteSpace: 'nowrap',
   };
-  const metaStyle: React.CSSProperties = {
-    fontSize: 11,
-    color: sidebarTheme.mutedForeground,
-    flexShrink: 0,
-  };
 
   return (
     <button type="button" style={rowStyle} onClick={onSelect} title={view.name}>
       <div style={nameStyle}>{view.name}</div>
-      {view.lastModified ? <span style={metaStyle}>{formatUpdatedAt(view.lastModified)}</span> : null}
     </button>
   );
 }
 
 /**
  * Built-in Views tab for the left sidebar.
- * Lists views from ECS and applies the selected view (sets active view id; camera apply can be wired via bridge later).
+ * Lists views from the views store. + captures the active panel's camera; selecting a view applies its camera to the active panel.
  */
 export function ViewsTab() {
-  const entitiesByApplicationId = useEcsStore((s) => s.entitiesByApplicationId);
+  const views = useViewsStore((s) => s.views);
+  const addView = useViewsStore((s) => s.addView);
   const activeViewId = useViewOptionsStore((s) => s.activeViewId);
   const setActiveViewId = useViewOptionsStore((s) => s.setActiveViewId);
+  const activePanel = useActivePanelOptional();
+  const activePanelId = activePanel?.activePanelId ?? null;
+  const getCameraApi = useViewportCameraRegistry((s) => s.get);
 
-  const views = useMemo(
-    () => getViewsFromEntities(entitiesByApplicationId),
-    [entitiesByApplicationId]
-  );
+  const canAdd = !!activePanelId && !!getCameraApi(activePanelId);
 
   const sectionTitleStyle: React.CSSProperties = {
     fontSize: 11,
@@ -103,11 +82,12 @@ export function ViewsTab() {
     border,
     background: sidebarTheme.accentSoft,
     color: sidebarTheme.foreground,
-    cursor: 'pointer',
+    cursor: canAdd ? 'pointer' : 'not-allowed',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
     flexShrink: 0,
+    opacity: canAdd ? 1 : 0.5,
   };
   const emptyStyle: React.CSSProperties = {
     fontSize: 12,
@@ -122,12 +102,22 @@ export function ViewsTab() {
   };
 
   const handleViewSelect = (viewId: string) => {
+    const view = views.find((v) => v.id === viewId);
+    if (!view || !activePanelId) return;
+    const api = getCameraApi(activePanelId);
+    if (api) {
+      api.setCameraTransform(view.cameraTransform);
+    }
     setActiveViewId(viewId);
-    // TODO: apply viewpoint (camera + options) via bridge or viewer camera API
   };
 
   const handleAdd = () => {
-    // TODO: create view (capture current camera + options); may require host bridge when embedded
+    if (!activePanelId) return;
+    const api = getCameraApi(activePanelId);
+    if (!api) return;
+    const cameraTransform = api.getCameraTransform();
+    const newViewId = addView({ name: '', cameraTransform });
+    setActiveViewId(newViewId);
   };
 
   return (
@@ -135,7 +125,7 @@ export function ViewsTab() {
       <div style={sectionTitleStyle}>Views</div>
       <div style={headerRowStyle}>
         <span style={{ fontSize: 12, color: sidebarTheme.mutedForeground }} />
-        <button type="button" style={addButtonStyle} onClick={handleAdd} aria-label="Add new view" title="Add new view">
+        <button type="button" style={addButtonStyle} onClick={handleAdd} disabled={!canAdd} aria-label="Add new view" title={canAdd ? 'Add new view (captures active viewport camera)' : 'Select a viewport first'}>
           <Plus size={16} />
         </button>
       </div>

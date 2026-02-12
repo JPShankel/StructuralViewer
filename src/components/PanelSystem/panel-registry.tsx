@@ -1,18 +1,18 @@
 import React from 'react';
-import type { PanelTab, PanelType } from './workspace-types';
+import type { PanelId, PanelTab, PanelType } from './workspace-types';
 import { ViewportPanel } from '@/components/Panels/ViewportPanel/viewport-panel';
 
 export interface PanelDefinition {
   type: PanelType;
   title: string;
-  render: (tab: PanelTab) => React.ReactNode;
+  render: (tab: PanelTab, panelId: PanelId) => React.ReactNode;
 }
 
 export const PANEL_REGISTRY: Record<PanelType, PanelDefinition> = {
   viewport: {
     type: 'viewport',
     title: 'Viewport',
-    render: (tab) => <ViewportPanel viewportId={tab.id} />,
+    render: (tab, panelId) => <ViewportPanel viewportId={tab.id} panelId={panelId} />,
   },
 };
 
