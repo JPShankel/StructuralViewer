@@ -45,6 +45,15 @@ function walk(node: WorkspaceNode, fn: (node: WorkspaceNode) => void) {
   }
 }
 
+/** Collect all panel IDs from the workspace tree (leaf nodes only). */
+export function getAllPanelIds(root: WorkspaceNode): PanelId[] {
+  const ids: PanelId[] = [];
+  walk(root, (n) => {
+    if (isLeaf(n)) ids.push(n.panelId);
+  });
+  return ids;
+}
+
 function findLeaf(node: WorkspaceNode, panelId: PanelId): LeafNode | null {
   let found: LeafNode | null = null;
   walk(node, (n) => {
