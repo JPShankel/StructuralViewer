@@ -57,9 +57,6 @@ function LeafPanel({
   onEndAnyDrag: () => void;
   isAnyDragActive: boolean;
 }) {
-  const activeTab = leaf.tabs.find((t) => t.id === leaf.activeTabId) ?? leaf.tabs[0];
-  const def = activeTab ? getPanelDefinition(activeTab.type) : null;
-
   const [dragOverSide, setDragOverSide] = useState<TileSide | null>(null);
 
   const styles = useMemo(() => {
@@ -301,7 +298,26 @@ function LeafPanel({
       </div>
 
       <div style={styles.body}>
-        <div style={styles.content}>{activeTab && def ? def.render(activeTab, leaf.panelId) : null}</div>
+        <div style={styles.content}>
+          {leaf.tabs.map((tab) => {
+            const panelDef = getPanelDefinition(tab.type);
+            const isActive = tab.id === leaf.activeTabId;
+            return (
+              <div
+                key={tab.id}
+                style={{
+                  position: 'absolute',
+                  inset: 0,
+                  display: isActive ? 'block' : 'none',
+                  width: '100%',
+                  height: '100%',
+                }}
+              >
+                {panelDef ? panelDef.render(tab, leaf.panelId) : null}
+              </div>
+            );
+          })}
+        </div>
 
         {/* Edge drop zones for tiling */}
         {(['left', 'right', 'top', 'bottom'] as TileSide[]).map((side) => (
