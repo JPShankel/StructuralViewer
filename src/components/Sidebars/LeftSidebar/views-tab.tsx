@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from 'react';
-import { Pencil, Plus } from 'lucide-react';
+import { Pencil, Plus, RefreshCw, Trash2 } from 'lucide-react';
 import { useActiveViewportStore } from '@/stores/active-viewport-store';
 import { useViewOptionsStore } from '@/stores/view-options-store';
 import { useViewsStore } from '@/stores/views-store';
@@ -8,16 +8,36 @@ import { sidebarTheme } from '@/components/Sidebars/Shared/sidebar-theme';
 
 const border = `1px solid ${sidebarTheme.borderSubtle}`;
 
+const iconBtnStyle: React.CSSProperties = {
+  width: 22,
+  height: 22,
+  borderRadius: 4,
+  border,
+  background: 'transparent',
+  color: sidebarTheme.mutedForeground,
+  cursor: 'pointer',
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  flexShrink: 0,
+};
+
 function ViewItem({
   view,
   active,
+  canUpdate,
   onSelect,
   onEdit,
+  onUpdate,
+  onDelete,
 }: {
   view: { id: string; name: string };
   active: boolean;
+  canUpdate: boolean;
   onSelect: () => void;
   onEdit: (e: React.MouseEvent) => void;
+  onUpdate: (e: React.MouseEvent) => void;
+  onDelete: (e: React.MouseEvent) => void;
 }) {
   const rowStyle: React.CSSProperties = {
     display: 'flex',
@@ -39,25 +59,23 @@ function ViewItem({
     textOverflow: 'ellipsis',
     whiteSpace: 'nowrap',
   };
-  const editBtnStyle: React.CSSProperties = {
-    width: 22,
-    height: 22,
-    borderRadius: 4,
-    border,
-    background: 'transparent',
-    color: sidebarTheme.mutedForeground,
-    cursor: 'pointer',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexShrink: 0,
+  const updateBtnStyle: React.CSSProperties = {
+    ...iconBtnStyle,
+    opacity: canUpdate ? 1 : 0.5,
+    cursor: canUpdate ? 'pointer' : 'not-allowed',
   };
 
   return (
     <div style={rowStyle} onClick={onSelect} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(); } }} title={view.name}>
       <div style={nameStyle}>{view.name}</div>
-      <button type="button" style={editBtnStyle} onClick={onEdit} aria-label="Edit view" title="Edit view name">
+      <button type="button" style={iconBtnStyle} onClick={onEdit} aria-label="Edit view" title="Edit view name">
         <Pencil size={12} />
+      </button>
+      <button type="button" style={updateBtnStyle} onClick={onUpdate} disabled={!canUpdate} aria-label="Update view from current camera" title={canUpdate ? "Set this view to the active tab's camera" : 'Select a viewport first'}>
+        <RefreshCw size={12} />
+      </button>
+      <button type="button" style={iconBtnStyle} onClick={onDelete} aria-label="Delete view" title="Delete view">
+        <Trash2 size={12} />
       </button>
     </div>
   );
@@ -70,6 +88,7 @@ function ViewItem({
 export function ViewsTab() {
   const views = useViewsStore((s) => s.views);
   const addView = useViewsStore((s) => s.addView);
+  const removeView = useViewsStore((s) => s.removeView);
   const updateView = useViewsStore((s) => s.updateView);
   const activeViewId = useViewOptionsStore((s) => s.activeViewId);
   const setActiveViewId = useViewOptionsStore((s) => s.setActiveViewId);
@@ -83,6 +102,8 @@ export function ViewsTab() {
   const [createName, setCreateName] = useState('');
   const [editViewId, setEditViewId] = useState<string | null>(null);
   const [editName, setEditName] = useState('');
+  const [deleteViewId, setDeleteViewId] = useState<string | null>(null);
+  const [deleteViewName, setDeleteViewName] = useState('');
 
   const registryKeys = Object.keys(registry);
   const firstKey = registryKeys[0];
@@ -186,6 +207,33 @@ export function ViewsTab() {
     setEditViewId(null);
   }, [editViewId, editName, updateView]);
 
+  const handleUpdateClick = useCallback((e: React.MouseEvent, viewId: string) => {
+    e.stopPropagation();
+    if (!targetViewport) return;
+    const api = getCameraApi(targetViewport.panelId, targetViewport.tabId);
+    if (!api) return;
+    const cameraTransform = api.getCameraTransform();
+    updateView(viewId, { cameraTransform });
+  }, [targetViewport, getCameraApi, updateView]);
+
+  const handleDeleteClick = useCallback((e: React.MouseEvent, viewId: string) => {
+    e.stopPropagation();
+    const view = views.find((v) => v.id === viewId);
+    if (view) {
+      setDeleteViewId(viewId);
+      setDeleteViewName(view.name);
+    }
+  }, [views]);
+
+  const handleDeleteConfirm = useCallback(() => {
+    if (!deleteViewId) return;
+    removeView(deleteViewId);
+    if (activeViewId === deleteViewId) {
+      setActiveViewId(null);
+    }
+    setDeleteViewId(null);
+  }, [deleteViewId, activeViewId, removeView, setActiveViewId]);
+
   const overlayStyle: React.CSSProperties = {
     position: 'fixed',
     inset: 0,
@@ -265,8 +313,11 @@ export function ViewsTab() {
               key={view.id}
               view={view}
               active={activeViewId === view.id}
+              canUpdate={canAdd}
               onSelect={() => handleViewSelect(view.id)}
               onEdit={(e) => handleEditClick(e, view.id)}
+              onUpdate={(e) => handleUpdateClick(e, view.id)}
+              onDelete={(e) => handleDeleteClick(e, view.id)}
             />
           ))
         )}
@@ -321,6 +372,25 @@ export function ViewsTab() {
               </button>
               <button type="button" style={primaryBtnStyle} onClick={handleEditConfirm}>
                 Save
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {deleteViewId !== null && (
+        <div style={overlayStyle} onClick={() => setDeleteViewId(null)}>
+          <div style={dialogStyle} onClick={(e) => e.stopPropagation()}>
+            <div style={dialogTitleStyle}>Delete view?</div>
+            <p style={{ fontSize: 12, color: sidebarTheme.mutedForeground, margin: '8px 0 12px' }}>
+              Delete &quot;{deleteViewName}&quot;? This cannot be undone.
+            </p>
+            <div style={buttonRowStyle}>
+              <button type="button" style={secondaryBtnStyle} onClick={() => setDeleteViewId(null)}>
+                Cancel
+              </button>
+              <button type="button" style={{ ...primaryBtnStyle, background: sidebarTheme.destructive ?? '#c53030', color: '#fff' }} onClick={handleDeleteConfirm}>
+                Delete
               </button>
             </div>
           </div>
