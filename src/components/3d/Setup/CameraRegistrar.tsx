@@ -19,7 +19,6 @@ const RESTORE_FRAME_COUNT = 20;
 export default function CameraRegistrar() {
   const viewportCtx = useViewportPanelContext();
   const cameraContext = useViewportCameraContext();
-  const activePanelId = useActiveViewportStore((s) => s.activePanelId);
   const activeTabId = useActiveViewportStore((s) => s.activeTabId);
   const { camera } = useThree();
   const controls = useThree((s) => s.controls as unknown as { target: THREE.Vector3; update: () => void } | undefined);
@@ -29,9 +28,7 @@ export default function CameraRegistrar() {
   const restoreFramesLeftRef = useRef(0);
   const wasActiveRef = useRef(false);
 
-  const isActive = Boolean(
-    viewportCtx && activePanelId === viewportCtx.panelId && activeTabId === viewportCtx.tabId
-  );
+  const isActive = Boolean(viewportCtx && activeTabId === viewportCtx.tabId);
 
   if (viewportCtx && cameraContext && isActive && !wasActiveRef.current) {
     const stored = cameraContext.getStoredTransform(viewportCtx.panelId, viewportCtx.tabId);

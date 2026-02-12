@@ -63,6 +63,16 @@ export function findLeaf(node: WorkspaceNode, panelId: PanelId): LeafNode | null
   return found;
 }
 
+/** Panel that currently contains the given tab (tab identity is stable across move/merge). */
+export function findPanelIdByTabId(root: WorkspaceNode, tabId: TabId): PanelId | null {
+  let found: PanelId | null = null;
+  walk(root, (n) => {
+    if (found) return;
+    if (isLeaf(n) && n.tabs.some((t) => t.id === tabId)) found = n.panelId;
+  });
+  return found;
+}
+
 function mapTree(node: WorkspaceNode, fn: (node: WorkspaceNode) => WorkspaceNode): WorkspaceNode {
   const mapped = fn(node);
   // Important: if `fn` replaces the current node (returns a different object),
