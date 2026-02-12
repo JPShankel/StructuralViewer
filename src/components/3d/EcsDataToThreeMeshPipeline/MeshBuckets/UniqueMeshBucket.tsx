@@ -1,7 +1,7 @@
 import { DoubleSide, MeshLambertMaterial, type BufferGeometry } from 'three';
 import { useMemo } from 'react';
 
-import type { Bucket, Pick, PickTarget } from './types';
+import type { Bucket, Pick, PickTarget } from '../utils/types';
 
 export function UniqueMeshBucket({
   bucket,

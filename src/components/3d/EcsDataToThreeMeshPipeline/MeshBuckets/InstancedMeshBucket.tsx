@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo, useRef } from 'react';
 import { type BufferGeometry, InstancedMesh, Matrix4 } from 'three';
 
-import type { Bucket, Pick, PickTarget } from './types';
+import type { Bucket, Pick, PickTarget } from '../utils/types';
 
 export function InstancedMeshBucket({
   bucket,

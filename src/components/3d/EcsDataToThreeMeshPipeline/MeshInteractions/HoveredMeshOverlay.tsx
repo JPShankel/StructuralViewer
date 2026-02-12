@@ -1,7 +1,7 @@
 import { Outlines } from '@react-three/drei';
 import * as THREE from 'three';
 
-import type { Pick } from '../MeshBuckets/types';
+import type { Pick } from '../utils/types';
 import { getHighlightMaterialParams } from './getHighlightMaterial';
 
 export function HoveredMeshOverlay({
@@ -17,7 +17,7 @@ export function HoveredMeshOverlay({
   });
 
   return (
-    <mesh geometry={pick.geometry} matrix={pick.matrixWorld} matrixAutoUpdate={false}>
+    <mesh geometry={pick.geometry} matrix={pick.matrixWorld} matrixAutoUpdate={false} name="hovered-mesh-overlay">
       <meshStandardMaterial
         color={new THREE.Color(displayColor)}
         transparent={true}
