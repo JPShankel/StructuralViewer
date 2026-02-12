@@ -266,7 +266,10 @@ function LeafPanel({
               key={t.id}
               draggable
               style={styles.tab(t.id === leaf.activeTabId)}
-              onClick={() => onActivateTab(leaf.panelId, t.id)}
+              onClick={() => {
+                onActivateTab(leaf.panelId, t.id);
+                onSelectPanel(leaf.panelId);
+              }}
               onDragStart={(e) => onTabDragStart(e, t.id)}
               onDragEnd={onEndAnyDrag}
               title="Drag tab to move/tile"
