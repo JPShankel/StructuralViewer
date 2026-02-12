@@ -1,24 +1,25 @@
 import { useEffect } from 'react';
 import { useThree } from '@react-three/fiber';
 import * as THREE from 'three';
-import { useViewportPanelId } from '@/contexts/ViewportPanelContext';
+import { useViewportPanelContext } from '@/contexts/ViewportPanelContext';
 import { useViewportCameraRegistry } from '@/stores/viewport-camera-registry';
 import type { CameraTransform } from '@/stores/views-store';
 
 /**
- * Registers this viewport's camera get/set with the viewport camera registry
- * so that the Views tab can capture and apply camera transforms by panel id.
+ * Registers this viewport tab's camera get/set with the viewport camera registry
+ * so that the Views tab can capture and apply camera transforms to the active tab only.
  * Must be mounted inside Canvas and under ViewportPanelProvider.
  */
 export default function CameraRegistrar() {
-  const panelId = useViewportPanelId();
+  const viewportCtx = useViewportPanelContext();
   const { camera } = useThree();
   const controls = useThree((s) => s.controls as { target: THREE.Vector3 } | undefined);
   const register = useViewportCameraRegistry((s) => s.register);
   const unregister = useViewportCameraRegistry((s) => s.unregister);
 
   useEffect(() => {
-    if (!panelId || !controls) return;
+    if (!viewportCtx || !controls) return;
+    const { panelId, tabId } = viewportCtx;
 
     const api = {
       getCameraTransform: (): CameraTransform => ({
@@ -31,9 +32,9 @@ export default function CameraRegistrar() {
       },
     };
 
-    register(panelId, api);
-    return () => unregister(panelId);
-  }, [panelId, camera, controls, register, unregister]);
+    register(panelId, tabId, api);
+    return () => unregister(panelId, tabId);
+  }, [viewportCtx, camera, controls, register, unregister]);
 
   return null;
 }

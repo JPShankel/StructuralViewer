@@ -1,9 +1,11 @@
 import React, { createContext, useCallback, useContext, useState, type ReactNode } from 'react';
-import type { PanelId } from '@/components/PanelSystem/workspace-types';
+import type { PanelId, TabId } from '@/components/PanelSystem/workspace-types';
 
 export interface ActivePanelContextValue {
   activePanelId: PanelId | null;
+  activeTabId: TabId | null;
   setActivePanelId: (id: PanelId | null) => void;
+  setActiveTabId: (id: TabId | null) => void;
 }
 
 const ActivePanelContext = createContext<ActivePanelContextValue | null>(null);
@@ -14,13 +16,17 @@ export interface ActivePanelProviderProps {
 
 export function ActivePanelProvider({ children }: ActivePanelProviderProps) {
   const [activePanelId, setActivePanelIdState] = useState<PanelId | null>(null);
+  const [activeTabId, setActiveTabIdState] = useState<TabId | null>(null);
   const setActivePanelId = useCallback((id: PanelId | null) => {
     setActivePanelIdState(id);
   }, []);
+  const setActiveTabId = useCallback((id: TabId | null) => {
+    setActiveTabIdState(id);
+  }, []);
 
   const value: ActivePanelContextValue = React.useMemo(
-    () => ({ activePanelId, setActivePanelId }),
-    [activePanelId, setActivePanelId]
+    () => ({ activePanelId, activeTabId, setActivePanelId, setActiveTabId }),
+    [activePanelId, activeTabId, setActivePanelId, setActiveTabId]
   );
 
   return (

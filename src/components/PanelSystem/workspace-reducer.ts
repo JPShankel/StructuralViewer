@@ -54,7 +54,7 @@ export function getAllPanelIds(root: WorkspaceNode): PanelId[] {
   return ids;
 }
 
-function findLeaf(node: WorkspaceNode, panelId: PanelId): LeafNode | null {
+export function findLeaf(node: WorkspaceNode, panelId: PanelId): LeafNode | null {
   let found: LeafNode | null = null;
   walk(node, (n) => {
     if (found) return;

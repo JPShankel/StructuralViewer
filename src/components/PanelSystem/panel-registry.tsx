@@ -12,7 +12,9 @@ export const PANEL_REGISTRY: Record<PanelType, PanelDefinition> = {
   viewport: {
     type: 'viewport',
     title: 'Viewport',
-    render: (tab, panelId) => <ViewportPanel viewportId={tab.id} panelId={panelId} />,
+    render: (tab, panelId) => (
+      <ViewportPanel key={`${panelId}-${tab.id}`} viewportId={tab.id} panelId={panelId} />
+    ),
   },
 };
 
