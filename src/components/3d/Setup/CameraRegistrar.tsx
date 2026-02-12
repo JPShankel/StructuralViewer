@@ -22,7 +22,7 @@ export default function CameraRegistrar() {
   const activePanelId = useActiveViewportStore((s) => s.activePanelId);
   const activeTabId = useActiveViewportStore((s) => s.activeTabId);
   const { camera } = useThree();
-  const controls = useThree((s) => s.controls as { target: THREE.Vector3; update: () => void } | undefined);
+  const controls = useThree((s) => s.controls as unknown as { target: THREE.Vector3; update: () => void } | undefined);
   const register = useViewportCameraRegistry((s) => s.register);
   const unregister = useViewportCameraRegistry((s) => s.unregister);
 

@@ -389,7 +389,7 @@ export function ViewsTab() {
               <button type="button" style={secondaryBtnStyle} onClick={() => setDeleteViewId(null)}>
                 Cancel
               </button>
-              <button type="button" style={{ ...primaryBtnStyle, background: sidebarTheme.destructive ?? '#c53030', color: '#fff' }} onClick={handleDeleteConfirm}>
+              <button type="button" style={{ ...primaryBtnStyle, background: sidebarTheme.destructive, color: '#fff' }} onClick={handleDeleteConfirm}>
                 Delete
               </button>
             </div>
