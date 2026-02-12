@@ -131,7 +131,7 @@ export function EcsMeshEngine() {
   const hoveredMeshKey = hoveredTarget?.meshKey ?? null;
   const selectedMeshKey = selectedTarget?.meshKey ?? null;
 
-  // ______ Bucket rendering _____________________________________________________________________________________
+  // ______ Bucket data _____________________________________________________________________________________
   const buckets = build?.buckets ?? [];
 
   // ______ selected/hovered mesh lookup _____________________________________________________________________________________
@@ -162,7 +162,7 @@ export function EcsMeshEngine() {
   const stableHoveredPick = hoveredMeshKey ? (pickByMeshKey.get(hoveredMeshKey) ?? null) : null;
   const stableSelectedPick = selectedMeshKey ? (pickByMeshKey.get(selectedMeshKey) ?? null) : null;
 
-  // ______ Bucket filtering _____________________________________________________________________________________
+  // ______ Bucket rendering _____________________________________________________________________________________
   // If the number of instances is greater than the threshold, use instancing.
   const INSTANCING_THRESHOLD = 1;
   const instancedBuckets = buckets.filter((b) => b.baseMatrices.length > INSTANCING_THRESHOLD);
