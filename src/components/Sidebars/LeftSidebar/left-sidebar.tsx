@@ -12,6 +12,7 @@ import {
 import { useEcsStore } from '@/contexts/ECSContext';
 import { useViewOptionsStore } from '@/stores/view-options-store';
 import { LayersTab } from './layers-tab';
+import { ViewsTab } from './views-tab';
 import { sidebarTheme } from '@/components/Sidebars/Shared/sidebar-theme';
 
 type LeftTab = 'views' | 'layers' | 'design' | 'compute' | 'workflows' | 'generation' | 'renders';
@@ -324,7 +325,7 @@ export function LeftSidebar({
           <div style={styles.contentPanel} role="tabpanel" aria-label={LEFT_TABS.find((t) => t.id === tab)?.label}>
             <div
               style={
-                (tab === 'views' && viewsTabContent) ||
+                tab === 'views' ||
                 (tab === 'design' && designTabContent) ||
                 (tab === 'compute' && computeTabContent) ||
                 (tab === 'workflows' && workflowsTabContent) ||
@@ -336,8 +337,8 @@ export function LeftSidebar({
             >
         {tab === 'layers' ? (
           <LayersTab />
-        ) : tab === 'views' && viewsTabContent ? (
-          viewsTabContent
+        ) : tab === 'views' ? (
+          viewsTabContent ?? <ViewsTab />
         ) : tab === 'design' && designTabContent ? (
           designTabContent
         ) : tab === 'compute' && computeTabContent ? (
