@@ -1,6 +1,6 @@
 import React, { useCallback, useState } from 'react';
 import { Pencil, Plus } from 'lucide-react';
-import { useActivePanelOptional } from '@/contexts/ActivePanelContext';
+import { useActiveViewportStore } from '@/stores/active-viewport-store';
 import { useViewOptionsStore } from '@/stores/view-options-store';
 import { useViewsStore } from '@/stores/views-store';
 import { useViewportCameraRegistry } from '@/stores/viewport-camera-registry';
@@ -73,9 +73,9 @@ export function ViewsTab() {
   const updateView = useViewsStore((s) => s.updateView);
   const activeViewId = useViewOptionsStore((s) => s.activeViewId);
   const setActiveViewId = useViewOptionsStore((s) => s.setActiveViewId);
-  const activePanel = useActivePanelOptional();
-  const activePanelId = activePanel?.activePanelId ?? null;
-  const activeTabId = activePanel?.activeTabId ?? null;
+  // Use global store so active viewport is correct when sidebar is rendered by host (embedded)
+  const activePanelId = useActiveViewportStore((s) => s.activePanelId);
+  const activeTabId = useActiveViewportStore((s) => s.activeTabId);
   const registry = useViewportCameraRegistry((s) => s.registry);
   const getCameraApi = useViewportCameraRegistry((s) => s.get);
 
