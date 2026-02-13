@@ -3,7 +3,6 @@ import { LeftSidebar } from '@/components/Sidebars/LeftSidebar/left-sidebar';
 import { RightSidebar } from '@/components/Sidebars/RightSidebar/right-sidebar';
 import { CentralPanel } from '@/components/Panels/CentralPanel/central-panel';
 import { ActivePanelProvider } from '@/contexts/ActivePanelContext';
-import { ViewportCameraProvider } from '@/contexts/ViewportCameraContext';
 import { sidebarTheme } from '@/components/Sidebars/Shared/sidebar-theme';
 
 function clamp(n: number, min: number, max: number) {
@@ -127,7 +126,6 @@ export function ShellLayout({
 
   return (
     <ActivePanelProvider>
-      <ViewportCameraProvider>
       <div style={styles.root}>
         {showLeftSidebar && (
         <>
@@ -173,7 +171,6 @@ export function ShellLayout({
         </>
       )}
       </div>
-      </ViewportCameraProvider>
     </ActivePanelProvider>
   );
 }

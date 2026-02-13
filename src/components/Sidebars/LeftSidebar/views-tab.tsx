@@ -1,9 +1,7 @@
 import React, { useCallback, useState } from 'react';
-import { Pencil, Plus, RefreshCw, Trash2 } from 'lucide-react';
-import { useActiveViewportStore } from '@/stores/active-viewport-store';
+import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { useViewOptionsStore } from '@/stores/view-options-store';
 import { useViewsStore } from '@/stores/views-store';
-import { useViewportCameraRegistry } from '@/stores/viewport-camera-registry';
 import { sidebarTheme } from '@/components/Sidebars/Shared/sidebar-theme';
 
 const border = `1px solid ${sidebarTheme.borderSubtle}`;
@@ -25,18 +23,14 @@ const iconBtnStyle: React.CSSProperties = {
 function ViewItem({
   view,
   active,
-  canUpdate,
   onSelect,
   onEdit,
-  onUpdate,
   onDelete,
 }: {
   view: { id: string; name: string };
   active: boolean;
-  canUpdate: boolean;
   onSelect: () => void;
   onEdit: (e: React.MouseEvent) => void;
-  onUpdate: (e: React.MouseEvent) => void;
   onDelete: (e: React.MouseEvent) => void;
 }) {
   const rowStyle: React.CSSProperties = {
@@ -59,20 +53,12 @@ function ViewItem({
     textOverflow: 'ellipsis',
     whiteSpace: 'nowrap',
   };
-  const updateBtnStyle: React.CSSProperties = {
-    ...iconBtnStyle,
-    opacity: canUpdate ? 1 : 0.5,
-    cursor: canUpdate ? 'pointer' : 'not-allowed',
-  };
 
   return (
     <div style={rowStyle} onClick={onSelect} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(); } }} title={view.name}>
       <div style={nameStyle}>{view.name}</div>
       <button type="button" style={iconBtnStyle} onClick={onEdit} aria-label="Edit view" title="Edit view name">
         <Pencil size={12} />
-      </button>
-      <button type="button" style={updateBtnStyle} onClick={onUpdate} disabled={!canUpdate} aria-label="Update view from current camera" title={canUpdate ? "Set this view to the active tab's camera" : 'Select a viewport first'}>
-        <RefreshCw size={12} />
       </button>
       <button type="button" style={iconBtnStyle} onClick={onDelete} aria-label="Delete view" title="Delete view">
         <Trash2 size={12} />
@@ -83,7 +69,7 @@ function ViewItem({
 
 /**
  * Built-in Views tab for the left sidebar.
- * Lists views from the views store. + captures the active panel's camera; selecting a view applies its camera to the active panel.
+ * Lists views from the views store. Supports adding, removing, editing and updating the views list only; no camera tracking or application.
  */
 export function ViewsTab() {
   const views = useViewsStore((s) => s.views);
@@ -92,11 +78,6 @@ export function ViewsTab() {
   const updateView = useViewsStore((s) => s.updateView);
   const activeViewId = useViewOptionsStore((s) => s.activeViewId);
   const setActiveViewId = useViewOptionsStore((s) => s.setActiveViewId);
-  // Use global store so active viewport is correct when sidebar is rendered by host (embedded)
-  const activePanelId = useActiveViewportStore((s) => s.activePanelId);
-  const activeTabId = useActiveViewportStore((s) => s.activeTabId);
-  const registry = useViewportCameraRegistry((s) => s.registry);
-  const getCameraApi = useViewportCameraRegistry((s) => s.get);
 
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const [createName, setCreateName] = useState('');
@@ -104,22 +85,6 @@ export function ViewsTab() {
   const [editName, setEditName] = useState('');
   const [deleteViewId, setDeleteViewId] = useState<string | null>(null);
   const [deleteViewName, setDeleteViewName] = useState('');
-
-  const registryKeys = Object.keys(registry);
-  const firstKey = registryKeys[0];
-  const firstViewport = firstKey
-    ? (() => {
-        const i = firstKey.indexOf(':');
-        if (i <= 0 || i === firstKey.length - 1) return null;
-        return { panelId: firstKey.slice(0, i), tabId: firstKey.slice(i + 1) };
-      })()
-    : null;
-  const activeApi = activePanelId && activeTabId ? getCameraApi(activePanelId, activeTabId) : undefined;
-  const targetViewport =
-    activeApi && activePanelId && activeTabId
-      ? { panelId: activePanelId, tabId: activeTabId }
-      : firstViewport;
-  const canAdd = !!targetViewport && !!getCameraApi(targetViewport.panelId, targetViewport.tabId);
 
   const sectionTitleStyle: React.CSSProperties = {
     fontSize: 11,
@@ -143,12 +108,11 @@ export function ViewsTab() {
     border,
     background: sidebarTheme.accentSoft,
     color: sidebarTheme.foreground,
-    cursor: canAdd ? 'pointer' : 'not-allowed',
+    cursor: 'pointer',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
     flexShrink: 0,
-    opacity: canAdd ? 1 : 0.5,
   };
   const emptyStyle: React.CSSProperties = {
     fontSize: 12,
@@ -163,31 +127,20 @@ export function ViewsTab() {
   };
 
   const handleViewSelect = (viewId: string) => {
-    const view = views.find((v) => v.id === viewId);
-    if (!view || !targetViewport) return;
-    const api = getCameraApi(targetViewport.panelId, targetViewport.tabId);
-    if (api) {
-      api.setCameraTransform(view.cameraTransform);
-    }
     setActiveViewId(viewId);
   };
 
   const handleAddClick = useCallback(() => {
-    if (!canAdd) return;
     setCreateName('');
     setCreateDialogOpen(true);
-  }, [canAdd]);
+  }, []);
 
   const handleCreateConfirm = useCallback(() => {
-    if (!targetViewport) return;
-    const api = getCameraApi(targetViewport.panelId, targetViewport.tabId);
-    if (!api) return;
-    const cameraTransform = api.getCameraTransform();
     const name = createName.trim() || `View ${views.length + 1}`;
-    const newViewId = addView({ name, cameraTransform });
+    const newViewId = addView({ name });
     setActiveViewId(newViewId);
     setCreateDialogOpen(false);
-  }, [targetViewport, createName, getCameraApi, addView, views.length, setActiveViewId]);
+  }, [createName, addView, views.length, setActiveViewId]);
 
   const handleEditClick = useCallback((e: React.MouseEvent, viewId: string) => {
     e.stopPropagation();
@@ -206,15 +159,6 @@ export function ViewsTab() {
     }
     setEditViewId(null);
   }, [editViewId, editName, updateView]);
-
-  const handleUpdateClick = useCallback((e: React.MouseEvent, viewId: string) => {
-    e.stopPropagation();
-    if (!targetViewport) return;
-    const api = getCameraApi(targetViewport.panelId, targetViewport.tabId);
-    if (!api) return;
-    const cameraTransform = api.getCameraTransform();
-    updateView(viewId, { cameraTransform });
-  }, [targetViewport, getCameraApi, updateView]);
 
   const handleDeleteClick = useCallback((e: React.MouseEvent, viewId: string) => {
     e.stopPropagation();
@@ -298,7 +242,7 @@ export function ViewsTab() {
       <div style={sectionTitleStyle}>Views</div>
       <div style={headerRowStyle}>
         <span style={{ fontSize: 12, color: sidebarTheme.mutedForeground }} />
-        <button type="button" style={addButtonStyle} onClick={handleAddClick} disabled={!canAdd} aria-label="Add new view" title={canAdd ? 'Add new view (captures active viewport camera)' : 'Select a viewport first'}>
+        <button type="button" style={addButtonStyle} onClick={handleAddClick} aria-label="Add new view" title="Add new view">
           <Plus size={16} />
         </button>
       </div>
@@ -313,10 +257,8 @@ export function ViewsTab() {
               key={view.id}
               view={view}
               active={activeViewId === view.id}
-              canUpdate={canAdd}
               onSelect={() => handleViewSelect(view.id)}
               onEdit={(e) => handleEditClick(e, view.id)}
-              onUpdate={(e) => handleUpdateClick(e, view.id)}
               onDelete={(e) => handleDeleteClick(e, view.id)}
             />
           ))

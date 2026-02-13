@@ -8,6 +8,11 @@ export interface CameraTransform {
   target: [number, number, number];
 }
 
+const DEFAULT_CAMERA: CameraTransform = {
+  position: [0, 0, 5],
+  target: [0, 0, 0],
+};
+
 export interface ViewItem {
   id: string;
   name: string;
@@ -17,7 +22,7 @@ export interface ViewItem {
 export interface ViewsState {
   views: ViewItem[];
   nextId: number;
-  addView: (view: Omit<ViewItem, 'id'>) => string;
+  addView: (view: Omit<ViewItem, 'id'> & { cameraTransform?: CameraTransform }) => string;
   removeView: (id: string) => void;
   updateView: (id: string, patch: Partial<Pick<ViewItem, 'name' | 'cameraTransform'>>) => void;
   getViews: () => ViewItem[];
@@ -39,7 +44,7 @@ export const useViewsStore = create<ViewsState>((set, get) => ({
     const name = view.name || generateViewName(views);
     const id = `view-${nextId}`;
     set({
-      views: [...views, { ...view, id, name, cameraTransform: view.cameraTransform }],
+      views: [...views, { ...view, id, name, cameraTransform: view.cameraTransform ?? DEFAULT_CAMERA }],
       nextId: nextId + 1,
     });
     return id;
