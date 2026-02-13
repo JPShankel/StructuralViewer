@@ -1,15 +1,14 @@
 import React, { useCallback, useState } from 'react';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { useViewsStore } from '@/stores/views-store';
-import { sidebarTheme } from '@/components/Sidebars/Shared/sidebar-theme';
-
-const border = `1px solid ${sidebarTheme.borderSubtle}`;
+import { sidebarTheme } from '../Shared/sidebar-theme';
+import { leftSidebarBorder, leftSidebarSectionTitle } from '../Shared/left-sidebar-styles';
 
 const iconBtnStyle: React.CSSProperties = {
   width: 22,
   height: 22,
   borderRadius: 4,
-  border,
+  border: leftSidebarBorder,
   background: 'transparent',
   color: sidebarTheme.mutedForeground,
   cursor: 'pointer',
@@ -34,7 +33,7 @@ function ViewItem({
     gap: 6,
     padding: '6px 8px',
     borderRadius: 6,
-    border,
+    border: leftSidebarBorder,
     background: 'transparent',
     cursor: 'pointer',
     marginBottom: 4,
@@ -79,14 +78,6 @@ export function ViewsTab() {
   const [deleteViewId, setDeleteViewId] = useState<string | null>(null);
   const [deleteViewName, setDeleteViewName] = useState('');
 
-  const sectionTitleStyle: React.CSSProperties = {
-    fontSize: 11,
-    fontWeight: 600,
-    textTransform: 'uppercase',
-    letterSpacing: 0.8,
-    color: sidebarTheme.mutedForeground,
-    marginBottom: 8,
-  };
   const headerRowStyle: React.CSSProperties = {
     display: 'flex',
     alignItems: 'center',
@@ -98,7 +89,7 @@ export function ViewsTab() {
     width: 28,
     height: 28,
     borderRadius: 6,
-    border,
+    border: leftSidebarBorder,
     background: sidebarTheme.accentSoft,
     color: sidebarTheme.foreground,
     cursor: 'pointer',
@@ -174,7 +165,7 @@ export function ViewsTab() {
   };
   const dialogStyle: React.CSSProperties = {
     background: sidebarTheme.appBackground,
-    border,
+    border: leftSidebarBorder,
     borderRadius: 10,
     padding: 16,
     minWidth: 260,
@@ -185,7 +176,7 @@ export function ViewsTab() {
     padding: '8px 10px',
     marginTop: 8,
     marginBottom: 12,
-    border,
+    border: leftSidebarBorder,
     borderRadius: 6,
     background: sidebarTheme.background,
     color: sidebarTheme.foreground,
@@ -205,7 +196,7 @@ export function ViewsTab() {
   const primaryBtnStyle: React.CSSProperties = {
     padding: '6px 14px',
     borderRadius: 6,
-    border,
+    border: leftSidebarBorder,
     background: sidebarTheme.primary,
     color: sidebarTheme.background,
     fontSize: 12,
@@ -215,7 +206,7 @@ export function ViewsTab() {
   const secondaryBtnStyle: React.CSSProperties = {
     padding: '6px 14px',
     borderRadius: 6,
-    border,
+    border: leftSidebarBorder,
     background: sidebarTheme.accentSoft,
     color: sidebarTheme.foreground,
     fontSize: 12,
@@ -224,7 +215,7 @@ export function ViewsTab() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
-      <div style={sectionTitleStyle}>Views</div>
+      <div style={leftSidebarSectionTitle}>Views</div>
       <div style={headerRowStyle}>
         <span style={{ fontSize: 12, color: sidebarTheme.mutedForeground }} />
         <button type="button" style={addButtonStyle} onClick={handleAddClick} aria-label="Add new view" title="Add new view">

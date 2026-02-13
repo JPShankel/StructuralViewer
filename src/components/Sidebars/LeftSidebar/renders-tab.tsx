@@ -1,19 +1,7 @@
 import React from 'react';
 import { Plus } from 'lucide-react';
-import { sidebarTheme } from '@/components/Sidebars/Shared/sidebar-theme';
-
-const border = `1px solid ${sidebarTheme.borderSubtle}`;
-const borderStrong = `1px solid ${sidebarTheme.borderStrong}`;
-
-const webModeNote: React.CSSProperties = {
-  fontSize: 10,
-  color: sidebarTheme.mutedForeground,
-  marginBottom: 8,
-  padding: '6px 8px',
-  borderRadius: 6,
-  background: sidebarTheme.accent,
-  border: borderStrong,
-};
+import { sidebarTheme } from '../Shared/sidebar-theme';
+import { leftSidebarWebModeNote } from '../Shared/left-sidebar-styles';
 
 /**
  * Built-in Renders tab for the left sidebar (web / standalone mode).
@@ -23,7 +11,7 @@ const webModeNote: React.CSSProperties = {
 export function RendersTab() {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%', padding: 0 }}>
-      <div style={webModeNote}>
+      <div style={leftSidebarWebModeNote}>
         Web mode: generative renders run in the host app.
       </div>
 

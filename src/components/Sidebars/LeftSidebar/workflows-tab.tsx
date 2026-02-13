@@ -1,59 +1,15 @@
 import React, { useState } from 'react';
 import { Play, RefreshCw, ChevronDown, ChevronRight, ArrowRight, ArrowLeft } from 'lucide-react';
-import { sidebarTheme } from '@/components/Sidebars/Shared/sidebar-theme';
-
-const border = `1px solid ${sidebarTheme.borderSubtle}`;
-const borderStrong = `1px solid ${sidebarTheme.borderStrong}`;
-
-const labelStyle: React.CSSProperties = {
-  fontSize: 10,
-  fontWeight: 600,
-  color: sidebarTheme.mutedForeground,
-  marginBottom: 4,
-};
-
-const buttonPrimary: React.CSSProperties = {
-  width: '100%',
-  height: 28,
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  gap: 6,
-  fontSize: 10,
-  fontFamily: 'inherit',
-  borderRadius: 6,
-  border: 'none',
-  cursor: 'pointer',
-  color: 'oklch(0.99 0 0)',
-  background: sidebarTheme.primary,
-  opacity: 0.6,
-};
-
-const webModeNote: React.CSSProperties = {
-  fontSize: 10,
-  color: sidebarTheme.mutedForeground,
-  marginBottom: 10,
-  padding: '6px 8px',
-  borderRadius: 6,
-  background: sidebarTheme.accent,
-  border: borderStrong,
-};
-
-const textareaStyle: React.CSSProperties = {
-  width: '100%',
-  minHeight: 80,
-  maxHeight: 150,
-  padding: 6,
-  fontSize: 9,
-  fontFamily: 'monospace',
-  borderRadius: 6,
-  border,
-  background: `${sidebarTheme.accent}80`,
-  color: sidebarTheme.foreground,
-  resize: 'none' as const,
-  boxSizing: 'border-box',
-  opacity: 0.8,
-};
+import { sidebarTheme } from '../Shared/sidebar-theme';
+import {
+  leftSidebarBorder,
+  leftSidebarLabelSmall,
+  leftSidebarButtonSmall,
+  leftSidebarButtonDisabled,
+  leftSidebarWebModeNote,
+  leftSidebarTextareaSmall,
+  leftSidebarCollapsibleTrigger,
+} from '../Shared/left-sidebar-styles';
 
 /**
  * Built-in Workflows tab for the left sidebar (web / standalone mode).
@@ -66,14 +22,14 @@ export function WorkflowsTab() {
 
   return (
     <div style={{ padding: '12px 8px 16px', display: 'flex', flexDirection: 'column', gap: 10 }}>
-      <div style={webModeNote}>
+      <div style={leftSidebarWebModeNote}>
         Web mode: shared workflows run in the host app with Rhino Worker.
       </div>
 
       {/* Workflow Selection */}
       <div>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
-          <label style={labelStyle}>Select Workflow</label>
+          <label style={leftSidebarLabelSmall}>Select Workflow</label>
           <button
             type="button"
             style={{
@@ -105,7 +61,7 @@ export function WorkflowsTab() {
             fontSize: 10,
             color: sidebarTheme.mutedForeground,
             borderRadius: 6,
-            border,
+            border: leftSidebarBorder,
             background: sidebarTheme.accent,
             opacity: 0.8,
           }}
@@ -119,7 +75,7 @@ export function WorkflowsTab() {
         style={{
           padding: 10,
           borderRadius: 6,
-          border,
+          border: leftSidebarBorder,
           background: sidebarTheme.accent,
           fontSize: 10,
           color: sidebarTheme.mutedForeground,
@@ -131,7 +87,7 @@ export function WorkflowsTab() {
       </div>
 
       {/* Run Button */}
-      <button type="button" style={buttonPrimary} disabled title="Available in host app">
+      <button type="button" style={{ ...leftSidebarButtonSmall, ...leftSidebarButtonDisabled }} disabled title="Available in host app">
         <Play size={10} />
         Run Workflow
       </button>
@@ -141,20 +97,7 @@ export function WorkflowsTab() {
         <button
           type="button"
           onClick={() => setShowInput((v) => !v)}
-          style={{
-            width: '100%',
-            height: 24,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            padding: '0 8px',
-            background: 'transparent',
-            border: 'none',
-            color: sidebarTheme.foreground,
-            fontSize: 10,
-            cursor: 'pointer',
-            borderRadius: 6,
-          }}
+          style={leftSidebarCollapsibleTrigger(24)}
           aria-expanded={showInput}
         >
           <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
@@ -173,7 +116,7 @@ export function WorkflowsTab() {
               padding: 6,
               fontSize: 9,
               color: sidebarTheme.mutedForeground,
-              borderLeft: border,
+              borderLeft: leftSidebarBorder,
               marginLeft: 8,
             }}
           >
@@ -187,20 +130,7 @@ export function WorkflowsTab() {
         <button
           type="button"
           onClick={() => setShowSteps((v) => !v)}
-          style={{
-            width: '100%',
-            height: 24,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            padding: '0 8px',
-            background: 'transparent',
-            border: 'none',
-            color: sidebarTheme.foreground,
-            fontSize: 10,
-            cursor: 'pointer',
-            borderRadius: 6,
-          }}
+          style={leftSidebarCollapsibleTrigger(24)}
           aria-expanded={showSteps}
         >
           <span>Step Results (0)</span>
@@ -216,7 +146,7 @@ export function WorkflowsTab() {
               padding: 6,
               fontSize: 9,
               color: sidebarTheme.mutedForeground,
-              borderLeft: border,
+              borderLeft: leftSidebarBorder,
               marginLeft: 8,
             }}
           >
@@ -227,7 +157,7 @@ export function WorkflowsTab() {
 
       {/* Output */}
       <div>
-        <label style={{ ...labelStyle, display: 'flex', alignItems: 'center', gap: 4, marginBottom: 4 }}>
+        <label style={{ ...leftSidebarLabelSmall, display: 'flex', alignItems: 'center', gap: 4, marginBottom: 4 }}>
           <ArrowLeft size={10} style={{ color: 'oklch(0.6 0.15 145)' }} />
           Output
         </label>
@@ -235,7 +165,7 @@ export function WorkflowsTab() {
           readOnly
           placeholder="Output will appear here after execution..."
           value=""
-          style={textareaStyle}
+          style={{ ...leftSidebarTextareaSmall, opacity: 0.8 }}
           aria-label="Workflow output"
         />
       </div>

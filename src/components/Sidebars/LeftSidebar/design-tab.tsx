@@ -8,76 +8,17 @@ import {
   ChevronDown,
   ChevronRight,
 } from 'lucide-react';
-import { sidebarTheme } from '@/components/Sidebars/Shared/sidebar-theme';
-
-const border = `1px solid ${sidebarTheme.borderSubtle}`;
-const borderStrong = `1px solid ${sidebarTheme.borderStrong}`;
-
-const sectionTitle: React.CSSProperties = {
-  fontSize: 11,
-  fontWeight: 600,
-  textTransform: 'uppercase',
-  letterSpacing: 0.8,
-  color: sidebarTheme.mutedForeground,
-  marginBottom: 8,
-};
-
-const labelSmall: React.CSSProperties = {
-  fontSize: 9,
-  textTransform: 'uppercase',
-  letterSpacing: 1,
-  color: sidebarTheme.mutedForeground,
-  marginBottom: 6,
-  fontWeight: 500,
-};
-
-const buttonBase: React.CSSProperties = {
-  width: '100%',
-  height: 32,
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  gap: 6,
-  fontSize: 12,
-  fontFamily: 'inherit',
-  borderRadius: 6,
-  border,
-  cursor: 'pointer',
-  color: sidebarTheme.foreground,
-  background: sidebarTheme.accent,
-};
-
-const buttonPrimary: React.CSSProperties = {
-  ...buttonBase,
-  background: sidebarTheme.primary,
-  color: 'oklch(0.99 0 0)',
-  border: 'none',
-};
-
-const buttonSecondary: React.CSSProperties = {
-  ...buttonBase,
-  background: sidebarTheme.accent,
-};
-
-const buttonOutline: React.CSSProperties = {
-  ...buttonBase,
-  background: 'transparent',
-};
-
-const buttonDisabled: React.CSSProperties = {
-  opacity: 0.6,
-  cursor: 'not-allowed',
-};
-
-const webModeNote: React.CSSProperties = {
-  fontSize: 10,
-  color: sidebarTheme.mutedForeground,
-  marginTop: 8,
-  padding: '6px 8px',
-  borderRadius: 6,
-  background: sidebarTheme.accent,
-  border: borderStrong,
-};
+import { sidebarTheme } from '../Shared/sidebar-theme';
+import {
+  leftSidebarBorder,
+  leftSidebarSectionTitle,
+  leftSidebarLabelTiny,
+  leftSidebarButtonPrimary,
+  leftSidebarButtonSecondary,
+  leftSidebarButtonOutline,
+  leftSidebarButtonDisabled,
+  leftSidebarWebModeNote,
+} from '../Shared/left-sidebar-styles';
 
 /**
  * Built-in Design tab for the left sidebar (web / standalone mode).
@@ -102,7 +43,7 @@ export function DesignTab() {
         <p style={{ fontSize: 10, color: sidebarTheme.mutedForeground, lineHeight: 1.5, margin: 0 }}>
           Verify structural adequacy and optimize member sizes for efficiency.
         </p>
-        <div style={webModeNote}>
+        <div style={leftSidebarWebModeNote}>
           Web mode: design checks, optimization, and reporting run in the host app.
         </div>
       </div>
@@ -111,10 +52,10 @@ export function DesignTab() {
       <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
         {/* Check Design */}
         <div>
-          <div style={labelSmall}>Check Design</div>
+          <div style={leftSidebarLabelTiny}>Check Design</div>
           <button
             type="button"
-            style={{ ...buttonPrimary, ...buttonDisabled }}
+            style={{ ...leftSidebarButtonPrimary, ...leftSidebarButtonDisabled }}
             disabled
             title="Available in host app"
           >
@@ -125,10 +66,10 @@ export function DesignTab() {
 
         {/* Optimization */}
         <div>
-          <div style={labelSmall}>Optimization</div>
+          <div style={leftSidebarLabelTiny}>Optimization</div>
           <button
             type="button"
-            style={{ ...buttonSecondary, ...buttonDisabled }}
+            style={{ ...leftSidebarButtonSecondary, ...leftSidebarButtonDisabled }}
             disabled
             title="Available in host app"
           >
@@ -139,10 +80,10 @@ export function DesignTab() {
 
         {/* Create Calculation Package */}
         <div>
-          <div style={labelSmall}>Reporting</div>
+          <div style={leftSidebarLabelTiny}>Reporting</div>
           <button
             type="button"
-            style={{ ...buttonOutline, ...buttonDisabled }}
+            style={{ ...leftSidebarButtonOutline, ...leftSidebarButtonDisabled }}
             disabled
             title="Available in host app"
           >
@@ -189,7 +130,7 @@ export function DesignTab() {
               padding: '8px 8px 12px',
               fontSize: 11,
               color: sidebarTheme.mutedForeground,
-              borderLeft: border,
+              borderLeft: leftSidebarBorder,
               marginLeft: 8,
             }}
           >
@@ -200,13 +141,13 @@ export function DesignTab() {
 
       {/* Check Design Results (empty state) */}
       <div>
-        <div style={{ ...sectionTitle }}>Check Design Results</div>
+        <div style={leftSidebarSectionTitle}>Check Design Results</div>
         <div
           style={{
             padding: 10,
             borderRadius: 6,
             background: `${sidebarTheme.accent}40`,
-            border,
+            border: leftSidebarBorder,
           }}
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12, marginBottom: 8 }}>
@@ -228,7 +169,7 @@ export function DesignTab() {
               alignItems: 'center',
               fontSize: 12,
               paddingTop: 8,
-              borderTop: border,
+              borderTop: leftSidebarBorder,
             }}
           >
             <span style={{ color: sidebarTheme.mutedForeground }}>Max Utilization</span>
@@ -238,7 +179,7 @@ export function DesignTab() {
         <button
           type="button"
           onClick={() => {}}
-          style={{ ...buttonOutline, marginTop: 8, height: 28, fontSize: 11 }}
+          style={{ ...leftSidebarButtonOutline, marginTop: 8, height: 28, fontSize: 11 }}
           disabled
         >
           Clear Results
@@ -288,7 +229,7 @@ export function DesignTab() {
 
       {/* Optimization Results (empty state) */}
       <div>
-        <div style={{ ...sectionTitle }}>Optimization Results</div>
+        <div style={leftSidebarSectionTitle}>Optimization Results</div>
         <div
           style={{
             padding: 10,
@@ -324,7 +265,7 @@ export function DesignTab() {
         </div>
         <button
           type="button"
-          style={{ ...buttonOutline, marginTop: 8, height: 28, fontSize: 11 }}
+          style={{ ...leftSidebarButtonOutline, marginTop: 8, height: 28, fontSize: 11 }}
           disabled
         >
           Clear Results

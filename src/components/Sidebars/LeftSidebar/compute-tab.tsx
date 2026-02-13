@@ -1,66 +1,16 @@
 import React, { useState } from 'react';
 import { Play, RefreshCw, ChevronDown, ChevronRight } from 'lucide-react';
-import { sidebarTheme } from '@/components/Sidebars/Shared/sidebar-theme';
-
-const border = `1px solid ${sidebarTheme.borderSubtle}`;
-const borderStrong = `1px solid ${sidebarTheme.borderStrong}`;
-
-const labelStyle: React.CSSProperties = {
-  fontSize: 12,
-  fontWeight: 600,
-  color: sidebarTheme.mutedForeground,
-  marginBottom: 6,
-};
-
-const buttonPrimary: React.CSSProperties = {
-  width: '100%',
-  height: 32,
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  gap: 6,
-  fontSize: 12,
-  fontFamily: 'inherit',
-  borderRadius: 6,
-  border: 'none',
-  cursor: 'pointer',
-  color: 'oklch(0.99 0 0)',
-  background: sidebarTheme.primary,
-  opacity: 0.6,
-};
-
-const webModeNote: React.CSSProperties = {
-  fontSize: 10,
-  color: sidebarTheme.mutedForeground,
-  marginBottom: 12,
-  padding: '6px 8px',
-  borderRadius: 6,
-  background: sidebarTheme.accent,
-  border: borderStrong,
-};
-
-const textareaStyle: React.CSSProperties = {
-  width: '100%',
-  minHeight: 120,
-  maxHeight: 200,
-  padding: 8,
-  fontSize: 12,
-  fontFamily: 'monospace',
-  borderRadius: 6,
-  border,
-  background: sidebarTheme.accent,
-  color: sidebarTheme.foreground,
-  resize: 'none' as const,
-  boxSizing: 'border-box',
-  opacity: 0.8,
-};
-
-const textareaOutputStyle: React.CSSProperties = {
-  ...textareaStyle,
-  minHeight: 150,
-  maxHeight: 300,
-  background: `${sidebarTheme.accent}80`,
-};
+import { sidebarTheme } from '../Shared/sidebar-theme';
+import {
+  leftSidebarBorder,
+  leftSidebarLabel,
+  leftSidebarButtonPrimary,
+  leftSidebarButtonDisabled,
+  leftSidebarWebModeNote,
+  leftSidebarTextarea,
+  leftSidebarTextareaOutput,
+  leftSidebarCollapsibleTrigger,
+} from '../Shared/left-sidebar-styles';
 
 /**
  * Built-in Compute tab for the left sidebar (web / standalone mode).
@@ -72,14 +22,14 @@ export function ComputeTab() {
 
   return (
     <div style={{ padding: '12px 8px 16px', display: 'flex', flexDirection: 'column', gap: 12 }}>
-      <div style={webModeNote}>
+      <div style={leftSidebarWebModeNote}>
         Web mode: workflows run in the host app with Rhino Worker.
       </div>
 
       {/* Workflow Selection */}
       <div>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
-          <label style={labelStyle}>Select Workflow</label>
+          <label style={leftSidebarLabel}>Select Workflow</label>
           <button
             type="button"
             style={{
@@ -111,7 +61,7 @@ export function ComputeTab() {
             fontSize: 12,
             color: sidebarTheme.mutedForeground,
             borderRadius: 6,
-            border,
+            border: leftSidebarBorder,
             background: sidebarTheme.accent,
             opacity: 0.8,
           }}
@@ -121,19 +71,19 @@ export function ComputeTab() {
       </div>
 
       {/* Run Button */}
-      <button type="button" style={buttonPrimary} disabled title="Available in host app">
+      <button type="button" style={{ ...leftSidebarButtonPrimary, ...leftSidebarButtonDisabled }} disabled title="Available in host app">
         <Play size={12} />
         Run Workflow
       </button>
 
       {/* Input Parameters */}
       <div>
-        <label style={{ ...labelStyle, display: 'block' }}>Input Parameters</label>
+        <label style={{ ...leftSidebarLabel, display: 'block' }}>Input Parameters</label>
         <textarea
           readOnly
           placeholder="Enter JSON input..."
           value="{}"
-          style={textareaStyle}
+          style={{ ...leftSidebarTextarea, opacity: 0.8 }}
           aria-label="Input parameters"
         />
       </div>
@@ -143,20 +93,7 @@ export function ComputeTab() {
         <button
           type="button"
           onClick={() => setShowSteps((v) => !v)}
-          style={{
-            width: '100%',
-            height: 28,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            padding: '0 8px',
-            background: 'transparent',
-            border: 'none',
-            color: sidebarTheme.foreground,
-            fontSize: 12,
-            cursor: 'pointer',
-            borderRadius: 6,
-          }}
+          style={leftSidebarCollapsibleTrigger(28)}
           aria-expanded={showSteps}
         >
           <span>Step Results (0)</span>
@@ -172,7 +109,7 @@ export function ComputeTab() {
               padding: 8,
               fontSize: 11,
               color: sidebarTheme.mutedForeground,
-              borderLeft: border,
+              borderLeft: leftSidebarBorder,
               marginLeft: 8,
             }}
           >
@@ -183,12 +120,12 @@ export function ComputeTab() {
 
       {/* Output */}
       <div>
-        <label style={{ ...labelStyle, display: 'block' }}>Output</label>
+        <label style={{ ...leftSidebarLabel, display: 'block' }}>Output</label>
         <textarea
           readOnly
           placeholder="Output will appear here after execution..."
           value=""
-          style={textareaOutputStyle}
+          style={leftSidebarTextareaOutput}
           aria-label="Workflow output"
         />
       </div>

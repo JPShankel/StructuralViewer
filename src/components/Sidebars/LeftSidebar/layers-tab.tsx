@@ -5,7 +5,8 @@ import { useEcsStore } from '@/contexts/ECSContext';
 import { buildLayersIndex } from '@/runtime/ecs/layers-index';
 import { useLayersVisibilityStore, type LayersTreeArrangement } from '@/stores/layers-visibility-store';
 import { useViewOptionsStore } from '@/stores/view-options-store';
-import { sidebarTheme } from '@/components/Sidebars/Shared/sidebar-theme';
+import { sidebarTheme } from '../Shared/sidebar-theme';
+import { leftSidebarBorder } from '../Shared/left-sidebar-styles';
 
 function EyeIcon({ off }: { off: boolean }) {
   // Minimal inline icon (no external deps).
@@ -30,8 +31,6 @@ function EyeIcon({ off }: { off: boolean }) {
   );
 }
 
-const borderStyle = `1px solid ${sidebarTheme.borderSubtle}`;
-
 function IconButton({
   title,
   onClick,
@@ -47,7 +46,7 @@ function IconButton({
     width: 24,
     height: 24,
     borderRadius: 4,
-    border: borderStyle,
+    border: leftSidebarBorder,
     background: sidebarTheme.accentSoft,
     display: 'grid',
     placeItems: 'center',
@@ -219,7 +218,7 @@ export function LayersTab() {
     select: {
       height: 28,
       borderRadius: 6,
-      border: borderStyle,
+      border: leftSidebarBorder,
       background: sidebarTheme.accentSoft,
       color: sidebarTheme.foreground,
       padding: '0 8px',
@@ -237,14 +236,14 @@ export function LayersTab() {
     empty: { fontSize: 12, color: sidebarTheme.mutedForeground, padding: '8px 0' } as React.CSSProperties,
     bottomSection: {
       flexShrink: 0,
-      borderTop: borderStyle,
+      borderTop: leftSidebarBorder,
       padding: '8px 8px',
     } as React.CSSProperties,
     showAllBtn: {
       width: '100%',
       height: 32,
       borderRadius: 6,
-      border: borderStyle,
+      border: leftSidebarBorder,
       background: sidebarTheme.accentSoft,
       color: sidebarTheme.foreground,
       fontSize: 12,
