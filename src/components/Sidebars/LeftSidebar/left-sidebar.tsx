@@ -13,6 +13,7 @@ import { useEcsStore } from '@/contexts/ECSContext';
 import { useViewOptionsStore } from '@/stores/view-options-store';
 import { LayersTab } from './layers-tab';
 import { ViewsTab } from './views-tab';
+import { DesignTab } from './design-tab';
 import { sidebarTheme } from '@/components/Sidebars/Shared/sidebar-theme';
 
 type LeftTab = 'views' | 'layers' | 'design' | 'compute' | 'workflows' | 'generation' | 'renders';
@@ -326,7 +327,7 @@ export function LeftSidebar({
             <div
               style={
                 tab === 'views' ||
-                (tab === 'design' && designTabContent) ||
+                tab === 'design' ||
                 (tab === 'compute' && computeTabContent) ||
                 (tab === 'workflows' && workflowsTabContent) ||
                 (tab === 'generation' && generationTabContent) ||
@@ -339,8 +340,8 @@ export function LeftSidebar({
           <LayersTab />
         ) : tab === 'views' ? (
           viewsTabContent ?? <ViewsTab />
-        ) : tab === 'design' && designTabContent ? (
-          designTabContent
+        ) : tab === 'design' ? (
+          designTabContent ?? <DesignTab />
         ) : tab === 'compute' && computeTabContent ? (
           computeTabContent
         ) : tab === 'workflows' && workflowsTabContent ? (
