@@ -2,21 +2,25 @@ import React, { useCallback, useState } from 'react';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { useViewsStore } from '@/stores/views-store';
 import { sidebarTheme } from '../Shared/sidebar-theme';
-import { leftSidebarBorder, leftSidebarSectionTitle } from '../Shared/left-sidebar-styles';
-
-const iconBtnStyle: React.CSSProperties = {
-  width: 22,
-  height: 22,
-  borderRadius: 4,
-  border: leftSidebarBorder,
-  background: 'transparent',
-  color: sidebarTheme.mutedForeground,
-  cursor: 'pointer',
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  flexShrink: 0,
-};
+import {
+  leftSidebarSectionTitle,
+  leftSidebarIconButton,
+  leftSidebarIconButtonLarge,
+  leftSidebarListRow,
+  leftSidebarListRowLabel,
+  leftSidebarHeaderRow,
+  leftSidebarEmptyState,
+  leftSidebarListContainer,
+  leftSidebarDialogOverlay,
+  leftSidebarDialog,
+  leftSidebarDialogTitle,
+  leftSidebarDialogButtonRow,
+  leftSidebarInput,
+  leftSidebarButtonPrimary,
+  leftSidebarButtonSecondary,
+  leftSidebarButtonDestructive,
+  leftSidebarHelp,
+} from '../Shared/left-sidebar-styles';
 
 function ViewItem({
   view,
@@ -27,34 +31,13 @@ function ViewItem({
   onEdit: (e: React.MouseEvent) => void;
   onDelete: (e: React.MouseEvent) => void;
 }) {
-  const rowStyle: React.CSSProperties = {
-    display: 'flex',
-    alignItems: 'center',
-    gap: 6,
-    padding: '6px 8px',
-    borderRadius: 6,
-    border: leftSidebarBorder,
-    background: 'transparent',
-    cursor: 'pointer',
-    marginBottom: 4,
-  };
-  const nameStyle: React.CSSProperties = {
-    flex: 1,
-    minWidth: 0,
-    fontSize: 12,
-    color: sidebarTheme.foreground,
-    overflow: 'hidden',
-    textOverflow: 'ellipsis',
-    whiteSpace: 'nowrap',
-  };
-
   return (
-    <div style={rowStyle} title={view.name}>
-      <div style={nameStyle}>{view.name}</div>
-      <button type="button" style={iconBtnStyle} onClick={onEdit} aria-label="Edit view" title="Edit view name">
+    <div style={leftSidebarListRow} title={view.name}>
+      <div style={leftSidebarListRowLabel}>{view.name}</div>
+      <button type="button" style={leftSidebarIconButton} onClick={onEdit} aria-label="Edit view" title="Edit view name">
         <Pencil size={12} />
       </button>
-      <button type="button" style={iconBtnStyle} onClick={onDelete} aria-label="Delete view" title="Delete view">
+      <button type="button" style={leftSidebarIconButton} onClick={onDelete} aria-label="Delete view" title="Delete view">
         <Trash2 size={12} />
       </button>
     </div>
@@ -77,38 +60,6 @@ export function ViewsTab() {
   const [editName, setEditName] = useState('');
   const [deleteViewId, setDeleteViewId] = useState<string | null>(null);
   const [deleteViewName, setDeleteViewName] = useState('');
-
-  const headerRowStyle: React.CSSProperties = {
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
-    marginBottom: 8,
-  };
-  const addButtonStyle: React.CSSProperties = {
-    width: 28,
-    height: 28,
-    borderRadius: 6,
-    border: leftSidebarBorder,
-    background: sidebarTheme.accentSoft,
-    color: sidebarTheme.foreground,
-    cursor: 'pointer',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexShrink: 0,
-  };
-  const emptyStyle: React.CSSProperties = {
-    fontSize: 12,
-    color: sidebarTheme.mutedForeground,
-    textAlign: 'center',
-    padding: '24px 12px',
-  };
-  const listStyle: React.CSSProperties = {
-    flex: 1,
-    minHeight: 0,
-    overflow: 'auto',
-  };
 
   const handleAddClick = useCallback(() => {
     setCreateName('');
@@ -154,77 +105,23 @@ export function ViewsTab() {
     setDeleteViewId(null);
   }, [deleteViewId, removeView]);
 
-  const overlayStyle: React.CSSProperties = {
-    position: 'fixed',
-    inset: 0,
-    background: 'rgba(0,0,0,0.4)',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    zIndex: 1000,
-  };
-  const dialogStyle: React.CSSProperties = {
-    background: sidebarTheme.appBackground,
-    border: leftSidebarBorder,
-    borderRadius: 10,
-    padding: 16,
-    minWidth: 260,
-    boxShadow: '0 8px 24px rgba(0,0,0,0.25)',
-  };
-  const inputStyle: React.CSSProperties = {
-    width: '100%',
-    padding: '8px 10px',
-    marginTop: 8,
-    marginBottom: 12,
-    border: leftSidebarBorder,
-    borderRadius: 6,
-    background: sidebarTheme.background,
-    color: sidebarTheme.foreground,
-    fontSize: 12,
-    boxSizing: 'border-box',
-  };
-  const dialogTitleStyle: React.CSSProperties = {
-    fontSize: 12,
-    fontWeight: 600,
-    color: sidebarTheme.foreground,
-  };
-  const buttonRowStyle: React.CSSProperties = {
-    display: 'flex',
-    justifyContent: 'flex-end',
-    gap: 8,
-  };
-  const primaryBtnStyle: React.CSSProperties = {
-    padding: '6px 14px',
-    borderRadius: 6,
-    border: leftSidebarBorder,
-    background: sidebarTheme.primary,
-    color: sidebarTheme.background,
-    fontSize: 12,
-    fontWeight: 500,
-    cursor: 'pointer',
-  };
-  const secondaryBtnStyle: React.CSSProperties = {
-    padding: '6px 14px',
-    borderRadius: 6,
-    border: leftSidebarBorder,
-    background: sidebarTheme.accentSoft,
-    color: sidebarTheme.foreground,
-    fontSize: 12,
-    cursor: 'pointer',
-  };
+  const inputWithMargin = { ...leftSidebarInput, marginTop: 8, marginBottom: 12 };
+  const dialogPrimary = { ...leftSidebarButtonPrimary, width: 'auto', minWidth: 80 };
+  const dialogSecondary = { ...leftSidebarButtonSecondary, width: 'auto', minWidth: 80 };
+  const dialogDestructive = { ...leftSidebarButtonDestructive, width: 'auto', minWidth: 80 };
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
       <div style={leftSidebarSectionTitle}>Views</div>
-      <div style={headerRowStyle}>
+      <div style={leftSidebarHeaderRow}>
         <span style={{ fontSize: 12, color: sidebarTheme.mutedForeground }} />
-        <button type="button" style={addButtonStyle} onClick={handleAddClick} aria-label="Add new view" title="Add new view">
+        <button type="button" style={leftSidebarIconButtonLarge} onClick={handleAddClick} aria-label="Add new view" title="Add new view">
           <Plus size={16} />
         </button>
       </div>
-      <div style={listStyle}>
+      <div style={leftSidebarListContainer}>
         {views.length === 0 ? (
-          <div style={emptyStyle}>
+          <div style={leftSidebarEmptyState}>
             No views saved yet. Click the + button to create your first view.
           </div>
         ) : (
@@ -240,9 +137,9 @@ export function ViewsTab() {
       </div>
 
       {createDialogOpen && (
-        <div style={overlayStyle} onClick={() => setCreateDialogOpen(false)}>
-          <div style={dialogStyle} onClick={(e) => e.stopPropagation()}>
-            <div style={dialogTitleStyle}>New view name</div>
+        <div style={leftSidebarDialogOverlay} onClick={() => setCreateDialogOpen(false)}>
+          <div style={leftSidebarDialog} onClick={(e) => e.stopPropagation()}>
+            <div style={leftSidebarDialogTitle}>New view name</div>
             <input
               type="text"
               value={createName}
@@ -252,14 +149,14 @@ export function ViewsTab() {
                 if (e.key === 'Escape') setCreateDialogOpen(false);
               }}
               placeholder={`View ${views.length + 1}`}
-              style={inputStyle}
+              style={inputWithMargin}
               autoFocus
             />
-            <div style={buttonRowStyle}>
-              <button type="button" style={secondaryBtnStyle} onClick={() => setCreateDialogOpen(false)}>
+            <div style={leftSidebarDialogButtonRow}>
+              <button type="button" style={dialogSecondary} onClick={() => setCreateDialogOpen(false)}>
                 Cancel
               </button>
-              <button type="button" style={primaryBtnStyle} onClick={handleCreateConfirm}>
+              <button type="button" style={dialogPrimary} onClick={handleCreateConfirm}>
                 Save
               </button>
             </div>
@@ -268,9 +165,9 @@ export function ViewsTab() {
       )}
 
       {editViewId !== null && (
-        <div style={overlayStyle} onClick={() => setEditViewId(null)}>
-          <div style={dialogStyle} onClick={(e) => e.stopPropagation()}>
-            <div style={dialogTitleStyle}>Edit view name</div>
+        <div style={leftSidebarDialogOverlay} onClick={() => setEditViewId(null)}>
+          <div style={leftSidebarDialog} onClick={(e) => e.stopPropagation()}>
+            <div style={leftSidebarDialogTitle}>Edit view name</div>
             <input
               type="text"
               value={editName}
@@ -279,14 +176,14 @@ export function ViewsTab() {
                 if (e.key === 'Enter') handleEditConfirm();
                 if (e.key === 'Escape') setEditViewId(null);
               }}
-              style={inputStyle}
+              style={inputWithMargin}
               autoFocus
             />
-            <div style={buttonRowStyle}>
-              <button type="button" style={secondaryBtnStyle} onClick={() => setEditViewId(null)}>
+            <div style={leftSidebarDialogButtonRow}>
+              <button type="button" style={dialogSecondary} onClick={() => setEditViewId(null)}>
                 Cancel
               </button>
-              <button type="button" style={primaryBtnStyle} onClick={handleEditConfirm}>
+              <button type="button" style={dialogPrimary} onClick={handleEditConfirm}>
                 Save
               </button>
             </div>
@@ -295,17 +192,17 @@ export function ViewsTab() {
       )}
 
       {deleteViewId !== null && (
-        <div style={overlayStyle} onClick={() => setDeleteViewId(null)}>
-          <div style={dialogStyle} onClick={(e) => e.stopPropagation()}>
-            <div style={dialogTitleStyle}>Delete view?</div>
-            <p style={{ fontSize: 12, color: sidebarTheme.mutedForeground, margin: '8px 0 12px' }}>
+        <div style={leftSidebarDialogOverlay} onClick={() => setDeleteViewId(null)}>
+          <div style={leftSidebarDialog} onClick={(e) => e.stopPropagation()}>
+            <div style={leftSidebarDialogTitle}>Delete view?</div>
+            <p style={{ ...leftSidebarHelp, margin: '8px 0 12px' }}>
               Delete &quot;{deleteViewName}&quot;? This cannot be undone.
             </p>
-            <div style={buttonRowStyle}>
-              <button type="button" style={secondaryBtnStyle} onClick={() => setDeleteViewId(null)}>
+            <div style={leftSidebarDialogButtonRow}>
+              <button type="button" style={dialogSecondary} onClick={() => setDeleteViewId(null)}>
                 Cancel
               </button>
-              <button type="button" style={{ ...primaryBtnStyle, background: sidebarTheme.destructive, color: '#fff' }} onClick={handleDeleteConfirm}>
+              <button type="button" style={dialogDestructive} onClick={handleDeleteConfirm}>
                 Delete
               </button>
             </div>

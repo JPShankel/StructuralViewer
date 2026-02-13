@@ -214,6 +214,115 @@ export const leftSidebarCheckbox: CSSProperties = {
   accentColor: sidebarTheme.primary,
 };
 
+/** Small icon-only button (e.g. edit/delete in a list row) */
+export const leftSidebarIconButton: CSSProperties = {
+  width: 22,
+  height: 22,
+  borderRadius: 4,
+  border: leftSidebarBorder,
+  background: 'transparent',
+  color: sidebarTheme.mutedForeground,
+  cursor: 'pointer',
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  flexShrink: 0,
+};
+
+/** Slightly larger icon button (e.g. add button in header) */
+export const leftSidebarIconButtonLarge: CSSProperties = {
+  ...leftSidebarIconButton,
+  width: 28,
+  height: 28,
+  borderRadius: 6,
+  border: leftSidebarBorder,
+  background: sidebarTheme.accentSoft,
+  color: sidebarTheme.foreground,
+};
+
+/** Clickable list row (e.g. view item) */
+export const leftSidebarListRow: CSSProperties = {
+  display: 'flex',
+  alignItems: 'center',
+  gap: 6,
+  padding: '6px 8px',
+  borderRadius: 6,
+  border: leftSidebarBorder,
+  background: 'transparent',
+  cursor: 'pointer',
+  marginBottom: 4,
+};
+
+/** Label/text inside a list row (flex, truncate) */
+export const leftSidebarListRowLabel: CSSProperties = {
+  flex: 1,
+  minWidth: 0,
+  fontSize: 12,
+  color: sidebarTheme.foreground,
+  overflow: 'hidden',
+  textOverflow: 'ellipsis',
+  whiteSpace: 'nowrap',
+};
+
+/** Empty state message in a list */
+export const leftSidebarEmptyState: CSSProperties = {
+  fontSize: 12,
+  color: sidebarTheme.mutedForeground,
+  textAlign: 'center',
+  padding: '24px 12px',
+};
+
+/** Modal overlay (fixed, dimmed background) */
+export const leftSidebarDialogOverlay: CSSProperties = {
+  position: 'fixed',
+  inset: 0,
+  background: 'rgba(0,0,0,0.4)',
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  zIndex: 1000,
+};
+
+/** Modal panel (dialog box) */
+export const leftSidebarDialog: CSSProperties = {
+  background: sidebarTheme.appBackground,
+  border: leftSidebarBorder,
+  borderRadius: 10,
+  padding: 16,
+  minWidth: 260,
+  boxShadow: '0 8px 24px rgba(0,0,0,0.25)',
+};
+
+/** Dialog title text */
+export const leftSidebarDialogTitle: CSSProperties = {
+  fontSize: 12,
+  fontWeight: 600,
+  color: sidebarTheme.foreground,
+};
+
+/** Row of actions at bottom of dialog */
+export const leftSidebarDialogButtonRow: CSSProperties = {
+  display: 'flex',
+  justifyContent: 'flex-end',
+  gap: 8,
+};
+
+/** Header row with optional spacer and trailing action (e.g. section with add button) */
+export const leftSidebarHeaderRow: CSSProperties = {
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'space-between',
+  gap: 8,
+  marginBottom: 8,
+};
+
+/** Scrollable list container */
+export const leftSidebarListContainer: CSSProperties = {
+  flex: 1,
+  minHeight: 0,
+  overflow: 'auto',
+};
+
 /** Default padding for tab content area */
 export const leftSidebarTabContentPadding = '12px 8px 16px';
 
