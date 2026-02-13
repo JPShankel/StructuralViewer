@@ -1,8 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useReducer, useState } from 'react';
-import type { DragPayload, LeafNode, PanelId, SplitNode, SplitPath, WorkspaceNode } from './workspace-types';
+import type { DragPayload, LeafNode, PanelId, SplitNode, SplitPath, TabId, WorkspaceNode } from './workspace-types';
 import { createInitialWorkspaceState, findLeaf, findPanelIdByTabId, getAllPanelIds, workspaceReducer, type TileSide } from './workspace-reducer';
 import { getPanelDefinition } from './panel-registry';
-import { useActivePanel } from '@/contexts/ActivePanelContext';
 import { sidebarTheme } from '@/components/Sidebars/Shared/sidebar-theme';
 
 const DRAG_MIME = 'application/x-hedral-panel-dnd';
@@ -418,7 +417,8 @@ function SplitView({
 }
 
 export function PanelWorkspace() {
-  const { activePanelId, activeTabId, setActivePanelId, setActiveTabId } = useActivePanel();
+  const [activePanelId, setActivePanelId] = useState<PanelId | null>(null);
+  const [activeTabId, setActiveTabId] = useState<TabId | null>(null);
   const [state, dispatch] = useReducer(workspaceReducer, undefined, createInitialWorkspaceState);
   const totalTabs = useMemo(() => countTabs(state.root), [state.root]);
   const [isAnyDragActive, setIsAnyDragActive] = useState(false);
@@ -448,7 +448,7 @@ export function PanelWorkspace() {
       return;
     }
     setActivePanelId(panelId);
-  }, [panelIds, activeTabId, setActivePanelId, setActiveTabId, state.root]);
+  }, [panelIds, activeTabId, state.root]);
 
   const styles = useMemo(() => {
     return {

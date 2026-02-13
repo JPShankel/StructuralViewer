@@ -24,13 +24,6 @@ export type {
 
 // Core contexts (optional host composition)
 export {
-  ActivePanelProvider,
-  useActivePanel,
-  useActivePanelOptional,
-} from './contexts/ActivePanelContext';
-export type { ActivePanelContextValue, ActivePanelProviderProps } from './contexts/ActivePanelContext';
-
-export {
   EcsProvider,
   useEcsApi,
   useEcsStore,
