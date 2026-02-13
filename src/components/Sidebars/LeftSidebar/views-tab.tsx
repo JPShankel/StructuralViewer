@@ -1,6 +1,5 @@
 import React, { useCallback, useState } from 'react';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
-import { useViewOptionsStore } from '@/stores/view-options-store';
 import { useViewsStore } from '@/stores/views-store';
 import { sidebarTheme } from '@/components/Sidebars/Shared/sidebar-theme';
 
@@ -22,14 +21,10 @@ const iconBtnStyle: React.CSSProperties = {
 
 function ViewItem({
   view,
-  active,
-  onSelect,
   onEdit,
   onDelete,
 }: {
   view: { id: string; name: string };
-  active: boolean;
-  onSelect: () => void;
   onEdit: (e: React.MouseEvent) => void;
   onDelete: (e: React.MouseEvent) => void;
 }) {
@@ -40,7 +35,7 @@ function ViewItem({
     padding: '6px 8px',
     borderRadius: 6,
     border,
-    background: active ? sidebarTheme.accentSoft : 'transparent',
+    background: 'transparent',
     cursor: 'pointer',
     marginBottom: 4,
   };
@@ -55,7 +50,7 @@ function ViewItem({
   };
 
   return (
-    <div style={rowStyle} onClick={onSelect} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(); } }} title={view.name}>
+    <div style={rowStyle} title={view.name}>
       <div style={nameStyle}>{view.name}</div>
       <button type="button" style={iconBtnStyle} onClick={onEdit} aria-label="Edit view" title="Edit view name">
         <Pencil size={12} />
@@ -76,8 +71,6 @@ export function ViewsTab() {
   const addView = useViewsStore((s) => s.addView);
   const removeView = useViewsStore((s) => s.removeView);
   const updateView = useViewsStore((s) => s.updateView);
-  const activeViewId = useViewOptionsStore((s) => s.activeViewId);
-  const setActiveViewId = useViewOptionsStore((s) => s.setActiveViewId);
 
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const [createName, setCreateName] = useState('');
@@ -126,10 +119,6 @@ export function ViewsTab() {
     overflow: 'auto',
   };
 
-  const handleViewSelect = (viewId: string) => {
-    setActiveViewId(viewId);
-  };
-
   const handleAddClick = useCallback(() => {
     setCreateName('');
     setCreateDialogOpen(true);
@@ -137,10 +126,9 @@ export function ViewsTab() {
 
   const handleCreateConfirm = useCallback(() => {
     const name = createName.trim() || `View ${views.length + 1}`;
-    const newViewId = addView({ name });
-    setActiveViewId(newViewId);
+    addView({ name });
     setCreateDialogOpen(false);
-  }, [createName, addView, views.length, setActiveViewId]);
+  }, [createName, addView, views.length]);
 
   const handleEditClick = useCallback((e: React.MouseEvent, viewId: string) => {
     e.stopPropagation();
@@ -172,11 +160,8 @@ export function ViewsTab() {
   const handleDeleteConfirm = useCallback(() => {
     if (!deleteViewId) return;
     removeView(deleteViewId);
-    if (activeViewId === deleteViewId) {
-      setActiveViewId(null);
-    }
     setDeleteViewId(null);
-  }, [deleteViewId, activeViewId, removeView, setActiveViewId]);
+  }, [deleteViewId, removeView]);
 
   const overlayStyle: React.CSSProperties = {
     position: 'fixed',
@@ -256,8 +241,6 @@ export function ViewsTab() {
             <ViewItem
               key={view.id}
               view={view}
-              active={activeViewId === view.id}
-              onSelect={() => handleViewSelect(view.id)}
               onEdit={(e) => handleEditClick(e, view.id)}
               onDelete={(e) => handleDeleteClick(e, view.id)}
             />
