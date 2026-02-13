@@ -9,6 +9,7 @@ export type { HedralViewerProps } from './components/HedralViewer';
 export { LeftSidebar } from './components/Sidebars/LeftSidebar/left-sidebar';
 export { ViewsTab } from './components/Sidebars/LeftSidebar/views-tab';
 export { DesignTab } from './components/Sidebars/LeftSidebar/design-tab';
+export { ComputeTab } from './components/Sidebars/LeftSidebar/compute-tab';
 
 // Host bridge (public embedding surface)
 export { createHedralViewerBridge } from './bridge/host-bridge';
