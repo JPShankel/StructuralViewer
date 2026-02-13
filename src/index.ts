@@ -11,6 +11,7 @@ export { ViewsTab } from './components/Sidebars/LeftSidebar/views-tab';
 export { DesignTab } from './components/Sidebars/LeftSidebar/design-tab';
 export { ComputeTab } from './components/Sidebars/LeftSidebar/compute-tab';
 export { WorkflowsTab } from './components/Sidebars/LeftSidebar/workflows-tab';
+export { GenerationTab } from './components/Sidebars/LeftSidebar/generation-tab';
 
 // Host bridge (public embedding surface)
 export { createHedralViewerBridge } from './bridge/host-bridge';

@@ -16,6 +16,7 @@ import { ViewsTab } from './views-tab';
 import { DesignTab } from './design-tab';
 import { ComputeTab } from './compute-tab';
 import { WorkflowsTab } from './workflows-tab';
+import { GenerationTab } from './generation-tab';
 import { sidebarTheme } from '@/components/Sidebars/Shared/sidebar-theme';
 
 type LeftTab = 'views' | 'layers' | 'design' | 'compute' | 'workflows' | 'generation' | 'renders';
@@ -332,7 +333,7 @@ export function LeftSidebar({
                 tab === 'design' ||
                 tab === 'compute' ||
                 tab === 'workflows' ||
-                (tab === 'generation' && generationTabContent) ||
+                tab === 'generation' ||
                 (tab === 'renders' && rendersTabContent)
                   ? { ...styles.body, padding: 0 }
                   : styles.body
@@ -348,8 +349,8 @@ export function LeftSidebar({
           computeTabContent ?? <ComputeTab />
         ) : tab === 'workflows' ? (
           workflowsTabContent ?? <WorkflowsTab />
-        ) : tab === 'generation' && generationTabContent ? (
-          generationTabContent
+        ) : tab === 'generation' ? (
+          generationTabContent ?? <GenerationTab />
         ) : tab === 'renders' && rendersTabContent ? (
           rendersTabContent
         ) : (
