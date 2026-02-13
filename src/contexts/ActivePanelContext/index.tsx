@@ -1,6 +1,5 @@
 import React, { createContext, useCallback, useContext, useState, type ReactNode } from 'react';
 import type { PanelId, TabId } from '@/components/PanelSystem/workspace-types';
-import { useActiveViewportStore } from '@/stores/active-viewport-store';
 
 export interface ActivePanelContextValue {
   activePanelId: PanelId | null;
@@ -20,11 +19,9 @@ export function ActivePanelProvider({ children }: ActivePanelProviderProps) {
   const [activeTabId, setActiveTabIdState] = useState<TabId | null>(null);
   const setActivePanelId = useCallback((id: PanelId | null) => {
     setActivePanelIdState(id);
-    useActiveViewportStore.getState().setActivePanelId(id);
   }, []);
   const setActiveTabId = useCallback((id: TabId | null) => {
     setActiveTabIdState(id);
-    useActiveViewportStore.getState().setActiveTabId(id);
   }, []);
 
   const value: ActivePanelContextValue = React.useMemo(
