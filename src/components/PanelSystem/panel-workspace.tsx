@@ -1,6 +1,6 @@
-import React, { useCallback, useEffect, useMemo, useReducer, useState } from 'react';
-import type { DragPayload, LeafNode, PanelId, SplitNode, SplitPath, TabId, WorkspaceNode } from './workspace-types';
-import { createInitialWorkspaceState, findLeaf, findPanelIdByTabId, getAllPanelIds, workspaceReducer, type TileSide } from './workspace-reducer';
+import React, { useCallback, useMemo, useReducer, useState } from 'react';
+import type { DragPayload, LeafNode, PanelId, SplitNode, SplitPath, WorkspaceNode } from './workspace-types';
+import { createInitialWorkspaceState, workspaceReducer, type TileSide } from './workspace-reducer';
 import { getPanelDefinition } from './panel-registry';
 import { sidebarTheme } from '@/components/Sidebars/Shared/sidebar-theme';
 
@@ -28,9 +28,6 @@ function parsePayload(dt: DataTransfer): DragPayload | null {
 function LeafPanel({
   leaf,
   canCloseTabs,
-  isActive,
-  onSelectPanel,
-  onSelectTab,
   onAddTab,
   onActivateTab,
   onCloseTab,
@@ -43,9 +40,6 @@ function LeafPanel({
 }: {
   leaf: LeafNode;
   canCloseTabs: boolean;
-  isActive: boolean;
-  onSelectPanel: (panelId: PanelId) => void;
-  onSelectTab: (tabId: string) => void;
   onAddTab: (panelId: PanelId) => void;
   onActivateTab: (panelId: PanelId, tabId: string) => void;
   onCloseTab: (panelId: PanelId, tabId: string) => void;
@@ -56,12 +50,14 @@ function LeafPanel({
   onEndAnyDrag: () => void;
   isAnyDragActive: boolean;
 }) {
+  const activeTab = leaf.tabs.find((t) => t.id === leaf.activeTabId) ?? leaf.tabs[0];
+  const def = activeTab ? getPanelDefinition(activeTab.type) : null;
+
   const [dragOverSide, setDragOverSide] = useState<TileSide | null>(null);
 
   const styles = useMemo(() => {
     const border = `1px solid ${sidebarTheme.borderSubtle}`;
     const muted = sidebarTheme.mutedForeground;
-    const activeOutline = '2px solid oklch(0.702 0.183 293.541)';
     return {
       root: {
         width: '100%',
@@ -74,10 +70,6 @@ function LeafPanel({
         borderRadius: 10,
         overflow: 'hidden',
         background: 'oklch(0.2223 0.0060 271.1393 / 0.15)',
-        outline: isActive ? activeOutline : 'none',
-        outlineOffset: -1,
-        boxShadow: isActive ? '0 0 0 1px oklch(0.702 0.183 293.541 / 0.4)' : undefined,
-        cursor: 'pointer',
       } as React.CSSProperties,
       header: {
         height: 36,
@@ -170,7 +162,7 @@ function LeafPanel({
         pointerEvents: 'none',
       } as React.CSSProperties,
     };
-  }, [dragOverSide, isAnyDragActive, isActive]);
+  }, [dragOverSide, isAnyDragActive]);
 
   const onTabDragStart = useCallback(
     (e: React.DragEvent, tabId: string) => {
@@ -222,31 +214,8 @@ function LeafPanel({
     [leaf.panelId, onEndAnyDrag, onTileDrop]
   );
 
-  const handlePanelClick = useCallback(
-    (e: React.MouseEvent) => {
-      if ((e.target as HTMLElement).closest('button, [draggable]')) return;
-      onSelectPanel(leaf.panelId);
-      onSelectTab(leaf.activeTabId);
-    },
-    [leaf.panelId, leaf.activeTabId, onSelectPanel, onSelectTab]
-  );
-
   return (
-    <div
-      style={styles.root}
-      onClick={handlePanelClick}
-      role="button"
-      tabIndex={0}
-      aria-pressed={isActive}
-      aria-label={isActive ? 'Active view panel' : 'View panel'}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          onSelectPanel(leaf.panelId);
-          onSelectTab(leaf.activeTabId);
-        }
-      }}
-    >
+    <div style={styles.root}>
       <div style={styles.header} onDragOver={onHeaderDragOver} onDrop={onHeaderDropLocal}>
         <div
           draggable
@@ -266,11 +235,7 @@ function LeafPanel({
               key={t.id}
               draggable
               style={styles.tab(t.id === leaf.activeTabId)}
-              onClick={() => {
-                onActivateTab(leaf.panelId, t.id);
-                onSelectPanel(leaf.panelId);
-                onSelectTab(t.id);
-              }}
+              onClick={() => onActivateTab(leaf.panelId, t.id)}
               onDragStart={(e) => onTabDragStart(e, t.id)}
               onDragEnd={onEndAnyDrag}
               title="Drag tab to move/tile"
@@ -297,26 +262,7 @@ function LeafPanel({
       </div>
 
       <div style={styles.body}>
-        <div style={styles.content}>
-          {leaf.tabs.map((tab) => {
-            const panelDef = getPanelDefinition(tab.type);
-            const isActive = tab.id === leaf.activeTabId;
-            return (
-              <div
-                key={tab.id}
-                style={{
-                  position: 'absolute',
-                  inset: 0,
-                  display: isActive ? 'block' : 'none',
-                  width: '100%',
-                  height: '100%',
-                }}
-              >
-                {panelDef ? panelDef.render(tab, leaf.panelId) : null}
-              </div>
-            );
-          })}
-        </div>
+        <div style={styles.content}>{activeTab && def ? def.render(activeTab) : null}</div>
 
         {/* Edge drop zones for tiling */}
         {(['left', 'right', 'top', 'bottom'] as TileSide[]).map((side) => (
@@ -417,38 +363,9 @@ function SplitView({
 }
 
 export function PanelWorkspace() {
-  const [activePanelId, setActivePanelId] = useState<PanelId | null>(null);
-  const [activeTabId, setActiveTabId] = useState<TabId | null>(null);
   const [state, dispatch] = useReducer(workspaceReducer, undefined, createInitialWorkspaceState);
   const totalTabs = useMemo(() => countTabs(state.root), [state.root]);
   const [isAnyDragActive, setIsAnyDragActive] = useState(false);
-
-  const panelIds = useMemo(() => getAllPanelIds(state.root), [state.root]);
-
-  // Derive active panel from active tab (tab identity is stable across drag/merge).
-  useEffect(() => {
-    if (panelIds.length === 0) {
-      setActivePanelId(null);
-      setActiveTabId(null);
-      return;
-    }
-    if (!activeTabId) {
-      const firstPanelId = panelIds[0];
-      const leaf = findLeaf(state.root, firstPanelId);
-      setActivePanelId(firstPanelId);
-      setActiveTabId(leaf?.activeTabId ?? null);
-      return;
-    }
-    const panelId = findPanelIdByTabId(state.root, activeTabId);
-    if (panelId === null) {
-      const firstPanelId = panelIds[0];
-      const leaf = findLeaf(state.root, firstPanelId);
-      setActivePanelId(firstPanelId);
-      setActiveTabId(leaf?.activeTabId ?? null);
-      return;
-    }
-    setActivePanelId(panelId);
-  }, [panelIds, activeTabId, state.root]);
 
   const styles = useMemo(() => {
     return {
@@ -499,14 +416,6 @@ export function PanelWorkspace() {
   const onBeginAnyDrag = useCallback(() => setIsAnyDragActive(true), []);
   const onEndAnyDrag = useCallback(() => setIsAnyDragActive(false), []);
 
-  const onSelectPanel = useCallback(
-    (panelId: PanelId) => {
-      const leaf = findLeaf(state.root, panelId);
-      if (leaf) setActiveTabId(leaf.activeTabId);
-    },
-    [state.root, setActiveTabId]
-  );
-
   const renderNode = useCallback(
     (node: WorkspaceNode, path: SplitPath): React.ReactNode => {
       if (node.kind === 'leaf') {
@@ -514,9 +423,6 @@ export function PanelWorkspace() {
           <LeafPanel
             leaf={node}
             canCloseTabs={totalTabs > 1}
-            isActive={activePanelId === node.panelId}
-            onSelectPanel={onSelectPanel}
-            onSelectTab={setActiveTabId}
             onAddTab={onAddTab}
             onActivateTab={onActivateTab}
             onCloseTab={onCloseTab}
@@ -531,7 +437,7 @@ export function PanelWorkspace() {
       }
       return <SplitView node={node} path={path} onResize={onResize} renderNode={renderNode} />;
     },
-    [activePanelId, isAnyDragActive, onActivateTab, onAddTab, onBeginAnyDrag, onBeginPanelDrag, onCloseTab, onEndAnyDrag, onHeaderDrop, onResize, onSelectPanel, onTileDrop, setActiveTabId, totalTabs]
+    [isAnyDragActive, onActivateTab, onAddTab, onBeginAnyDrag, onBeginPanelDrag, onCloseTab, onEndAnyDrag, onHeaderDrop, onResize, onTileDrop, totalTabs]
   );
 
   return (

@@ -45,30 +45,11 @@ function walk(node: WorkspaceNode, fn: (node: WorkspaceNode) => void) {
   }
 }
 
-/** Collect all panel IDs from the workspace tree (leaf nodes only). */
-export function getAllPanelIds(root: WorkspaceNode): PanelId[] {
-  const ids: PanelId[] = [];
-  walk(root, (n) => {
-    if (isLeaf(n)) ids.push(n.panelId);
-  });
-  return ids;
-}
-
-export function findLeaf(node: WorkspaceNode, panelId: PanelId): LeafNode | null {
+function findLeaf(node: WorkspaceNode, panelId: PanelId): LeafNode | null {
   let found: LeafNode | null = null;
   walk(node, (n) => {
     if (found) return;
     if (isLeaf(n) && n.panelId === panelId) found = n;
-  });
-  return found;
-}
-
-/** Panel that currently contains the given tab (tab identity is stable across move/merge). */
-export function findPanelIdByTabId(root: WorkspaceNode, tabId: TabId): PanelId | null {
-  let found: PanelId | null = null;
-  walk(root, (n) => {
-    if (found) return;
-    if (isLeaf(n) && n.tabs.some((t) => t.id === tabId)) found = n.panelId;
   });
   return found;
 }
