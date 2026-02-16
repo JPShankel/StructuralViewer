@@ -2,6 +2,7 @@ import React, { useCallback, useMemo, useReducer, useState } from 'react';
 import type { DragPayload, LeafNode, PanelId, SplitNode, SplitPath, WorkspaceNode } from './workspace-types';
 import { createInitialWorkspaceState, workspaceReducer, type TileSide } from './workspace-reducer';
 import { getPanelDefinition } from './panel-registry';
+import { useViewOptionsStore } from '@/contexts/ViewOptionsContext';
 
 const DRAG_MIME = 'application/x-hedral-panel-dnd';
 
@@ -406,6 +407,7 @@ export function PanelWorkspace() {
   const [state, dispatch] = useReducer(workspaceReducer, undefined, createInitialWorkspaceState);
   const totalTabs = useMemo(() => countTabs(state.root), [state.root]);
   const [isAnyDragActive, setIsAnyDragActive] = useState(false);
+  const clearViewportOptions = useViewOptionsStore((s) => s.clearViewportOptions);
 
   const styles = useMemo(() => {
     return {
@@ -428,8 +430,9 @@ export function PanelWorkspace() {
   const onCloseTab = useCallback((panelId: PanelId, tabId: string) => {
     if (totalTabs <= 1) return; // don't allow closing the last remaining tab
     // Each viewport tab owns its camera instance; drop it when the tab is closed.
+    clearViewportOptions(tabId);
     dispatch({ type: 'CLOSE_TAB', panelId, tabId });
-  }, [totalTabs]);
+  }, [clearViewportOptions, totalTabs]);
 
   const onHeaderDrop = useCallback((targetPanelId: PanelId, payload: DragPayload) => {
     didAnyDrop = true;
