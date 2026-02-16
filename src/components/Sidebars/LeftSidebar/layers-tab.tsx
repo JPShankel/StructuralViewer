@@ -444,7 +444,7 @@ export function LayersTab() {
           type="button"
           onClick={() => showAll()}
           disabled={index.entities.length === 0}
-          className={styles.layersShowAllBtn}
+          className={styles.buttonPrimary}
           title="Show all entities"
         >
           <EyeIcon off={false} /> Show All

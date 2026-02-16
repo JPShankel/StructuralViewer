@@ -666,39 +666,6 @@
   border-top: var(--ls-border);
 }
 
-.layersShowAllBtn {
-  width: 100%;
-  height: 32px;
-  border-radius: 6px;
-  border: var(--ls-border);
-  background: var(--ls-accent-soft);
-  color: var(--ls-fg);
-  font-size: 12px;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-}
-
-.layersShowAllBtn:hover:not(:disabled) {
-  background: var(--ls-accent-hover);
-}
-
-.layersShowAllBtn:focus-visible {
-  outline: 2px solid var(--ls-primary);
-  outline-offset: 2px;
-}
-
-.layersShowAllBtn:active:not(:disabled) {
-  opacity: 0.9;
-}
-
-.layersShowAllBtn:disabled {
-  cursor: not-allowed;
-  opacity: 0.6;
-}
-
 .layersHelp {
   font-size: 12px;
   color: var(--ls-muted-fg);
