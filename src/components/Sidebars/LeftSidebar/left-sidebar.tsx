@@ -1,6 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { useEcsStore } from '@/contexts/ECSContext';
-import { useViewOptionsStore } from '@/stores/view-options-store';
 import { LayersTab } from './layers-tab';
 import { sidebarTheme } from '@/components/Sidebars/Shared/sidebar-theme';
 
@@ -27,11 +26,6 @@ export function LeftSidebar({
   const hydrateFromAssetDb = useEcsStore((s) => s.hydrateFromAssetDb);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
-
-  const physical = useViewOptionsStore((s) => s.physical);
-  const analytical = useViewOptionsStore((s) => s.analytical);
-  const setPhysical = useViewOptionsStore((s) => s.setPhysical);
-  const setAnalytical = useViewOptionsStore((s) => s.setAnalytical);
 
   const styles = useMemo(() => {
     const border = `1px solid ${sidebarTheme.borderSubtle}`;
@@ -217,28 +211,6 @@ export function LeftSidebar({
             <div style={styles.kv}>projects: {projectsCount}</div>
             <div style={styles.kv}>activeProjectId: {activeProjectId ? activeProjectId.slice(0, 8) : '(none)'}</div>
             {ecsError && <div style={{ ...styles.kv, color: '#ff8a8a' }}>error: {ecsError}</div>}
-            <div style={{ height: 10 }} />
-
-            <div style={styles.sectionTitle}>Geometry</div>
-            <label style={styles.checkboxRow}>
-              <input
-                style={styles.checkbox}
-                type="checkbox"
-                checked={physical}
-                onChange={(e) => setPhysical(e.target.checked)}
-              />
-              <span style={styles.kv}>Physical</span>
-            </label>
-            <label style={styles.checkboxRow}>
-              <input
-                style={styles.checkbox}
-                type="checkbox"
-                checked={analytical}
-                onChange={(e) => setAnalytical(e.target.checked)}
-              />
-              <span style={styles.kv}>Analytical</span>
-            </label>
-
             <div style={{ height: 10 }} />
 
             <div style={styles.kv}>

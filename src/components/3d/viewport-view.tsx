@@ -20,7 +20,7 @@ export function ViewportView({ viewportId }: { viewportId: string }) {
       <MainCamera />
 
       {/* Shared scene content */}
-      <SharedSceneContent  />
+      <SharedSceneContent viewportId={viewportId} />
     </View>
   );
 }

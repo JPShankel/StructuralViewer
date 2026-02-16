@@ -1,27 +1,60 @@
-import { create } from 'zustand';
+import { createStore } from 'zustand/vanilla';
 
-export interface ViewOptionsState {
+export type ViewportGeometryOptions = {
   physical: boolean;
   analytical: boolean;
+};
 
-  setPhysical: (enabled: boolean) => void;
-  setAnalytical: (enabled: boolean) => void;
-  togglePhysical: () => void;
-  toggleAnalytical: () => void;
-}
+const DEFAULT_VIEWPORT_OPTIONS: ViewportGeometryOptions = {
+  physical: true,
+  analytical: false,
+};
 
 /**
  * View options for geometry visualization.
- * Defaults mirror the prior Viewer behavior: physical on, analytical off.
+ * Stored per viewport so each viewport instance can show a different layer mode.
  */
-export const useViewOptionsStore = create<ViewOptionsState>((set) => ({
-  physical: true,
-  analytical: false,
+export interface ViewOptionsState {
+  optionsByViewportId: Record<string, ViewportGeometryOptions>;
 
-  setPhysical: (enabled) => set({ physical: enabled }),
-  setAnalytical: (enabled) => set({ analytical: enabled }),
-  togglePhysical: () => set((s) => ({ physical: !s.physical })),
-  toggleAnalytical: () => set((s) => ({ analytical: !s.analytical })),
-}));
+  setPhysicalForViewport: (viewportId: string, enabled: boolean) => void;
+  setAnalyticalForViewport: (viewportId: string, enabled: boolean) => void;
+  clearViewportOptions: (viewportId: string) => void;
+}
+
+export type ViewOptionsStore = ReturnType<typeof createViewOptionsStore>;
+
+export function createViewOptionsStore() {
+  return createStore<ViewOptionsState>((set) => ({
+    optionsByViewportId: {},
+    setPhysicalForViewport: (viewportId, enabled) =>
+      set((s) => ({
+        optionsByViewportId: {
+          ...s.optionsByViewportId,
+          [viewportId]: {
+            ...(s.optionsByViewportId[viewportId] ?? DEFAULT_VIEWPORT_OPTIONS),
+            physical: enabled,
+          },
+        },
+      })),
+    setAnalyticalForViewport: (viewportId, enabled) =>
+      set((s) => ({
+        optionsByViewportId: {
+          ...s.optionsByViewportId,
+          [viewportId]: {
+            ...(s.optionsByViewportId[viewportId] ?? DEFAULT_VIEWPORT_OPTIONS),
+            analytical: enabled,
+          },
+        },
+      })),
+    clearViewportOptions: (viewportId) =>
+      set((s) => {
+        if (!(viewportId in s.optionsByViewportId)) return s;
+        const next = { ...s.optionsByViewportId };
+        delete next[viewportId];
+        return { optionsByViewportId: next };
+      }),
+  }));
+}
 
 

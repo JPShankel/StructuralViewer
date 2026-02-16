@@ -185,7 +185,7 @@ function LeafPanel({
         }) as React.CSSProperties,
       hint: {
         position: 'absolute',
-        right: 8,
+        left: 8,
         top: 8,
         padding: '4px 8px',
         borderRadius: 10,

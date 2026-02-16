@@ -38,3 +38,13 @@ export type {
   SelectionProviderProps,
   SelectionStoreApi,
 } from './contexts/SelectionContext';
+
+export {
+  ViewOptionsProvider,
+  useViewOptionsApi,
+  useViewOptionsStore,
+} from './contexts/ViewOptionsContext';
+export type {
+  ViewOptionsProviderProps,
+  ViewOptionsStoreApi,
+} from './contexts/ViewOptionsContext';

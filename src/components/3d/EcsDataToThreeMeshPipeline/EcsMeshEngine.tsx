@@ -4,8 +4,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { useEcsStore } from '@/contexts/ECSContext';
 import { useSelectionStore } from '@/contexts/SelectionContext';
+import { useViewOptionsStore } from '@/contexts/ViewOptionsContext';
 import { useLayersVisibilityStore } from '@/stores/layers-visibility-store';
-import { useViewOptionsStore } from '@/stores/view-options-store';
 
 import { InstancedMeshBucket } from './MeshBuckets/InstancedMeshBucket';
 import { UniqueMeshBucket } from './MeshBuckets/UniqueMeshBucket';
@@ -65,11 +65,14 @@ Multi-<View> behavior
   - Closing a view decrements refCount; resources are disposed only after grace timeout
     and only if refCount remains 0.
 */
-export function EcsMeshEngine() {
+export function EcsMeshEngine({ viewportId }: { viewportId: string }) {
   const status = useEcsStore((s) => s.status);
   const entitiesByApplicationId = useEcsStore((s) => s.entitiesByApplicationId);
-  const physicalEnabled = useViewOptionsStore((s) => s.physical);
-  const analyticalEnabled = useViewOptionsStore((s) => s.analytical);
+  const viewportOptions = useViewOptionsStore(
+    (s) => s.optionsByViewportId[viewportId] ?? { physical: true, analytical: false }
+  );
+  const physicalEnabled = viewportOptions.physical;
+  const analyticalEnabled = viewportOptions.analytical;
   const entityVisibility = useLayersVisibilityStore((s) => s.entityVisibility);
 
   const setSelected = useSelectionStore((s) => s.setSelected);

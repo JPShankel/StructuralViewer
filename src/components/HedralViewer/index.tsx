@@ -7,6 +7,7 @@ import { EmbeddedShell } from './embedded-shell';
 import { BridgeConnector } from './bridge-connector';
 import { EcsProvider } from '@/contexts/ECSContext';
 import { SelectionProvider } from '@/contexts/SelectionContext';
+import { ViewOptionsProvider } from '@/contexts/ViewOptionsContext';
 import type { HedralViewerBridge } from '@/bridge/host-bridge';
 
 export interface HedralViewerProps {
@@ -34,13 +35,15 @@ export const HedralViewer: React.FC<HedralViewerProps> = ({
   );
 
   if (skipProviders) {
-    return content;
+    return <ViewOptionsProvider>{content}</ViewOptionsProvider>;
   }
 
   return (
-    <EcsProvider dbUrl={dbUrl} autoHydrate={resolvedAutoHydrate}>
-      <SelectionProvider>{content}</SelectionProvider>
-    </EcsProvider>
+    <ViewOptionsProvider>
+      <EcsProvider dbUrl={dbUrl} autoHydrate={resolvedAutoHydrate}>
+        <SelectionProvider>{content}</SelectionProvider>
+      </EcsProvider>
+    </ViewOptionsProvider>
   );
 };
 

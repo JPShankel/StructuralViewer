@@ -8,7 +8,7 @@ import Setup from './Setup/Setup';
  * Shared scene content that should be identical across all views.
  * (Per-view camera/controls live in the ViewportView.)
  */
-export function SharedSceneContent () {
+export function SharedSceneContent ({ viewportId }: { viewportId: string }) {
   // Coordinate system convention:
   // - Z-up (not Three.js default)
   // - Left-handed world space (implemented via data conversion when ingesting ECS geometry)
@@ -17,7 +17,7 @@ export function SharedSceneContent () {
   return (
     <>
       <Setup />
-      <EcsMeshEngine />
+      <EcsMeshEngine viewportId={viewportId} />
 
       <mesh position={[0, 0, 50]} name="test-cube">
         <boxGeometry args={[20, 20, 20]} />
