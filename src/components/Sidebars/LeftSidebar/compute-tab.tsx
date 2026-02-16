@@ -64,7 +64,7 @@ export function ComputeTab() {
 
       {/* Input Parameters */}
       <div>
-        <label className={styles.computeLabelBlock} style={leftSidebarLabel}>Input Parameters</label>
+        <label className={styles.labelBlock} style={leftSidebarLabel}>Input Parameters</label>
         <textarea
           readOnly
           placeholder="Enter JSON input..."
@@ -99,7 +99,7 @@ export function ComputeTab() {
 
       {/* Output */}
       <div>
-        <label className={styles.computeLabelBlock} style={leftSidebarLabel}>Output</label>
+        <label className={styles.labelBlock} style={leftSidebarLabel}>Output</label>
         <textarea
           readOnly
           placeholder="Output will appear here after execution..."

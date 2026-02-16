@@ -414,9 +414,9 @@ export function LayersTab() {
       <div className={styles.layersTopSection}>
         {viewOptionsBlock}
         <div className={styles.layersOptionsTreeLabel}>Options Tree</div>
-        <div className={styles.layersSelectWrap}>
+        <div className={styles.selectWrap}>
           <select
-            className={styles.layersSelect}
+            className={styles.select}
             value={arrangement}
             onChange={(e) => setArrangement(e.target.value as LayersTreeArrangement)}
             aria-label="Layers tree arrangement"

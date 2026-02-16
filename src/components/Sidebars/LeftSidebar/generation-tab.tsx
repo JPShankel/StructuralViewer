@@ -56,15 +56,15 @@ export function GenerationTab() {
             {/* Bay Dimensions */}
             <div className={styles.generationGrid3}>
               <div>
-                <label className={styles.generationLabelBlock} style={leftSidebarLabel}>Width (ft)</label>
+                <label className={styles.labelBlock} style={leftSidebarLabel}>Width (ft)</label>
                 <input type="number" value="30" readOnly className={styles.generationInputDisabled} style={leftSidebarInput} aria-label="Bay width" />
               </div>
               <div>
-                <label className={styles.generationLabelBlock} style={leftSidebarLabel}>Length (ft)</label>
+                <label className={styles.labelBlock} style={leftSidebarLabel}>Length (ft)</label>
                 <input type="number" value="40" readOnly className={styles.generationInputDisabled} style={leftSidebarInput} aria-label="Bay length" />
               </div>
               <div>
-                <label className={styles.generationLabelBlock} style={leftSidebarLabel}>Height (ft)</label>
+                <label className={styles.labelBlock} style={leftSidebarLabel}>Height (ft)</label>
                 <input type="number" value="12" readOnly className={styles.generationInputDisabled} style={leftSidebarInput} aria-label="Bay height" />
               </div>
             </div>
@@ -72,11 +72,11 @@ export function GenerationTab() {
             {/* Grid Configuration */}
             <div className={styles.generationGrid2}>
               <div>
-                <label className={styles.generationLabelBlock} style={leftSidebarLabel}>Grids X</label>
+                <label className={styles.labelBlock} style={leftSidebarLabel}>Grids X</label>
                 <input type="number" value="2" readOnly className={styles.generationInputDisabled} style={leftSidebarInput} aria-label="Grids X" />
               </div>
               <div>
-                <label className={styles.generationLabelBlock} style={leftSidebarLabel}>Grids Y</label>
+                <label className={styles.labelBlock} style={leftSidebarLabel}>Grids Y</label>
                 <input type="number" value="3" readOnly className={styles.generationInputDisabled} style={leftSidebarInput} aria-label="Grids Y" />
               </div>
             </div>
@@ -84,18 +84,18 @@ export function GenerationTab() {
             {/* Secondary Beams & Levels */}
             <div className={styles.generationGrid2}>
               <div>
-                <label className={styles.generationLabelBlock} style={leftSidebarLabel}>Secondary Beams</label>
+                <label className={styles.labelBlock} style={leftSidebarLabel}>Secondary Beams</label>
                 <input type="number" value="2" readOnly className={styles.generationInputDisabled} style={leftSidebarInput} aria-label="Secondary beams" />
               </div>
               <div>
-                <label className={styles.generationLabelBlock} style={leftSidebarLabel}>Levels</label>
+                <label className={styles.labelBlock} style={leftSidebarLabel}>Levels</label>
                 <input type="number" value="1" readOnly className={styles.generationInputDisabled} style={leftSidebarInput} aria-label="Levels" />
               </div>
             </div>
 
             {/* Roof Pitch */}
             <div>
-              <label className={styles.generationLabelBlock} style={leftSidebarLabel}>Roof Pitch (X:12)</label>
+              <label className={styles.labelBlock} style={leftSidebarLabel}>Roof Pitch (X:12)</label>
               <input type="number" value="4" readOnly className={styles.generationInputDisabled} style={leftSidebarInput} aria-label="Roof pitch" />
             </div>
 
