@@ -5,7 +5,7 @@ import { useEcsStore } from '@/contexts/ECSContext';
 import { buildLayersIndex } from '@/runtime/ecs/layers-index';
 import { useLayersVisibilityStore, type LayersTreeArrangement } from '@/stores/layers-visibility-store';
 import { useViewOptionsStore } from '@/contexts/ViewOptionsContext';
-import styles from './layers-tab.module.css';
+import styles from './left-sidebar.module.css';
 
 const DEFAULT_VIEWPORT_ID = 'default';
 
@@ -44,7 +44,7 @@ function IconButton({
   children: React.ReactNode;
 }) {
   return (
-    <button type="button" title={title} onClick={onClick} disabled={disabled} className={styles.iconButton}>
+    <button type="button" title={title} onClick={onClick} disabled={disabled} className={styles.layersIconButton}>
       {children}
     </button>
   );
@@ -64,15 +64,15 @@ function Row({
   muted?: boolean;
 }) {
   return (
-    <div className={styles.rowRoot} style={{ paddingLeft: 8 + indent * 14 }}>
+    <div className={styles.layersRowRoot} style={{ paddingLeft: 8 + indent * 14 }}>
       <div
-        className={`${styles.rowLabel} ${muted ? styles.rowLabelMuted : ''} ${onClickLabel ? styles.rowLabelClickable : ''}`.trim()}
+        className={`${styles.layersRowLabel} ${muted ? styles.layersRowLabelMuted : ''} ${onClickLabel ? styles.layersRowLabelClickable : ''}`.trim()}
         onClick={onClickLabel}
         title={label}
       >
         {label}
       </div>
-      {right ? <div className={styles.rowRight}>{right}</div> : null}
+      {right ? <div className={styles.layersRowRight}>{right}</div> : null}
     </div>
   );
 }
@@ -104,7 +104,7 @@ function ViewOptionsGroup({
     <div>
       <button
         type="button"
-        className={styles.viewOptionsTrigger}
+        className={styles.layersViewOptionsTrigger}
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
       >
@@ -116,7 +116,7 @@ function ViewOptionsGroup({
         <Settings size={14} style={{ flexShrink: 0 }} />
         <span>View Options</span>
       </button>
-      {open ? <div className={styles.viewOptionsContent}>{children}</div> : null}
+      {open ? <div className={styles.layersViewOptionsContent}>{children}</div> : null}
     </div>
   );
 }
@@ -183,23 +183,23 @@ export function LayersTab() {
 
   if (ecsStatus !== 'ready') {
     return (
-      <div className={styles.root}>
-        <div className={styles.topSection}>
+      <div className={styles.layersRoot}>
+        <div className={styles.layersTopSection}>
           <ViewOptionsGroup>
-            <div className={styles.viewOptionsCheckboxGroup}>
-              <label className={styles.checkboxRow}>
+            <div className={styles.layersViewOptionsCheckboxGroup}>
+              <label className={styles.layersCheckboxRow}>
                 <input
                   type="checkbox"
-                  className={styles.checkboxInput}
+                  className={styles.layersCheckboxInput}
                   checked={physical}
                   onChange={(e) => setPhysicalForViewport(DEFAULT_VIEWPORT_ID, e.target.checked)}
                 />
                 <span>Physical</span>
               </label>
-              <label className={styles.checkboxRow}>
+              <label className={styles.layersCheckboxRow}>
                 <input
                   type="checkbox"
-                  className={styles.checkboxInput}
+                  className={styles.layersCheckboxInput}
                   checked={analytical}
                   onChange={(e) => setAnalyticalForViewport(DEFAULT_VIEWPORT_ID, e.target.checked)}
                 />
@@ -207,32 +207,32 @@ export function LayersTab() {
               </label>
             </div>
           </ViewOptionsGroup>
-          <div className={styles.optionsTreeLabel}>Options Tree</div>
+          <div className={styles.layersOptionsTreeLabel}>Options Tree</div>
         </div>
-        <div className={styles.helpBlock}>Load a project to see levels and entity visibility.</div>
+        <div className={styles.layersHelpBlock}>Load a project to see levels and entity visibility.</div>
       </div>
     );
   }
 
   if (!index) {
     return (
-      <div className={styles.root}>
-        <div className={styles.topSection}>
+      <div className={styles.layersRoot}>
+        <div className={styles.layersTopSection}>
           <ViewOptionsGroup>
-            <div className={styles.viewOptionsCheckboxGroup}>
-              <label className={styles.checkboxRow}>
+            <div className={styles.layersViewOptionsCheckboxGroup}>
+              <label className={styles.layersCheckboxRow}>
                 <input
                   type="checkbox"
-                  className={styles.checkboxInput}
+                  className={styles.layersCheckboxInput}
                   checked={physical}
                   onChange={(e) => setPhysicalForViewport(DEFAULT_VIEWPORT_ID, e.target.checked)}
                 />
                 <span>Physical</span>
               </label>
-              <label className={styles.checkboxRow}>
+              <label className={styles.layersCheckboxRow}>
                 <input
                   type="checkbox"
-                  className={styles.checkboxInput}
+                  className={styles.layersCheckboxInput}
                   checked={analytical}
                   onChange={(e) => setAnalyticalForViewport(DEFAULT_VIEWPORT_ID, e.target.checked)}
                 />
@@ -240,9 +240,9 @@ export function LayersTab() {
               </label>
             </div>
           </ViewOptionsGroup>
-          <div className={styles.optionsTreeLabel}>Options Tree</div>
+          <div className={styles.layersOptionsTreeLabel}>Options Tree</div>
         </div>
-        <div className={styles.helpBlock}>No ECS index available.</div>
+        <div className={styles.layersHelpBlock}>No ECS index available.</div>
       </div>
     );
   }
@@ -309,7 +309,7 @@ export function LayersTab() {
     }
 
     return (
-      <div className={styles.tree}>
+      <div className={styles.layersTree}>
         {index.levels.map((lvl) => {
           const levelEntityIds = index.byLevel[lvl.applicationId] ?? [];
           const levelKey = `level:${lvl.applicationId}`;
@@ -366,9 +366,9 @@ export function LayersTab() {
   };
 
   const renderByEntityType = () => {
-    if (index.typeIds.length === 0) return <div className={styles.empty}>No entities.</div>;
+    if (index.typeIds.length === 0) return <div className={styles.layersEmpty}>No entities.</div>;
     return (
-      <div className={styles.tree}>
+      <div className={styles.layersTree}>
         {index.typeIds.map((typeId) => {
           const ids = index.byType[typeId] ?? [];
           const typeKey = `type:${typeId}`;
@@ -386,20 +386,20 @@ export function LayersTab() {
 
   const viewOptionsBlock = (
     <ViewOptionsGroup>
-      <div className={styles.viewOptionsCheckboxGroup}>
-        <label className={styles.checkboxRow}>
+      <div className={styles.layersViewOptionsCheckboxGroup}>
+        <label className={styles.layersCheckboxRow}>
           <input
             type="checkbox"
-            className={styles.checkboxInput}
+            className={styles.layersCheckboxInput}
             checked={physical}
             onChange={(e) => setPhysicalForViewport(DEFAULT_VIEWPORT_ID, e.target.checked)}
           />
           <span>Physical</span>
         </label>
-        <label className={styles.checkboxRow}>
+        <label className={styles.layersCheckboxRow}>
           <input
             type="checkbox"
-            className={styles.checkboxInput}
+            className={styles.layersCheckboxInput}
             checked={analytical}
             onChange={(e) => setAnalyticalForViewport(DEFAULT_VIEWPORT_ID, e.target.checked)}
           />
@@ -410,13 +410,13 @@ export function LayersTab() {
   );
 
   return (
-    <div className={styles.root}>
-      <div className={styles.topSection}>
+    <div className={styles.layersRoot}>
+      <div className={styles.layersTopSection}>
         {viewOptionsBlock}
-        <div className={styles.optionsTreeLabel}>Options Tree</div>
-        <div className={styles.selectWrap}>
+        <div className={styles.layersOptionsTreeLabel}>Options Tree</div>
+        <div className={styles.layersSelectWrap}>
           <select
-            className={styles.select}
+            className={styles.layersSelect}
             value={arrangement}
             onChange={(e) => setArrangement(e.target.value as LayersTreeArrangement)}
             aria-label="Layers tree arrangement"
@@ -427,10 +427,10 @@ export function LayersTab() {
         </div>
       </div>
 
-      <div className={styles.treeScroll}>
-        <div className={styles.treeInner}>
+      <div className={styles.layersTreeScroll}>
+        <div className={styles.layersTreeInner}>
           {index.entities.length === 0 ? (
-            <div className={styles.empty}>No entities found in the active project.</div>
+            <div className={styles.layersEmpty}>No entities found in the active project.</div>
           ) : arrangement === 'by-level' ? (
             renderByLevel()
           ) : (
@@ -439,12 +439,12 @@ export function LayersTab() {
         </div>
       </div>
 
-      <div className={styles.bottomSection}>
+      <div className={styles.layersBottomSection}>
         <button
           type="button"
           onClick={() => showAll()}
           disabled={index.entities.length === 0}
-          className={styles.showAllBtn}
+          className={styles.layersShowAllBtn}
           title="Show all entities"
         >
           <EyeIcon off={false} /> Show All

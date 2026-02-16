@@ -159,3 +159,663 @@
 .bodyNoPadding {
   padding: 0;
 }
+
+/* Views tab */
+.viewsRoot {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.viewsHeaderSpacer {
+  flex: 1;
+  min-width: 0;
+}
+
+.viewsDialogInput {
+  margin-top: 8px;
+  margin-bottom: 12px;
+}
+
+.viewsDialogButtonPrimary,
+.viewsDialogButtonSecondary,
+.viewsDialogButtonDestructive {
+  width: auto;
+  min-width: 80px;
+}
+
+.viewsDialogHelp {
+  margin: 8px 0 12px;
+}
+
+/* Layers tab */
+.layersRoot {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.layersTopSection {
+  flex-shrink: 0;
+}
+
+.layersOptionsTreeLabel {
+  padding: 4px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ls-muted-fg);
+}
+
+.layersSelectWrap {
+  padding: 8px;
+}
+
+.layersSelect {
+  height: 28px;
+  border-radius: 6px;
+  border: var(--ls-border);
+  background: var(--ls-accent-soft);
+  color: var(--ls-fg);
+  padding: 0 8px;
+  font-size: 12px;
+  outline: none;
+  width: 100%;
+}
+
+.layersTreeScroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.layersTreeInner {
+  margin-top: 4px;
+}
+
+.layersTree {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.layersEmpty {
+  font-size: 12px;
+  color: var(--ls-muted-fg);
+  padding: 8px 0;
+}
+
+.layersBottomSection {
+  flex-shrink: 0;
+  border-top: var(--ls-border);
+  padding: 8px;
+}
+
+.layersShowAllBtn {
+  width: 100%;
+  height: 32px;
+  border-radius: 6px;
+  border: var(--ls-border);
+  background: var(--ls-accent-soft);
+  color: var(--ls-fg);
+  font-size: 12px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.layersShowAllBtn:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.layersHelp {
+  font-size: 12px;
+  color: var(--ls-muted-fg);
+  line-height: 1.45;
+}
+
+.layersHelpBlock {
+  padding: 8px;
+  font-size: 12px;
+  color: var(--ls-muted-fg);
+  line-height: 1.45;
+}
+
+.layersIconButton {
+  width: 24px;
+  height: 24px;
+  border-radius: 4px;
+  border: var(--ls-border);
+  background: var(--ls-accent-soft);
+  display: grid;
+  place-items: center;
+  color: var(--ls-fg);
+  cursor: pointer;
+  flex: 0 0 auto;
+}
+
+.layersIconButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.layersRowRoot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 4px;
+}
+
+.layersRowLabel {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 12px;
+  color: var(--ls-fg);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: default;
+  user-select: none;
+}
+
+.layersRowLabelMuted {
+  color: var(--ls-muted-fg);
+}
+
+.layersRowLabelClickable {
+  cursor: pointer;
+}
+
+.layersRowRight {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+
+.layersViewOptionsTrigger {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 8px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ls-fg);
+  background: transparent;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.layersViewOptionsContent {
+  padding-left: 8px;
+}
+
+.layersViewOptionsCheckboxGroup {
+  padding: 8px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.layersCheckboxRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.layersCheckboxInput {
+  accent-color: var(--ls-primary);
+}
+
+/* Design tab */
+.designRoot {
+  padding: 16px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.designSectionHeaderRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.designIconPrimary {
+  color: var(--ls-primary);
+}
+
+.designSectionHeading {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ls-fg);
+  margin: 0;
+}
+
+.designIntroText {
+  font-size: 10px;
+  color: var(--ls-muted-fg);
+  line-height: 1.5;
+  margin: 0;
+}
+
+.designActionsColumn {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.designCollapsibleTrigger {
+  width: 100%;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 8px;
+  background: transparent;
+  border: none;
+  color: var(--ls-fg);
+  font-size: 12px;
+  cursor: pointer;
+  border-radius: 6px;
+}
+
+.designCollapsibleTriggerInner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.designChevronIcon {
+  color: var(--ls-muted-fg);
+}
+
+.designCollapseContent {
+  padding: 8px 8px 12px;
+  font-size: 11px;
+  color: var(--ls-muted-fg);
+  border-left: var(--ls-border);
+  margin-left: 8px;
+}
+
+.designCollapseContentScroll {
+  padding: 8px;
+  font-size: 11px;
+  color: var(--ls-muted-fg);
+  max-height: 120px;
+  overflow-y: auto;
+}
+
+.designResultsBox {
+  padding: 10px;
+  border-radius: 6px;
+  background: color-mix(in oklch, var(--ls-accent) 25%, transparent);
+  border: var(--ls-border);
+}
+
+.designResultRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  margin-bottom: 8px;
+}
+
+.designResultRowLast {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  padding-top: 8px;
+  border-top: var(--ls-border);
+}
+
+.designMono {
+  font-family: monospace;
+}
+
+.designPassingColor {
+  color: oklch(0.6 0.15 145);
+}
+
+.designFailingColor {
+  color: oklch(0.6 0.2 25);
+}
+
+.designClearButton {
+  margin-top: 8px;
+  height: 28px;
+  font-size: 11px;
+}
+
+.designCollapsibleTriggerWithMargin {
+  margin-top: 12px;
+}
+
+.designCollapsibleTriggerWithMarginSmall {
+  margin-top: 8px;
+}
+
+.designOptimizationResultsBox {
+  padding: 10px;
+  border-radius: 6px;
+  background: oklch(0.35 0.08 300 / 0.15);
+  border: 1px solid oklch(0.5 0.15 300 / 0.3);
+}
+
+.designOptimizationResultsTitle {
+  font-size: 12px;
+  font-weight: 600;
+  color: oklch(0.75 0.12 300);
+  margin-bottom: 8px;
+}
+
+.designOptimizationResultRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  margin-bottom: 6px;
+}
+
+.designOptimizationResultRowLast {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  padding-top: 8px;
+  border-top: 1px solid oklch(0.5 0.15 300 / 0.2);
+}
+
+.designOptimizationMonoHighlight {
+  font-family: monospace;
+  color: oklch(0.75 0.12 300);
+}
+
+/* Compute tab */
+.computeRoot {
+  padding: 12px 8px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.computeSectionHeaderRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.computeWorkflowDropdown {
+  height: 32px;
+  padding: 0 8px;
+  display: flex;
+  align-items: center;
+  font-size: 12px;
+  color: var(--ls-muted-fg);
+  border-radius: 6px;
+  border: var(--ls-border);
+  background: var(--ls-accent);
+  opacity: 0.8;
+}
+
+.computeReloadButton {
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  border-radius: 4px;
+  color: var(--ls-muted-fg);
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.computeLabelBlock {
+  display: block;
+}
+
+.computeTextareaDisabled {
+  opacity: 0.8;
+}
+
+.computeChevronIcon {
+  color: var(--ls-muted-fg);
+}
+
+.computeStepResultsContent {
+  padding: 8px;
+  font-size: 11px;
+  color: var(--ls-muted-fg);
+  border-left: var(--ls-border);
+  margin-left: 8px;
+}
+
+/* Workflows tab */
+.workflowsRoot {
+  padding: 12px 8px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.workflowsSectionHeaderRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+
+.workflowsWorkflowDropdown {
+  height: 28px;
+  padding: 0 8px;
+  display: flex;
+  align-items: center;
+  font-size: 10px;
+  color: var(--ls-muted-fg);
+  border-radius: 6px;
+  border: var(--ls-border);
+  background: var(--ls-accent);
+  opacity: 0.8;
+}
+
+.workflowsReloadButton {
+  width: 20px;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  border-radius: 4px;
+  color: var(--ls-muted-fg);
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.workflowsFormPlaceholder {
+  padding: 10px;
+  border-radius: 6px;
+  border: var(--ls-border);
+  background: var(--ls-accent);
+  font-size: 10px;
+  color: var(--ls-muted-fg);
+  text-align: center;
+  opacity: 0.8;
+}
+
+.workflowsCollapseTriggerInner {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.workflowsInputIcon {
+  color: oklch(0.75 0.15 85);
+}
+
+.workflowsOutputIcon {
+  color: oklch(0.6 0.15 145);
+}
+
+.workflowsChevronIcon {
+  color: var(--ls-muted-fg);
+}
+
+.workflowsCollapseContent {
+  padding: 6px;
+  font-size: 9px;
+  color: var(--ls-muted-fg);
+  border-left: var(--ls-border);
+  margin-left: 8px;
+}
+
+.workflowsOutputLabel {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 4px;
+}
+
+.workflowsTextareaDisabled {
+  opacity: 0.8;
+}
+
+/* Generation tab */
+.generationRoot {
+  padding: 12px 8px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.generationCollapsibleTrigger {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px;
+  background: transparent;
+  border: var(--ls-border);
+  border-radius: 6px;
+  color: var(--ls-fg);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.generationCollapsibleTriggerInner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.generationChevronIcon {
+  color: var(--ls-muted-fg);
+}
+
+.generationCollapseContent {
+  padding-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.generationGrid3 {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 8px;
+}
+
+.generationGrid2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.generationLabelBlock {
+  display: block;
+}
+
+.generationInputDisabled {
+  opacity: 0.8;
+}
+
+.generationClearButton {
+  height: 36px;
+}
+
+.generationGenerateButton {
+  height: 36px;
+}
+
+/* Renders tab */
+.rendersRoot {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 0;
+}
+
+.rendersHeader {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 8px;
+  height: 32px;
+  flex-shrink: 0;
+}
+
+.rendersHeaderTitle {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ls-muted-fg);
+  flex-shrink: 0;
+}
+
+.rendersHeaderSpacer {
+  flex: 1;
+  min-width: 0;
+}
+
+.rendersAddButton {
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  color: var(--ls-muted-fg);
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.rendersListArea {
+  flex: 1;
+  min-height: 0;
+  margin-top: 4px;
+  padding: 8px;
+  overflow: auto;
+}
+
+.rendersEmptyState {
+  font-size: 12px;
+  color: var(--ls-muted-fg);
+  text-align: center;
+  padding: 32px 8px;
+}

@@ -16,7 +16,7 @@ import {
   leftSidebarButtonDisabled,
   leftSidebarWebModeNote,
 } from '../Shared/left-sidebar-styles';
-import styles from './design-tab.module.css';
+import styles from './left-sidebar.module.css';
 
 /**
  * Built-in Design tab for the left sidebar (web / standalone mode).
@@ -29,14 +29,14 @@ export function DesignTab() {
   const [showSavedOptions, setShowSavedOptions] = useState(true);
 
   return (
-    <div className={styles.root}>
+    <div className={styles.designRoot}>
       {/* Design Section Header */}
       <div>
-        <div className={styles.sectionHeaderRow}>
-          <Ruler size={16} className={styles.iconPrimary} />
-          <h3 className={styles.sectionHeading}>Design</h3>
+        <div className={styles.designSectionHeaderRow}>
+          <Ruler size={16} className={styles.designIconPrimary} />
+          <h3 className={styles.designSectionHeading}>Design</h3>
         </div>
-        <p className={styles.introText}>
+        <p className={styles.designIntroText}>
           Verify structural adequacy and optimize member sizes for efficiency.
         </p>
         <div style={leftSidebarWebModeNote}>
@@ -45,7 +45,7 @@ export function DesignTab() {
       </div>
 
       {/* Action Buttons */}
-      <div className={styles.actionsColumn}>
+      <div className={styles.designActionsColumn}>
         {/* Check Design */}
         <div>
           <div style={leftSidebarLabelTiny}>Check Design</div>
@@ -94,21 +94,21 @@ export function DesignTab() {
         <button
           type="button"
           onClick={() => setShowSavedOptions((v) => !v)}
-          className={styles.collapsibleTrigger}
+          className={styles.designCollapsibleTrigger}
           aria-expanded={showSavedOptions}
         >
-          <div className={styles.collapsibleTriggerInner}>
+          <div className={styles.designCollapsibleTriggerInner}>
             {showSavedOptions ? (
-              <ChevronDown size={12} className={styles.chevronIcon} />
+              <ChevronDown size={12} className={styles.designChevronIcon} />
             ) : (
-              <ChevronRight size={12} className={styles.chevronIcon} />
+              <ChevronRight size={12} className={styles.designChevronIcon} />
             )}
-            <Sparkles size={12} className={styles.iconPrimary} />
+            <Sparkles size={12} className={styles.designIconPrimary} />
             <span>Optimization Options (0)</span>
           </div>
         </button>
         {showSavedOptions && (
-          <div className={styles.collapseContent}>
+          <div className={styles.designCollapseContent}>
             No optimization options. Run Optimize in the host app.
           </div>
         )}
@@ -117,28 +117,28 @@ export function DesignTab() {
       {/* Check Design Results (empty state) */}
       <div>
         <div style={leftSidebarSectionTitle}>Check Design Results</div>
-        <div className={styles.resultsBox}>
-          <div className={styles.resultRow}>
+        <div className={styles.designResultsBox}>
+          <div className={styles.designResultRow}>
             <span style={{ color: 'var(--ls-muted-fg)' }}>Total Beams</span>
-            <span className={styles.mono}>—</span>
+            <span className={styles.designMono}>—</span>
           </div>
-          <div className={styles.resultRow}>
-            <span className={styles.passingColor}>Passing</span>
-            <span className={`${styles.mono} ${styles.passingColor}`}>—</span>
+          <div className={styles.designResultRow}>
+            <span className={styles.designPassingColor}>Passing</span>
+            <span className={`${styles.designMono} ${styles.designPassingColor}`}>—</span>
           </div>
-          <div className={styles.resultRow}>
-            <span className={styles.failingColor}>Failing</span>
-            <span className={`${styles.mono} ${styles.failingColor}`}>—</span>
+          <div className={styles.designResultRow}>
+            <span className={styles.designFailingColor}>Failing</span>
+            <span className={`${styles.designMono} ${styles.designFailingColor}`}>—</span>
           </div>
-          <div className={styles.resultRowLast}>
+          <div className={styles.designResultRowLast}>
             <span style={{ color: 'var(--ls-muted-fg)' }}>Max Utilization</span>
-            <span className={styles.mono}>—</span>
+            <span className={styles.designMono}>—</span>
           </div>
         </div>
         <button
           type="button"
           onClick={() => {}}
-          className={styles.clearButton}
+          className={styles.designClearButton}
           style={leftSidebarButtonOutline}
           disabled
         >
@@ -148,18 +148,18 @@ export function DesignTab() {
         <button
           type="button"
           onClick={() => setShowResults((v) => !v)}
-          className={`${styles.collapsibleTrigger} ${styles.collapsibleTriggerWithMargin}`.trim()}
+          className={`${styles.designCollapsibleTrigger} ${styles.designCollapsibleTriggerWithMargin}`.trim()}
           aria-expanded={showResults}
         >
           <span>Beam Results (0)</span>
           {showResults ? (
-            <ChevronDown size={12} className={styles.chevronIcon} />
+            <ChevronDown size={12} className={styles.designChevronIcon} />
           ) : (
-            <ChevronRight size={12} className={styles.chevronIcon} />
+            <ChevronRight size={12} className={styles.designChevronIcon} />
           )}
         </button>
         {showResults && (
-          <div className={styles.collapseContentScroll}>
+          <div className={styles.designCollapseContentScroll}>
             No beam results. Run Check Design in the host app.
           </div>
         )}
@@ -168,24 +168,24 @@ export function DesignTab() {
       {/* Optimization Results (empty state) */}
       <div>
         <div style={leftSidebarSectionTitle}>Optimization Results</div>
-        <div className={styles.optimizationResultsBox}>
-          <div className={styles.optimizationResultsTitle}>Optimization Results</div>
-          <div className={styles.optimizationResultRow}>
+        <div className={styles.designOptimizationResultsBox}>
+          <div className={styles.designOptimizationResultsTitle}>Optimization Results</div>
+          <div className={styles.designOptimizationResultRow}>
             <span style={{ color: 'var(--ls-muted-fg)' }}>Total Beams</span>
-            <span className={styles.mono}>—</span>
+            <span className={styles.designMono}>—</span>
           </div>
-          <div className={styles.optimizationResultRow}>
+          <div className={styles.designOptimizationResultRow}>
             <span style={{ color: 'var(--ls-muted-fg)' }}>Changed</span>
-            <span className={styles.optimizationMonoHighlight}>—</span>
+            <span className={styles.designOptimizationMonoHighlight}>—</span>
           </div>
-          <div className={styles.optimizationResultRowLast}>
+          <div className={styles.designOptimizationResultRowLast}>
             <span style={{ color: 'var(--ls-muted-fg)' }}>Max Utilization</span>
-            <span className={styles.mono}>—</span>
+            <span className={styles.designMono}>—</span>
           </div>
         </div>
         <button
           type="button"
-          className={styles.clearButton}
+          className={styles.designClearButton}
           style={leftSidebarButtonOutline}
           disabled
         >
@@ -194,18 +194,18 @@ export function DesignTab() {
         <button
           type="button"
           onClick={() => setShowOptimizeResults((v) => !v)}
-          className={`${styles.collapsibleTrigger} ${styles.collapsibleTriggerWithMarginSmall}`.trim()}
+          className={`${styles.designCollapsibleTrigger} ${styles.designCollapsibleTriggerWithMarginSmall}`.trim()}
           aria-expanded={showOptimizeResults}
         >
           <span>Optimized Beams (0)</span>
           {showOptimizeResults ? (
-            <ChevronDown size={12} className={styles.chevronIcon} />
+            <ChevronDown size={12} className={styles.designChevronIcon} />
           ) : (
-            <ChevronRight size={12} className={styles.chevronIcon} />
+            <ChevronRight size={12} className={styles.designChevronIcon} />
           )}
         </button>
         {showOptimizeResults && (
-          <div className={styles.collapseContentScroll}>
+          <div className={styles.designCollapseContentScroll}>
             No optimized beams. Run Optimize in the host app.
           </div>
         )}

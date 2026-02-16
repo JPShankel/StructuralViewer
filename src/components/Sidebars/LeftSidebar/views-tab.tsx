@@ -20,7 +20,7 @@ import {
   leftSidebarButtonDestructive,
   leftSidebarHelp,
 } from '../Shared/left-sidebar-styles';
-import styles from './views-tab.module.css';
+import styles from './left-sidebar.module.css';
 
 function ViewItem({
   view,
@@ -106,10 +106,10 @@ export function ViewsTab() {
   }, [deleteViewId, removeView]);
 
   return (
-    <div className={styles.root}>
+    <div className={styles.viewsRoot}>
       <div style={leftSidebarSectionTitle}>Views</div>
       <div style={leftSidebarHeaderRow}>
-        <div className={styles.headerSpacer} />
+        <div className={styles.viewsHeaderSpacer} />
         <button type="button" style={leftSidebarIconButtonLarge} onClick={handleAddClick} aria-label="Add new view" title="Add new view">
           <Plus size={16} />
         </button>
@@ -144,15 +144,15 @@ export function ViewsTab() {
                 if (e.key === 'Escape') setCreateDialogOpen(false);
               }}
               placeholder={`View ${views.length + 1}`}
-              className={styles.dialogInput}
+              className={styles.viewsDialogInput}
               style={leftSidebarInput}
               autoFocus
             />
             <div style={leftSidebarDialogButtonRow}>
-              <button type="button" className={styles.dialogButtonSecondary} style={leftSidebarButtonSecondary} onClick={() => setCreateDialogOpen(false)}>
+              <button type="button" className={styles.viewsDialogButtonSecondary} style={leftSidebarButtonSecondary} onClick={() => setCreateDialogOpen(false)}>
                 Cancel
               </button>
-              <button type="button" className={styles.dialogButtonPrimary} style={leftSidebarButtonPrimary} onClick={handleCreateConfirm}>
+              <button type="button" className={styles.viewsDialogButtonPrimary} style={leftSidebarButtonPrimary} onClick={handleCreateConfirm}>
                 Save
               </button>
             </div>
@@ -172,15 +172,15 @@ export function ViewsTab() {
                 if (e.key === 'Enter') handleEditConfirm();
                 if (e.key === 'Escape') setEditViewId(null);
               }}
-              className={styles.dialogInput}
+              className={styles.viewsDialogInput}
               style={leftSidebarInput}
               autoFocus
             />
             <div style={leftSidebarDialogButtonRow}>
-              <button type="button" className={styles.dialogButtonSecondary} style={leftSidebarButtonSecondary} onClick={() => setEditViewId(null)}>
+              <button type="button" className={styles.viewsDialogButtonSecondary} style={leftSidebarButtonSecondary} onClick={() => setEditViewId(null)}>
                 Cancel
               </button>
-              <button type="button" className={styles.dialogButtonPrimary} style={leftSidebarButtonPrimary} onClick={handleEditConfirm}>
+              <button type="button" className={styles.viewsDialogButtonPrimary} style={leftSidebarButtonPrimary} onClick={handleEditConfirm}>
                 Save
               </button>
             </div>
@@ -192,14 +192,14 @@ export function ViewsTab() {
         <div style={leftSidebarDialogOverlay} onClick={() => setDeleteViewId(null)}>
           <div style={leftSidebarDialog} onClick={(e) => e.stopPropagation()}>
             <div style={leftSidebarDialogTitle}>Delete view?</div>
-            <p className={styles.dialogHelp} style={leftSidebarHelp}>
+            <p className={styles.viewsDialogHelp} style={leftSidebarHelp}>
               Delete &quot;{deleteViewName}&quot;? This cannot be undone.
             </p>
             <div style={leftSidebarDialogButtonRow}>
-              <button type="button" className={styles.dialogButtonSecondary} style={leftSidebarButtonSecondary} onClick={() => setDeleteViewId(null)}>
+              <button type="button" className={styles.viewsDialogButtonSecondary} style={leftSidebarButtonSecondary} onClick={() => setDeleteViewId(null)}>
                 Cancel
               </button>
-              <button type="button" className={styles.dialogButtonDestructive} style={leftSidebarButtonDestructive} onClick={handleDeleteConfirm}>
+              <button type="button" className={styles.viewsDialogButtonDestructive} style={leftSidebarButtonDestructive} onClick={handleDeleteConfirm}>
                 Delete
               </button>
             </div>

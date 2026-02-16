@@ -8,7 +8,7 @@ import {
   leftSidebarTextareaSmall,
   leftSidebarCollapsibleTrigger,
 } from '../Shared/left-sidebar-styles';
-import styles from './workflows-tab.module.css';
+import styles from './left-sidebar.module.css';
 
 /**
  * Built-in Workflows tab for the left sidebar (web / standalone mode).
@@ -20,18 +20,18 @@ export function WorkflowsTab() {
   const [showSteps, setShowSteps] = useState(false);
 
   return (
-    <div className={styles.root}>
+    <div className={styles.workflowsRoot}>
       <div style={leftSidebarWebModeNote}>
         Web mode: shared workflows run in the host app with Rhino Worker.
       </div>
 
       {/* Workflow Selection */}
       <div>
-        <div className={styles.sectionHeaderRow}>
+        <div className={styles.workflowsSectionHeaderRow}>
           <label style={leftSidebarLabelSmall}>Select Workflow</label>
           <button
             type="button"
-            className={styles.reloadButton}
+            className={styles.workflowsReloadButton}
             disabled
             title="Reload workflows (available in host app)"
             aria-label="Reload workflows"
@@ -39,13 +39,13 @@ export function WorkflowsTab() {
             <RefreshCw size={10} />
           </button>
         </div>
-        <div className={styles.workflowDropdown}>
+        <div className={styles.workflowsWorkflowDropdown}>
           Choose a workflow...
         </div>
       </div>
 
       {/* Form placeholder (dynamic form in host) */}
-      <div className={styles.formPlaceholder}>
+      <div className={styles.workflowsFormPlaceholder}>
         Workflow form appears when a workflow is selected (host app).
       </div>
 
@@ -63,18 +63,18 @@ export function WorkflowsTab() {
           style={leftSidebarCollapsibleTrigger(24)}
           aria-expanded={showInput}
         >
-          <span className={styles.collapseTriggerInner}>
-            <ArrowRight size={10} className={styles.inputIcon} />
+          <span className={styles.workflowsCollapseTriggerInner}>
+            <ArrowRight size={10} className={styles.workflowsInputIcon} />
             Input Data
           </span>
           {showInput ? (
-            <ChevronDown size={10} className={styles.chevronIcon} />
+            <ChevronDown size={10} className={styles.workflowsChevronIcon} />
           ) : (
-            <ChevronRight size={10} className={styles.chevronIcon} />
+            <ChevronRight size={10} className={styles.workflowsChevronIcon} />
           )}
         </button>
         {showInput && (
-          <div className={styles.collapseContent}>
+          <div className={styles.workflowsCollapseContent}>
             No input data. Run a workflow in the host app.
           </div>
         )}
@@ -90,13 +90,13 @@ export function WorkflowsTab() {
         >
           <span>Step Results (0)</span>
           {showSteps ? (
-            <ChevronDown size={10} className={styles.chevronIcon} />
+            <ChevronDown size={10} className={styles.workflowsChevronIcon} />
           ) : (
-            <ChevronRight size={10} className={styles.chevronIcon} />
+            <ChevronRight size={10} className={styles.workflowsChevronIcon} />
           )}
         </button>
         {showSteps && (
-          <div className={styles.collapseContent}>
+          <div className={styles.workflowsCollapseContent}>
             No step results. Run a workflow in the host app.
           </div>
         )}
@@ -104,15 +104,15 @@ export function WorkflowsTab() {
 
       {/* Output */}
       <div>
-        <label className={styles.outputLabel} style={leftSidebarLabelSmall}>
-          <ArrowLeft size={10} className={styles.outputIcon} />
+        <label className={styles.workflowsOutputLabel} style={leftSidebarLabelSmall}>
+          <ArrowLeft size={10} className={styles.workflowsOutputIcon} />
           Output
         </label>
         <textarea
           readOnly
           placeholder="Output will appear here after execution..."
           value=""
-          className={styles.textareaDisabled}
+          className={styles.workflowsTextareaDisabled}
           style={leftSidebarTextareaSmall}
           aria-label="Workflow output"
         />
