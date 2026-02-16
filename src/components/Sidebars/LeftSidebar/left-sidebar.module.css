@@ -372,6 +372,36 @@
   opacity: 0.8;
 }
 
+.dropdown {
+  padding: 0 8px;
+  display: flex;
+  align-items: center;
+  border-radius: 6px;
+  border: var(--ls-border);
+  background: var(--ls-accent);
+  opacity: 0.8;
+  height: 32px;
+  font-size: 12px;
+  color: var(--ls-fg);
+  width: 100%;
+  cursor: pointer;
+  outline: none;
+}
+
+select.dropdown {
+  appearance: auto;
+}
+
+.dropdown:hover {
+  background: var(--ls-accent-hover);
+  opacity: 1;
+}
+
+.dropdown:focus-within {
+  border-color: var(--ls-primary);
+  box-shadow: 0 0 0 2px var(--ls-primary);
+}
+
 .iconButtonTransparent {
   display: flex;
   align-items: center;
@@ -427,6 +457,40 @@
 }
 
 .addButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.reloadButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  color: var(--ls-muted-fg);
+  cursor: not-allowed;
+  opacity: 0.6;
+  width: 24px;
+  height: 24px;
+  border-radius: 4px;
+}
+
+.reloadButton:hover:not(:disabled) {
+  background: var(--ls-accent-soft);
+  cursor: pointer;
+  opacity: 1;
+}
+
+.reloadButton:focus-visible {
+  outline: 2px solid var(--ls-primary);
+  outline-offset: 2px;
+}
+
+.reloadButton:active:not(:disabled) {
+  opacity: 0.9;
+}
+
+.reloadButton:disabled {
   cursor: not-allowed;
   opacity: 0.6;
 }
@@ -1018,70 +1082,6 @@
   margin-bottom: 6px;
 }
 
-.computeWorkflowDropdown {
-  padding: 0 8px;
-  display: flex;
-  align-items: center;
-  border-radius: 6px;
-  border: var(--ls-border);
-  background: var(--ls-accent);
-  opacity: 0.8;
-  height: 32px;
-  font-size: 12px;
-  color: var(--ls-fg);
-  width: 100%;
-  cursor: pointer;
-  outline: none;
-}
-
-select.computeWorkflowDropdown {
-  appearance: auto;
-}
-
-.computeWorkflowDropdown:hover {
-  background: var(--ls-accent-hover);
-  opacity: 1;
-}
-
-.computeWorkflowDropdown:focus-within {
-  border-color: var(--ls-primary);
-  box-shadow: 0 0 0 2px var(--ls-primary);
-}
-
-.computeReloadButton {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: transparent;
-  border: none;
-  color: var(--ls-muted-fg);
-  cursor: not-allowed;
-  opacity: 0.6;
-  width: 24px;
-  height: 24px;
-  border-radius: 4px;
-}
-
-.computeReloadButton:hover:not(:disabled) {
-  background: var(--ls-accent-soft);
-  cursor: pointer;
-  opacity: 1;
-}
-
-.computeReloadButton:focus-visible {
-  outline: 2px solid var(--ls-primary);
-  outline-offset: 2px;
-}
-
-.computeReloadButton:active:not(:disabled) {
-  opacity: 0.9;
-}
-
-.computeReloadButton:disabled {
-  cursor: not-allowed;
-  opacity: 0.6;
-}
-
 .computeLabelBlock {
   display: block;
 }
@@ -1116,70 +1116,6 @@ select.computeWorkflowDropdown {
   align-items: center;
   justify-content: space-between;
   margin-bottom: 4px;
-}
-
-.workflowsWorkflowDropdown {
-  padding: 0 8px;
-  display: flex;
-  align-items: center;
-  border-radius: 6px;
-  border: var(--ls-border);
-  background: var(--ls-accent);
-  opacity: 0.8;
-  height: 28px;
-  font-size: 10px;
-  color: var(--ls-fg);
-  width: 100%;
-  cursor: pointer;
-  outline: none;
-}
-
-select.workflowsWorkflowDropdown {
-  appearance: auto;
-}
-
-.workflowsWorkflowDropdown:hover {
-  background: var(--ls-accent-hover);
-  opacity: 1;
-}
-
-.workflowsWorkflowDropdown:focus-within {
-  border-color: var(--ls-primary);
-  box-shadow: 0 0 0 2px var(--ls-primary);
-}
-
-.workflowsReloadButton {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: transparent;
-  border: none;
-  color: var(--ls-muted-fg);
-  cursor: not-allowed;
-  opacity: 0.6;
-  width: 20px;
-  height: 20px;
-  border-radius: 4px;
-}
-
-.workflowsReloadButton:hover:not(:disabled) {
-  background: var(--ls-accent-soft);
-  cursor: pointer;
-  opacity: 1;
-}
-
-.workflowsReloadButton:focus-visible {
-  outline: 2px solid var(--ls-primary);
-  outline-offset: 2px;
-}
-
-.workflowsReloadButton:active:not(:disabled) {
-  opacity: 0.9;
-}
-
-.workflowsReloadButton:disabled {
-  cursor: not-allowed;
-  opacity: 0.6;
 }
 
 .workflowsFormPlaceholder {

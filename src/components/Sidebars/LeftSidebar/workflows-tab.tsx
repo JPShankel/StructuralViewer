@@ -34,7 +34,7 @@ export function WorkflowsTab() {
           <label style={leftSidebarLabelSmall}>Select Workflow</label>
           <button
             type="button"
-            className={styles.workflowsReloadButton}
+            className={styles.reloadButton}
             disabled
             title="Reload workflows (available in host app)"
             aria-label="Reload workflows"
@@ -43,7 +43,7 @@ export function WorkflowsTab() {
           </button>
         </div>
         <select
-          className={styles.workflowsWorkflowDropdown}
+          className={styles.dropdown}
           value={workflow}
           onChange={(e) => setWorkflow(e.target.value)}
           aria-label="Select workflow"
