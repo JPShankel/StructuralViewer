@@ -43,12 +43,12 @@
     "lucide-react": "^0.460.0",
     "leva": "^0.10.1",
     "sql.js": "^1.13.0",
-    "three": "^0.182.0",
     "zustand": "^5.0.11"
   },
   "peerDependencies": {
     "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react-dom": "^19.0.0",
+    "three": ">=0.170.0"
   },
   "devDependencies": {
     "@types/react": "^19.2.10",
