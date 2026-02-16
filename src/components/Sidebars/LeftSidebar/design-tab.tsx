@@ -7,9 +7,7 @@ import {
   ChevronDown,
   ChevronRight,
 } from 'lucide-react';
-import { sidebarTheme } from '../Shared/sidebar-theme';
 import {
-  leftSidebarBorder,
   leftSidebarSectionTitle,
   leftSidebarLabelTiny,
   leftSidebarButtonPrimary,
@@ -18,6 +16,7 @@ import {
   leftSidebarButtonDisabled,
   leftSidebarWebModeNote,
 } from '../Shared/left-sidebar-styles';
+import styles from './design-tab.module.css';
 
 /**
  * Built-in Design tab for the left sidebar (web / standalone mode).
@@ -30,16 +29,14 @@ export function DesignTab() {
   const [showSavedOptions, setShowSavedOptions] = useState(true);
 
   return (
-    <div style={{ padding: '16px 8px', display: 'flex', flexDirection: 'column', gap: 20 }}>
+    <div className={styles.root}>
       {/* Design Section Header */}
       <div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
-          <Ruler size={16} style={{ color: sidebarTheme.primary }} />
-          <h3 style={{ fontSize: 14, fontWeight: 600, color: sidebarTheme.foreground, margin: 0 }}>
-            Design
-          </h3>
+        <div className={styles.sectionHeaderRow}>
+          <Ruler size={16} className={styles.iconPrimary} />
+          <h3 className={styles.sectionHeading}>Design</h3>
         </div>
-        <p style={{ fontSize: 10, color: sidebarTheme.mutedForeground, lineHeight: 1.5, margin: 0 }}>
+        <p className={styles.introText}>
           Verify structural adequacy and optimize member sizes for efficiency.
         </p>
         <div style={leftSidebarWebModeNote}>
@@ -48,7 +45,7 @@ export function DesignTab() {
       </div>
 
       {/* Action Buttons */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <div className={styles.actionsColumn}>
         {/* Check Design */}
         <div>
           <div style={leftSidebarLabelTiny}>Check Design</div>
@@ -97,42 +94,21 @@ export function DesignTab() {
         <button
           type="button"
           onClick={() => setShowSavedOptions((v) => !v)}
-          style={{
-            width: '100%',
-            height: 28,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            padding: '0 8px',
-            background: 'transparent',
-            border: 'none',
-            color: sidebarTheme.foreground,
-            fontSize: 12,
-            cursor: 'pointer',
-            borderRadius: 6,
-          }}
+          className={styles.collapsibleTrigger}
           aria-expanded={showSavedOptions}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <div className={styles.collapsibleTriggerInner}>
             {showSavedOptions ? (
-              <ChevronDown size={12} style={{ color: sidebarTheme.mutedForeground }} />
+              <ChevronDown size={12} className={styles.chevronIcon} />
             ) : (
-              <ChevronRight size={12} style={{ color: sidebarTheme.mutedForeground }} />
+              <ChevronRight size={12} className={styles.chevronIcon} />
             )}
-            <Sparkles size={12} style={{ color: sidebarTheme.primary }} />
+            <Sparkles size={12} className={styles.iconPrimary} />
             <span>Optimization Options (0)</span>
           </div>
         </button>
         {showSavedOptions && (
-          <div
-            style={{
-              padding: '8px 8px 12px',
-              fontSize: 11,
-              color: sidebarTheme.mutedForeground,
-              borderLeft: leftSidebarBorder,
-              marginLeft: 8,
-            }}
-          >
+          <div className={styles.collapseContent}>
             No optimization options. Run Optimize in the host app.
           </div>
         )}
@@ -141,44 +117,29 @@ export function DesignTab() {
       {/* Check Design Results (empty state) */}
       <div>
         <div style={leftSidebarSectionTitle}>Check Design Results</div>
-        <div
-          style={{
-            padding: 10,
-            borderRadius: 6,
-            background: `${sidebarTheme.accent}40`,
-            border: leftSidebarBorder,
-          }}
-        >
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12, marginBottom: 8 }}>
-            <span style={{ color: sidebarTheme.mutedForeground }}>Total Beams</span>
-            <span style={{ fontFamily: 'monospace' }}>—</span>
+        <div className={styles.resultsBox}>
+          <div className={styles.resultRow}>
+            <span style={{ color: 'var(--ls-muted-fg)' }}>Total Beams</span>
+            <span className={styles.mono}>—</span>
           </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12, marginBottom: 8 }}>
-            <span style={{ color: 'oklch(0.6 0.15 145)' }}>Passing</span>
-            <span style={{ fontFamily: 'monospace', color: 'oklch(0.6 0.15 145)' }}>—</span>
+          <div className={styles.resultRow}>
+            <span className={styles.passingColor}>Passing</span>
+            <span className={`${styles.mono} ${styles.passingColor}`}>—</span>
           </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12, marginBottom: 8 }}>
-            <span style={{ color: 'oklch(0.6 0.2 25)' }}>Failing</span>
-            <span style={{ fontFamily: 'monospace', color: 'oklch(0.6 0.2 25)' }}>—</span>
+          <div className={styles.resultRow}>
+            <span className={styles.failingColor}>Failing</span>
+            <span className={`${styles.mono} ${styles.failingColor}`}>—</span>
           </div>
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              fontSize: 12,
-              paddingTop: 8,
-              borderTop: leftSidebarBorder,
-            }}
-          >
-            <span style={{ color: sidebarTheme.mutedForeground }}>Max Utilization</span>
-            <span style={{ fontFamily: 'monospace' }}>—</span>
+          <div className={styles.resultRowLast}>
+            <span style={{ color: 'var(--ls-muted-fg)' }}>Max Utilization</span>
+            <span className={styles.mono}>—</span>
           </div>
         </div>
         <button
           type="button"
           onClick={() => {}}
-          style={{ ...leftSidebarButtonOutline, marginTop: 8, height: 28, fontSize: 11 }}
+          className={styles.clearButton}
+          style={leftSidebarButtonOutline}
           disabled
         >
           Clear Results
@@ -187,40 +148,18 @@ export function DesignTab() {
         <button
           type="button"
           onClick={() => setShowResults((v) => !v)}
-          style={{
-            width: '100%',
-            height: 28,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            padding: '0 8px',
-            marginTop: 12,
-            background: 'transparent',
-            border: 'none',
-            color: sidebarTheme.foreground,
-            fontSize: 12,
-            cursor: 'pointer',
-            borderRadius: 6,
-          }}
+          className={`${styles.collapsibleTrigger} ${styles.collapsibleTriggerWithMargin}`.trim()}
           aria-expanded={showResults}
         >
           <span>Beam Results (0)</span>
           {showResults ? (
-            <ChevronDown size={12} style={{ color: sidebarTheme.mutedForeground }} />
+            <ChevronDown size={12} className={styles.chevronIcon} />
           ) : (
-            <ChevronRight size={12} style={{ color: sidebarTheme.mutedForeground }} />
+            <ChevronRight size={12} className={styles.chevronIcon} />
           )}
         </button>
         {showResults && (
-          <div
-            style={{
-              padding: 8,
-              fontSize: 11,
-              color: sidebarTheme.mutedForeground,
-              maxHeight: 120,
-              overflowY: 'auto',
-            }}
-          >
+          <div className={styles.collapseContentScroll}>
             No beam results. Run Check Design in the host app.
           </div>
         )}
@@ -229,42 +168,25 @@ export function DesignTab() {
       {/* Optimization Results (empty state) */}
       <div>
         <div style={leftSidebarSectionTitle}>Optimization Results</div>
-        <div
-          style={{
-            padding: 10,
-            borderRadius: 6,
-            background: 'oklch(0.35 0.08 300 / 0.15)',
-            border: '1px solid oklch(0.5 0.15 300 / 0.3)',
-          }}
-        >
-          <div style={{ fontSize: 12, fontWeight: 600, color: 'oklch(0.75 0.12 300)', marginBottom: 8 }}>
-            Optimization Results
+        <div className={styles.optimizationResultsBox}>
+          <div className={styles.optimizationResultsTitle}>Optimization Results</div>
+          <div className={styles.optimizationResultRow}>
+            <span style={{ color: 'var(--ls-muted-fg)' }}>Total Beams</span>
+            <span className={styles.mono}>—</span>
           </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12, marginBottom: 6 }}>
-            <span style={{ color: sidebarTheme.mutedForeground }}>Total Beams</span>
-            <span style={{ fontFamily: 'monospace' }}>—</span>
+          <div className={styles.optimizationResultRow}>
+            <span style={{ color: 'var(--ls-muted-fg)' }}>Changed</span>
+            <span className={styles.optimizationMonoHighlight}>—</span>
           </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12, marginBottom: 6 }}>
-            <span style={{ color: sidebarTheme.mutedForeground }}>Changed</span>
-            <span style={{ fontFamily: 'monospace', color: 'oklch(0.75 0.12 300)' }}>—</span>
-          </div>
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              fontSize: 12,
-              paddingTop: 8,
-              borderTop: '1px solid oklch(0.5 0.15 300 / 0.2)',
-            }}
-          >
-            <span style={{ color: sidebarTheme.mutedForeground }}>Max Utilization</span>
-            <span style={{ fontFamily: 'monospace' }}>—</span>
+          <div className={styles.optimizationResultRowLast}>
+            <span style={{ color: 'var(--ls-muted-fg)' }}>Max Utilization</span>
+            <span className={styles.mono}>—</span>
           </div>
         </div>
         <button
           type="button"
-          style={{ ...leftSidebarButtonOutline, marginTop: 8, height: 28, fontSize: 11 }}
+          className={styles.clearButton}
+          style={leftSidebarButtonOutline}
           disabled
         >
           Clear Results
@@ -272,40 +194,18 @@ export function DesignTab() {
         <button
           type="button"
           onClick={() => setShowOptimizeResults((v) => !v)}
-          style={{
-            width: '100%',
-            height: 28,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            padding: '0 8px',
-            marginTop: 8,
-            background: 'transparent',
-            border: 'none',
-            color: sidebarTheme.foreground,
-            fontSize: 12,
-            cursor: 'pointer',
-            borderRadius: 6,
-          }}
+          className={`${styles.collapsibleTrigger} ${styles.collapsibleTriggerWithMarginSmall}`.trim()}
           aria-expanded={showOptimizeResults}
         >
           <span>Optimized Beams (0)</span>
           {showOptimizeResults ? (
-            <ChevronDown size={12} style={{ color: sidebarTheme.mutedForeground }} />
+            <ChevronDown size={12} className={styles.chevronIcon} />
           ) : (
-            <ChevronRight size={12} style={{ color: sidebarTheme.mutedForeground }} />
+            <ChevronRight size={12} className={styles.chevronIcon} />
           )}
         </button>
         {showOptimizeResults && (
-          <div
-            style={{
-              padding: 8,
-              fontSize: 11,
-              color: sidebarTheme.mutedForeground,
-              maxHeight: 120,
-              overflowY: 'auto',
-            }}
-          >
+          <div className={styles.collapseContentScroll}>
             No optimized beams. Run Optimize in the host app.
           </div>
         )}
