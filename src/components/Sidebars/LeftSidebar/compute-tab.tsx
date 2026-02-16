@@ -9,7 +9,7 @@ import {
   leftSidebarTextareaOutput,
   leftSidebarCollapsibleTrigger,
 } from '../Shared/sidebar-styles';
-import styles from './left-sidebar.module.css';
+import styles from '../Shared/sidebar.module.css';
 
 /**
  * Built-in Compute tab for the left sidebar (web / standalone mode).

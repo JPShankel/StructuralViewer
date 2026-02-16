@@ -10,7 +10,7 @@ import {
   leftSidebarEmptyState,
   leftSidebarListContainer,
 } from '../Shared/sidebar-styles';
-import styles from './left-sidebar.module.css';
+import styles from '../Shared/sidebar.module.css';
 
 function ViewItem({
   view,

@@ -1,6 +1,6 @@
 import { Plus } from 'lucide-react';
 import { leftSidebarWebModeNote } from '../Shared/sidebar-styles';
-import styles from './left-sidebar.module.css';
+import styles from '../Shared/sidebar.module.css';
 
 /**
  * Built-in Renders tab for the left sidebar (web / standalone mode).

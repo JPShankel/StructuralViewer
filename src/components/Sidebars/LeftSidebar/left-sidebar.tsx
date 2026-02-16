@@ -27,7 +27,7 @@ import {
   leftSidebarCheckboxRow,
   leftSidebarCheckbox,
 } from '../Shared/sidebar-styles';
-import styles from './left-sidebar.module.css';
+import styles from '../Shared/sidebar.module.css';
 
 type LeftTab = 'views' | 'layers' | 'design' | 'compute' | 'workflows' | 'generation' | 'renders';
 

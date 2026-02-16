@@ -8,7 +8,7 @@ import {
   leftSidebarTextareaSmall,
   leftSidebarCollapsibleTrigger,
 } from '../Shared/sidebar-styles';
-import styles from './left-sidebar.module.css';
+import styles from '../Shared/sidebar.module.css';
 
 /**
  * Built-in Workflows tab for the left sidebar (web / standalone mode).
