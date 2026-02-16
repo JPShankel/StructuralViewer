@@ -4,7 +4,6 @@ import { useViewsStore } from '@/stores/views-store';
 import {
   leftSidebarSectionTitle,
   leftSidebarIconButton,
-  leftSidebarIconButtonLarge,
   leftSidebarListRow,
   leftSidebarListRowLabel,
   leftSidebarHeaderRow,
@@ -101,7 +100,7 @@ export function ViewsTab() {
       <div style={leftSidebarSectionTitle}>Views</div>
       <div style={leftSidebarHeaderRow}>
         <div className={styles.headerSpacer} />
-        <button type="button" style={leftSidebarIconButtonLarge} onClick={handleAddClick} aria-label="Add new view" title="Add new view">
+        <button type="button" className={styles.addButton} onClick={handleAddClick} aria-label="Add new view" title="Add new view">
           <Plus size={16} />
         </button>
       </div>

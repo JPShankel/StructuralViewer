@@ -423,6 +423,7 @@ export function LayersTab() {
           >
             <option value="by-level">By Level</option>
             <option value="by-entity-type">By Entity Type</option>
+            <option value="by-category">By Category</option>
           </select>
         </div>
       </div>

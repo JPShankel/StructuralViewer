@@ -20,7 +20,7 @@ export function RendersTab() {
         <div className={styles.headerSpacer} />
         <button
           type="button"
-          className={styles.rendersAddButton}
+          className={styles.addButton}
           disabled
           title="Create new render (available in host app)"
           aria-label="Create new render"

@@ -15,9 +15,12 @@ import styles from './left-sidebar.module.css';
  * Matches the full Workflows tab UI presentation; shared workflow selection,
  * dynamic form, and run are stubbed (unavailable without host bridge and Rhino Worker).
  */
+const MOCK_WORKFLOWS = ['Choose a workflow...', 'Analyze Beams', 'Generate Structure', 'Check Design', 'Optimize'];
+
 export function WorkflowsTab() {
   const [showInput, setShowInput] = useState(false);
   const [showSteps, setShowSteps] = useState(false);
+  const [workflow, setWorkflow] = useState(MOCK_WORKFLOWS[0]);
 
   return (
     <div className={styles.workflowsRoot}>
@@ -39,9 +42,18 @@ export function WorkflowsTab() {
             <RefreshCw size={10} />
           </button>
         </div>
-        <div className={styles.workflowsWorkflowDropdown}>
-          Choose a workflow...
-        </div>
+        <select
+          className={styles.workflowsWorkflowDropdown}
+          value={workflow}
+          onChange={(e) => setWorkflow(e.target.value)}
+          aria-label="Select workflow"
+        >
+          {MOCK_WORKFLOWS.map((w) => (
+            <option key={w} value={w}>
+              {w}
+            </option>
+          ))}
+        </select>
       </div>
 
       {/* Form placeholder (dynamic form in host) */}

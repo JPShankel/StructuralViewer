@@ -397,6 +397,40 @@
   min-width: 0;
 }
 
+.addButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  color: var(--ls-muted-fg);
+  cursor: not-allowed;
+  opacity: 0.6;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+}
+
+.addButton:hover:not(:disabled) {
+  background: var(--ls-accent-soft);
+  cursor: pointer;
+  opacity: 1;
+}
+
+.addButton:focus-visible {
+  outline: 2px solid var(--ls-primary);
+  outline-offset: 2px;
+}
+
+.addButton:active:not(:disabled) {
+  opacity: 0.9;
+}
+
+.addButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
 .flexShrink0 {
   flex-shrink: 0;
 }
@@ -994,7 +1028,14 @@
   opacity: 0.8;
   height: 32px;
   font-size: 12px;
-  color: var(--ls-muted-fg);
+  color: var(--ls-fg);
+  width: 100%;
+  cursor: pointer;
+  outline: none;
+}
+
+select.computeWorkflowDropdown {
+  appearance: auto;
 }
 
 .computeWorkflowDropdown:hover {
@@ -1087,7 +1128,14 @@
   opacity: 0.8;
   height: 28px;
   font-size: 10px;
-  color: var(--ls-muted-fg);
+  color: var(--ls-fg);
+  width: 100%;
+  cursor: pointer;
+  outline: none;
+}
+
+select.workflowsWorkflowDropdown {
+  appearance: auto;
 }
 
 .workflowsWorkflowDropdown:hover {
@@ -1243,40 +1291,6 @@
   color: var(--ls-muted-fg);
   font-weight: 600;
   flex-shrink: 0;
-}
-
-.rendersAddButton {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: transparent;
-  border: none;
-  color: var(--ls-muted-fg);
-  cursor: not-allowed;
-  opacity: 0.6;
-  width: 28px;
-  height: 28px;
-  border-radius: 6px;
-}
-
-.rendersAddButton:hover:not(:disabled) {
-  background: var(--ls-accent-soft);
-  cursor: pointer;
-  opacity: 1;
-}
-
-.rendersAddButton:focus-visible {
-  outline: 2px solid var(--ls-primary);
-  outline-offset: 2px;
-}
-
-.rendersAddButton:active:not(:disabled) {
-  opacity: 0.9;
-}
-
-.rendersAddButton:disabled {
-  cursor: not-allowed;
-  opacity: 0.6;
 }
 
 .rendersListArea {
