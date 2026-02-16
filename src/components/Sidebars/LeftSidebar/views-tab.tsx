@@ -10,15 +10,6 @@ import {
   leftSidebarHeaderRow,
   leftSidebarEmptyState,
   leftSidebarListContainer,
-  leftSidebarDialogOverlay,
-  leftSidebarDialog,
-  leftSidebarDialogTitle,
-  leftSidebarDialogButtonRow,
-  leftSidebarInput,
-  leftSidebarButtonPrimary,
-  leftSidebarButtonSecondary,
-  leftSidebarButtonDestructive,
-  leftSidebarHelp,
 } from '../Shared/left-sidebar-styles';
 import styles from './left-sidebar.module.css';
 
@@ -132,9 +123,9 @@ export function ViewsTab() {
       </div>
 
       {createDialogOpen && (
-        <div style={leftSidebarDialogOverlay} onClick={() => setCreateDialogOpen(false)}>
-          <div style={leftSidebarDialog} onClick={(e) => e.stopPropagation()}>
-            <div style={leftSidebarDialogTitle}>New view name</div>
+        <div className={styles.dialogOverlay} onClick={() => setCreateDialogOpen(false)}>
+          <div className={styles.dialog} onClick={(e) => e.stopPropagation()}>
+            <div className={styles.dialogTitle}>New view name</div>
             <input
               type="text"
               value={createName}
@@ -144,15 +135,14 @@ export function ViewsTab() {
                 if (e.key === 'Escape') setCreateDialogOpen(false);
               }}
               placeholder={`View ${views.length + 1}`}
-              className={styles.viewsDialogInput}
-              style={leftSidebarInput}
+              className={styles.dialogInput}
               autoFocus
             />
-            <div style={leftSidebarDialogButtonRow}>
-              <button type="button" className={styles.viewsDialogButtonSecondary} style={leftSidebarButtonSecondary} onClick={() => setCreateDialogOpen(false)}>
+            <div className={styles.dialogButtonRow}>
+              <button type="button" className={styles.dialogButtonSecondary} onClick={() => setCreateDialogOpen(false)}>
                 Cancel
               </button>
-              <button type="button" className={styles.viewsDialogButtonPrimary} style={leftSidebarButtonPrimary} onClick={handleCreateConfirm}>
+              <button type="button" className={styles.dialogButtonPrimary} onClick={handleCreateConfirm}>
                 Save
               </button>
             </div>
@@ -161,9 +151,9 @@ export function ViewsTab() {
       )}
 
       {editViewId !== null && (
-        <div style={leftSidebarDialogOverlay} onClick={() => setEditViewId(null)}>
-          <div style={leftSidebarDialog} onClick={(e) => e.stopPropagation()}>
-            <div style={leftSidebarDialogTitle}>Edit view name</div>
+        <div className={styles.dialogOverlay} onClick={() => setEditViewId(null)}>
+          <div className={styles.dialog} onClick={(e) => e.stopPropagation()}>
+            <div className={styles.dialogTitle}>Edit view name</div>
             <input
               type="text"
               value={editName}
@@ -172,15 +162,14 @@ export function ViewsTab() {
                 if (e.key === 'Enter') handleEditConfirm();
                 if (e.key === 'Escape') setEditViewId(null);
               }}
-              className={styles.viewsDialogInput}
-              style={leftSidebarInput}
+              className={styles.dialogInput}
               autoFocus
             />
-            <div style={leftSidebarDialogButtonRow}>
-              <button type="button" className={styles.viewsDialogButtonSecondary} style={leftSidebarButtonSecondary} onClick={() => setEditViewId(null)}>
+            <div className={styles.dialogButtonRow}>
+              <button type="button" className={styles.dialogButtonSecondary} onClick={() => setEditViewId(null)}>
                 Cancel
               </button>
-              <button type="button" className={styles.viewsDialogButtonPrimary} style={leftSidebarButtonPrimary} onClick={handleEditConfirm}>
+              <button type="button" className={styles.dialogButtonPrimary} onClick={handleEditConfirm}>
                 Save
               </button>
             </div>
@@ -189,17 +178,17 @@ export function ViewsTab() {
       )}
 
       {deleteViewId !== null && (
-        <div style={leftSidebarDialogOverlay} onClick={() => setDeleteViewId(null)}>
-          <div style={leftSidebarDialog} onClick={(e) => e.stopPropagation()}>
-            <div style={leftSidebarDialogTitle}>Delete view?</div>
-            <p className={styles.viewsDialogHelp} style={leftSidebarHelp}>
+        <div className={styles.dialogOverlay} onClick={() => setDeleteViewId(null)}>
+          <div className={styles.dialog} onClick={(e) => e.stopPropagation()}>
+            <div className={styles.dialogTitle}>Delete view?</div>
+            <p className={styles.dialogHelp}>
               Delete &quot;{deleteViewName}&quot;? This cannot be undone.
             </p>
-            <div style={leftSidebarDialogButtonRow}>
-              <button type="button" className={styles.viewsDialogButtonSecondary} style={leftSidebarButtonSecondary} onClick={() => setDeleteViewId(null)}>
+            <div className={styles.dialogButtonRow}>
+              <button type="button" className={styles.dialogButtonSecondary} onClick={() => setDeleteViewId(null)}>
                 Cancel
               </button>
-              <button type="button" className={styles.viewsDialogButtonDestructive} style={leftSidebarButtonDestructive} onClick={handleDeleteConfirm}>
+              <button type="button" className={styles.dialogButtonDestructive} onClick={handleDeleteConfirm}>
                 Delete
               </button>
             </div>

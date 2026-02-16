@@ -272,41 +272,6 @@ export const leftSidebarEmptyState: CSSProperties = {
   padding: '24px 12px',
 };
 
-/** Modal overlay (fixed, dimmed background) */
-export const leftSidebarDialogOverlay: CSSProperties = {
-  position: 'fixed',
-  inset: 0,
-  background: 'rgba(0,0,0,0.4)',
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  zIndex: 1000,
-};
-
-/** Modal panel (dialog box) */
-export const leftSidebarDialog: CSSProperties = {
-  background: sidebarTheme.appBackground,
-  border: leftSidebarBorder,
-  borderRadius: 10,
-  padding: 16,
-  minWidth: 260,
-  boxShadow: '0 8px 24px rgba(0,0,0,0.25)',
-};
-
-/** Dialog title text */
-export const leftSidebarDialogTitle: CSSProperties = {
-  fontSize: 12,
-  fontWeight: 600,
-  color: sidebarTheme.foreground,
-};
-
-/** Row of actions at bottom of dialog */
-export const leftSidebarDialogButtonRow: CSSProperties = {
-  display: 'flex',
-  justifyContent: 'flex-end',
-  gap: 8,
-};
-
 /** Header row with optional spacer and trailing action (e.g. section with add button) */
 export const leftSidebarHeaderRow: CSSProperties = {
   display: 'flex',

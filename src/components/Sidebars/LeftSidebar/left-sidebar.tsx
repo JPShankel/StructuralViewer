@@ -93,6 +93,7 @@ export function LeftSidebar({
         '--ls-accent-hover': sidebarTheme.accentHover,
         '--ls-primary': sidebarTheme.primary,
         '--ls-app-bg': sidebarTheme.appBackground,
+        '--ls-destructive': sidebarTheme.destructive,
       }) as React.CSSProperties,
     []
   );
