@@ -3,9 +3,9 @@ import { useControls } from 'leva';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { useEcsStore } from '@/contexts/ECSContext';
-import { useSelectionStore } from '@/contexts/SelectionContext';
 import { useViewOptionsStore } from '@/contexts/ViewOptionsContext';
 import { useLayersVisibilityStore } from '@/stores/layers-visibility-store';
+import { useSelectionStore } from '@/stores/selection-store';
 
 import { InstancedMeshBucket } from './MeshBuckets/InstancedMeshBucket';
 import { UniqueMeshBucket } from './MeshBuckets/UniqueMeshBucket';

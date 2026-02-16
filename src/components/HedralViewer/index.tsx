@@ -6,7 +6,6 @@ import { StandaloneShell } from './standalone-shell';
 import { EmbeddedShell } from './embedded-shell';
 import { BridgeConnector } from './bridge-connector';
 import { EcsProvider } from '@/contexts/ECSContext';
-import { SelectionProvider } from '@/contexts/SelectionContext';
 import { ViewOptionsProvider } from '@/contexts/ViewOptionsContext';
 import type { HedralViewerBridge } from '@/bridge/host-bridge';
 
@@ -15,7 +14,7 @@ export interface HedralViewerProps {
   bridge?: HedralViewerBridge;
   dbUrl?: string;
   autoHydrate?: boolean;
-  /** When true, do not wrap in EcsProvider/SelectionProvider; use the host's (e.g. ViewerV2LayoutWrapper). Required for geometry when host hydrates the outer store. */
+  /** When true, do not wrap in EcsProvider; use the host's provider composition. */
   skipProviders?: boolean;
 }
 
@@ -41,7 +40,7 @@ export const HedralViewer: React.FC<HedralViewerProps> = ({
   return (
     <ViewOptionsProvider>
       <EcsProvider dbUrl={dbUrl} autoHydrate={resolvedAutoHydrate}>
-        <SelectionProvider>{content}</SelectionProvider>
+        {content}
       </EcsProvider>
     </ViewOptionsProvider>
   );

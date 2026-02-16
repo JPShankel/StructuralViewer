@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 
 import { useEcsStore } from '@/contexts/ECSContext';
-import { useSelectionStore } from '@/contexts/SelectionContext';
+import { useSelectionStore } from '@/stores/selection-store';
 
 function safeJsonPretty(raw: string): { pretty: string; parsed: unknown; success: boolean } {
   try {

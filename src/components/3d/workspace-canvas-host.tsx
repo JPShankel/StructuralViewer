@@ -2,7 +2,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Stats, View } from '@react-three/drei';
 import { useControls } from 'leva';
 import type { RefObject } from 'react';
-import { useSelectionStore } from '@/contexts/SelectionContext';
+import { useSelectionStore } from '@/stores/selection-store';
 
 function ClearFrame({ clearColor }: { clearColor: string }) {
   const gl = useThree((s) => s.gl);

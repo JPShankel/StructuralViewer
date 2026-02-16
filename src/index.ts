@@ -30,14 +30,15 @@ export {
 export type { EcsProviderProps, EcsStoreApi } from './contexts/ECSContext';
 
 export {
-  SelectionProvider,
+  createSelectionStore,
   useSelectionApi,
   useSelectionStore,
-} from './contexts/SelectionContext';
+} from './stores/selection-store';
 export type {
-  SelectionProviderProps,
-  SelectionStoreApi,
-} from './contexts/SelectionContext';
+  PickTarget,
+  SelectionState,
+  SelectionStore,
+} from './stores/selection-store';
 
 export {
   ViewOptionsProvider,
