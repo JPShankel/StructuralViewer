@@ -12,7 +12,22 @@ import {
 import { useEcsStore } from '@/contexts/ECSContext';
 import { useViewOptionsStore } from '@/stores/view-options-store';
 import { LayersTab } from './layers-tab';
-import { sidebarTheme } from '@/components/Sidebars/Shared/sidebar-theme';
+import { ViewsTab } from './views-tab';
+import { DesignTab } from './design-tab';
+import { ComputeTab } from './compute-tab';
+import { WorkflowsTab } from './workflows-tab';
+import { GenerationTab } from './generation-tab';
+import { RendersTab } from './renders-tab';
+import { sidebarTheme } from '../Shared/sidebar-theme';
+import {
+  leftSidebarBorder,
+  leftSidebarSectionTitle,
+  leftSidebarHelp,
+  leftSidebarKv,
+  leftSidebarPill,
+  leftSidebarCheckboxRow,
+  leftSidebarCheckbox,
+} from '../Shared/left-sidebar-styles';
 
 type LeftTab = 'views' | 'layers' | 'design' | 'compute' | 'workflows' | 'generation' | 'renders';
 
@@ -73,7 +88,6 @@ export function LeftSidebar({
   const setAnalytical = useViewOptionsStore((s) => s.setAnalytical);
 
   const styles = useMemo(() => {
-    const border = `1px solid ${sidebarTheme.borderSubtle}`;
     const contentBg = sidebarTheme.appBackground;
     return {
       root: {
@@ -98,7 +112,7 @@ export function LeftSidebar({
       } as React.CSSProperties,
       header: {
         padding: '8px 12px 6px',
-        borderBottom: border,
+        borderBottom: leftSidebarBorder,
       } as React.CSSProperties,
       headerTop: {
         display: 'flex',
@@ -117,7 +131,7 @@ export function LeftSidebar({
         height: 24,
         padding: '0 10px',
         borderRadius: 6,
-        border,
+        border: leftSidebarBorder,
         background: sidebarTheme.accentSoft,
         color: sidebarTheme.foreground,
         cursor: 'pointer',
@@ -149,8 +163,8 @@ export function LeftSidebar({
           width: active ? 36 : 32,
           height: 32,
           borderRadius: '6px 0 0 6px',
-          border,
-          borderRight: active ? 'none' : border,
+          border: leftSidebarBorder,
+          borderRight: active ? 'none' : leftSidebarBorder,
           background: active ? contentBg : 'transparent',
           color: active ? sidebarTheme.foreground : sidebarTheme.mutedForeground,
           cursor: 'pointer',
@@ -193,7 +207,7 @@ export function LeftSidebar({
         flex: '1 1 auto',
         minHeight: 0,
         background: contentBg,
-        border,
+        border: leftSidebarBorder,
         borderRadius: '0 6px 6px 0',
         marginLeft: -1,
         overflow: 'hidden',
@@ -206,38 +220,12 @@ export function LeftSidebar({
         padding: 12,
         overflow: 'auto',
       } as React.CSSProperties,
-      sectionTitle: {
-        fontSize: 11,
-        fontWeight: 600,
-        textTransform: 'uppercase',
-        letterSpacing: 0.8,
-        color: sidebarTheme.mutedForeground,
-        marginBottom: 8,
-      } as React.CSSProperties,
-      help: { fontSize: 12, color: sidebarTheme.mutedForeground, lineHeight: 1.45 } as React.CSSProperties,
-      kv: { fontSize: 12, color: sidebarTheme.mutedForeground, lineHeight: 1.5 } as React.CSSProperties,
-      checkboxRow: {
-        display: 'flex',
-        alignItems: 'center',
-        gap: 10,
-        marginTop: 8,
-      } as React.CSSProperties,
-      checkbox: {
-        width: 14,
-        height: 14,
-        accentColor: sidebarTheme.primary,
-      } as React.CSSProperties,
-      pill: {
-        display: 'inline-block',
-        padding: '2px 8px',
-        borderRadius: 999,
-        border,
-        background: sidebarTheme.accent,
-        fontSize: 11,
-        color: sidebarTheme.mutedForeground,
-        marginRight: 6,
-        marginBottom: 6,
-      } as React.CSSProperties,
+      sectionTitle: leftSidebarSectionTitle,
+      help: leftSidebarHelp,
+      kv: leftSidebarKv,
+      checkboxRow: leftSidebarCheckboxRow,
+      checkbox: leftSidebarCheckbox,
+      pill: leftSidebarPill,
     };
   }, []);
 
@@ -324,30 +312,30 @@ export function LeftSidebar({
           <div style={styles.contentPanel} role="tabpanel" aria-label={LEFT_TABS.find((t) => t.id === tab)?.label}>
             <div
               style={
-                (tab === 'views' && viewsTabContent) ||
-                (tab === 'design' && designTabContent) ||
-                (tab === 'compute' && computeTabContent) ||
-                (tab === 'workflows' && workflowsTabContent) ||
-                (tab === 'generation' && generationTabContent) ||
-                (tab === 'renders' && rendersTabContent)
+                tab === 'views' ||
+                tab === 'design' ||
+                tab === 'compute' ||
+                tab === 'workflows' ||
+                tab === 'generation' ||
+                tab === 'renders'
                   ? { ...styles.body, padding: 0 }
                   : styles.body
               }
             >
         {tab === 'layers' ? (
           <LayersTab />
-        ) : tab === 'views' && viewsTabContent ? (
-          viewsTabContent
-        ) : tab === 'design' && designTabContent ? (
-          designTabContent
-        ) : tab === 'compute' && computeTabContent ? (
-          computeTabContent
-        ) : tab === 'workflows' && workflowsTabContent ? (
-          workflowsTabContent
-        ) : tab === 'generation' && generationTabContent ? (
-          generationTabContent
-        ) : tab === 'renders' && rendersTabContent ? (
-          rendersTabContent
+        ) : tab === 'views' ? (
+          viewsTabContent ?? <ViewsTab />
+        ) : tab === 'design' ? (
+          designTabContent ?? <DesignTab />
+        ) : tab === 'compute' ? (
+          computeTabContent ?? <ComputeTab />
+        ) : tab === 'workflows' ? (
+          workflowsTabContent ?? <WorkflowsTab />
+        ) : tab === 'generation' ? (
+          generationTabContent ?? <GenerationTab />
+        ) : tab === 'renders' ? (
+          rendersTabContent ?? <RendersTab />
         ) : (
           <>
             <div style={styles.sectionTitle}>Left sidebar • {tab}</div>
