@@ -89,6 +89,7 @@ export function LeftSidebar({
         '--ls-border': leftSidebarBorder,
         '--ls-radius': `${sidebarTheme.radius}px`,
         '--ls-accent-soft': sidebarTheme.accentSoft,
+        '--ls-accent': sidebarTheme.accent,
         '--ls-app-bg': sidebarTheme.appBackground,
       }) as React.CSSProperties,
     []

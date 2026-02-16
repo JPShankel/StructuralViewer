@@ -1,8 +1,6 @@
 import { useState } from 'react';
 import { Play, RefreshCw, ChevronDown, ChevronRight } from 'lucide-react';
-import { sidebarTheme } from '../Shared/sidebar-theme';
 import {
-  leftSidebarBorder,
   leftSidebarLabel,
   leftSidebarButtonPrimary,
   leftSidebarButtonDisabled,
@@ -11,6 +9,7 @@ import {
   leftSidebarTextareaOutput,
   leftSidebarCollapsibleTrigger,
 } from '../Shared/left-sidebar-styles';
+import styles from './compute-tab.module.css';
 
 /**
  * Built-in Compute tab for the left sidebar (web / standalone mode).
@@ -21,30 +20,18 @@ export function ComputeTab() {
   const [showSteps, setShowSteps] = useState(false);
 
   return (
-    <div style={{ padding: '12px 8px 16px', display: 'flex', flexDirection: 'column', gap: 12 }}>
+    <div className={styles.root}>
       <div style={leftSidebarWebModeNote}>
         Web mode: workflows run in the host app with Rhino Worker.
       </div>
 
       {/* Workflow Selection */}
       <div>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
+        <div className={styles.sectionHeaderRow}>
           <label style={leftSidebarLabel}>Select Workflow</label>
           <button
             type="button"
-            style={{
-              width: 24,
-              height: 24,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              background: 'transparent',
-              border: 'none',
-              borderRadius: 4,
-              color: sidebarTheme.mutedForeground,
-              cursor: 'not-allowed',
-              opacity: 0.6,
-            }}
+            className={styles.reloadButton}
             disabled
             title="Reload workflows (available in host app)"
             aria-label="Reload workflows"
@@ -52,20 +39,7 @@ export function ComputeTab() {
             <RefreshCw size={12} />
           </button>
         </div>
-        <div
-          style={{
-            height: 32,
-            padding: '0 8px',
-            display: 'flex',
-            alignItems: 'center',
-            fontSize: 12,
-            color: sidebarTheme.mutedForeground,
-            borderRadius: 6,
-            border: leftSidebarBorder,
-            background: sidebarTheme.accent,
-            opacity: 0.8,
-          }}
-        >
+        <div className={styles.workflowDropdown}>
           Choose a workflow...
         </div>
       </div>
@@ -78,12 +52,13 @@ export function ComputeTab() {
 
       {/* Input Parameters */}
       <div>
-        <label style={{ ...leftSidebarLabel, display: 'block' }}>Input Parameters</label>
+        <label className={styles.labelBlock} style={leftSidebarLabel}>Input Parameters</label>
         <textarea
           readOnly
           placeholder="Enter JSON input..."
           value="{}"
-          style={{ ...leftSidebarTextarea, opacity: 0.8 }}
+          className={styles.textareaDisabled}
+          style={leftSidebarTextarea}
           aria-label="Input parameters"
         />
       </div>
@@ -98,21 +73,13 @@ export function ComputeTab() {
         >
           <span>Step Results (0)</span>
           {showSteps ? (
-            <ChevronDown size={12} style={{ color: sidebarTheme.mutedForeground }} />
+            <ChevronDown size={12} className={styles.chevronIcon} />
           ) : (
-            <ChevronRight size={12} style={{ color: sidebarTheme.mutedForeground }} />
+            <ChevronRight size={12} className={styles.chevronIcon} />
           )}
         </button>
         {showSteps && (
-          <div
-            style={{
-              padding: 8,
-              fontSize: 11,
-              color: sidebarTheme.mutedForeground,
-              borderLeft: leftSidebarBorder,
-              marginLeft: 8,
-            }}
-          >
+          <div className={styles.stepResultsContent}>
             No step results. Run a workflow in the host app.
           </div>
         )}
@@ -120,7 +87,7 @@ export function ComputeTab() {
 
       {/* Output */}
       <div>
-        <label style={{ ...leftSidebarLabel, display: 'block' }}>Output</label>
+        <label className={styles.labelBlock} style={leftSidebarLabel}>Output</label>
         <textarea
           readOnly
           placeholder="Output will appear here after execution..."
