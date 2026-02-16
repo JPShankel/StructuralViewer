@@ -94,10 +94,10 @@ export function DesignTab() {
         <button
           type="button"
           onClick={() => setShowSavedOptions((v) => !v)}
-          className={styles.designCollapsibleTrigger}
+          className={styles.collapsibleTrigger}
           aria-expanded={showSavedOptions}
         >
-          <div className={styles.designCollapsibleTriggerInner}>
+          <div className={styles.collapsibleTriggerInner}>
             {showSavedOptions ? (
               <ChevronDown size={12} className={styles.designChevronIcon} />
             ) : (
@@ -148,7 +148,7 @@ export function DesignTab() {
         <button
           type="button"
           onClick={() => setShowResults((v) => !v)}
-          className={`${styles.designCollapsibleTrigger} ${styles.designCollapsibleTriggerWithMargin}`.trim()}
+          className={`${styles.collapsibleTrigger} ${styles.collapsibleTriggerMarginTop}`.trim()}
           aria-expanded={showResults}
         >
           <span>Beam Results (0)</span>
@@ -194,7 +194,7 @@ export function DesignTab() {
         <button
           type="button"
           onClick={() => setShowOptimizeResults((v) => !v)}
-          className={`${styles.designCollapsibleTrigger} ${styles.designCollapsibleTriggerWithMarginSmall}`.trim()}
+          className={`${styles.collapsibleTrigger} ${styles.collapsibleTriggerMarginTopSmall}`.trim()}
           aria-expanded={showOptimizeResults}
         >
           <span>Optimized Beams (0)</span>

@@ -36,11 +36,11 @@ export function GenerationTab() {
       <div>
         <button
           type="button"
-          className={styles.generationCollapsibleTrigger}
+          className={`${styles.collapsibleTrigger} ${styles.collapsibleTriggerLarge}`}
           onClick={() => setExpanded((v) => !v)}
           aria-expanded={expanded}
         >
-          <div className={styles.generationCollapsibleTriggerInner}>
+          <div className={styles.collapsibleTriggerInner}>
             <Building2 size={16} />
             Generate Structure
           </div>

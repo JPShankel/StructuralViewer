@@ -312,7 +312,7 @@
   color: var(--ls-muted-fg);
 }
 
-.collapsibleTriggerBase {
+.collapsibleTrigger {
   width: 100%;
   display: flex;
   align-items: center;
@@ -322,12 +322,44 @@
   color: var(--ls-fg);
   cursor: pointer;
   border-radius: 6px;
+  height: 28px;
+  padding: 0 8px;
+  font-size: 12px;
+}
+
+.collapsibleTrigger:hover {
+  background: var(--ls-accent-soft);
+}
+
+.collapsibleTrigger:focus-visible {
+  outline: 2px solid var(--ls-primary);
+  outline-offset: 2px;
+}
+
+.collapsibleTrigger:active {
+  background: var(--ls-accent-hover);
+}
+
+.collapsibleTriggerLarge {
+  height: auto;
+  padding: 12px;
+  font-size: 14px;
+  font-weight: 500;
+  border: var(--ls-border);
 }
 
 .collapsibleTriggerInner {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+.collapsibleTriggerMarginTop {
+  margin-top: 12px;
+}
+
+.collapsibleTriggerMarginTopSmall {
+  margin-top: 8px;
 }
 
 .dropdownPlaceholder {
@@ -838,40 +870,6 @@
   gap: 16px;
 }
 
-.designCollapsibleTrigger {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  background: transparent;
-  border: none;
-  color: var(--ls-fg);
-  cursor: pointer;
-  border-radius: 6px;
-  height: 28px;
-  padding: 0 8px;
-  font-size: 12px;
-}
-
-.designCollapsibleTrigger:hover {
-  background: var(--ls-accent-soft);
-}
-
-.designCollapsibleTrigger:focus-visible {
-  outline: 2px solid var(--ls-primary);
-  outline-offset: 2px;
-}
-
-.designCollapsibleTrigger:active {
-  background: var(--ls-accent-hover);
-}
-
-.designCollapsibleTriggerInner {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
 .designChevronIcon {
   color: var(--ls-muted-fg);
 }
@@ -932,14 +930,6 @@
   margin-top: 8px;
   height: 28px;
   font-size: 11px;
-}
-
-.designCollapsibleTriggerWithMargin {
-  margin-top: 12px;
-}
-
-.designCollapsibleTriggerWithMarginSmall {
-  margin-top: 8px;
 }
 
 .designOptimizationResultsBox {
@@ -1199,40 +1189,6 @@
   height: 100%;
   padding: 12px 8px 16px;
   gap: 12px;
-}
-
-.generationCollapsibleTrigger {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  background: transparent;
-  border: var(--ls-border);
-  color: var(--ls-fg);
-  cursor: pointer;
-  border-radius: 6px;
-  padding: 12px;
-  font-size: 14px;
-  font-weight: 500;
-}
-
-.generationCollapsibleTrigger:hover {
-  background: var(--ls-accent-soft);
-}
-
-.generationCollapsibleTrigger:focus-visible {
-  outline: 2px solid var(--ls-primary);
-  outline-offset: 2px;
-}
-
-.generationCollapsibleTrigger:active {
-  background: var(--ls-accent-hover);
-}
-
-.generationCollapsibleTriggerInner {
-  display: flex;
-  align-items: center;
-  gap: 8px;
 }
 
 .generationChevronIcon {
