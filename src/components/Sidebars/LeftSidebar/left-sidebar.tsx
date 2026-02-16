@@ -17,7 +17,7 @@ import { ComputeTab } from './compute-tab';
 import { WorkflowsTab } from './workflows-tab';
 import { GenerationTab } from './generation-tab';
 import { RendersTab } from './renders-tab';
-import { sidebarTheme } from '../Shared/sidebar-theme';
+import { sidebarTheme } from '../Shared/left-sidebar-styles';
 import {
   leftSidebarBorder,
   leftSidebarSectionTitle,

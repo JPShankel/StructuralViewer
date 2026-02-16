@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { SelectedEntityInspector } from '@/components/Inspectors/SelectedEntityInspector/selected-entity-inspector';
-import { sidebarTheme } from '@/components/Sidebars/Shared/sidebar-theme';
+import { sidebarTheme } from '@/components/Sidebars/Shared/left-sidebar-styles';
 
 type RightTab = 'inspector' | 'insights';
 

@@ -263,22 +263,6 @@
 }
 
 /* ========== Common (layout & controls) ========== */
-.tabContentRoot {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-}
-
-.tabContentPadded {
-  padding: 12px 8px 16px;
-}
-
-.sectionHeaderRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
 .labelBlock {
   display: block;
 }
@@ -300,16 +284,6 @@
 
 .checkboxInput {
   accent-color: var(--ls-primary);
-}
-
-.iconMuted {
-  color: var(--ls-muted-fg);
-}
-
-.collapseContentLeft {
-  border-left: var(--ls-border);
-  margin-left: 8px;
-  color: var(--ls-muted-fg);
 }
 
 .collapsibleTrigger {
@@ -360,16 +334,6 @@
 
 .collapsibleTriggerMarginTopSmall {
   margin-top: 8px;
-}
-
-.dropdownPlaceholder {
-  padding: 0 8px;
-  display: flex;
-  align-items: center;
-  border-radius: 6px;
-  border: var(--ls-border);
-  background: var(--ls-accent);
-  opacity: 0.8;
 }
 
 .dropdown {
@@ -430,26 +394,6 @@ select.dropdown {
 .select:disabled {
   opacity: 0.6;
   cursor: not-allowed;
-}
-
-.iconButtonTransparent {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: transparent;
-  border: none;
-  color: var(--ls-muted-fg);
-  cursor: not-allowed;
-  opacity: 0.6;
-}
-
-.disabledOpacity {
-  opacity: 0.8;
-}
-
-.flexFill {
-  flex: 1;
-  min-width: 0;
 }
 
 .headerSpacer {
@@ -523,16 +467,6 @@ select.dropdown {
 .reloadButton:disabled {
   cursor: not-allowed;
   opacity: 0.6;
-}
-
-
-.textMuted {
-  font-size: 12px;
-  color: var(--ls-muted-fg);
-}
-
-.pad8 {
-  padding: 8px;
 }
 
 /* Common full-width buttons (content panel) */
@@ -810,12 +744,6 @@ select.dropdown {
   flex-shrink: 0;
   padding: 8px;
   border-top: var(--ls-border);
-}
-
-.layersHelp {
-  font-size: 12px;
-  color: var(--ls-muted-fg);
-  line-height: 1.45;
 }
 
 .layersHelpBlock {
