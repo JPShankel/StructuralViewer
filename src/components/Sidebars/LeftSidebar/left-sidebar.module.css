@@ -61,6 +61,24 @@
   user-select: none;
 }
 
+.headerButton:hover:not(:disabled) {
+  background: var(--ls-accent-hover);
+}
+
+.headerButton:focus-visible {
+  outline: 2px solid var(--ls-primary);
+  outline-offset: 2px;
+}
+
+.headerButton:active:not(:disabled) {
+  opacity: 0.9;
+}
+
+.headerButton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
 .headerButtons {
   display: flex;
   align-items: center;
@@ -98,6 +116,20 @@
   flex-shrink: 0;
 }
 
+.tab:hover:not([aria-selected='true']) {
+  background: var(--ls-accent-soft);
+  color: var(--ls-fg);
+}
+
+.tab:focus-visible {
+  outline: 2px solid var(--ls-primary);
+  outline-offset: 2px;
+}
+
+.tab:active:not([aria-selected='true']) {
+  opacity: 0.9;
+}
+
 .tabActive {
   width: 36px;
   border-right: none;
@@ -106,6 +138,15 @@
   margin-right: -1px;
   position: relative;
   z-index: 10;
+}
+
+.tabActive:hover {
+  background: var(--ls-app-bg);
+}
+
+.tabActive:focus-visible {
+  outline: 2px solid var(--ls-primary);
+  outline-offset: 2px;
 }
 
 .tabWithTooltip {
@@ -147,6 +188,67 @@
   overflow: hidden;
   display: flex;
   flex-direction: column;
+}
+
+/* Buttons/inputs that use inline styles only (left-sidebar-styles) */
+.contentPanel button:hover:not(:disabled) {
+  background: var(--ls-accent-hover);
+}
+
+.contentPanel button:focus-visible {
+  outline: 2px solid var(--ls-primary);
+  outline-offset: 2px;
+}
+
+.contentPanel button:active:not(:disabled) {
+  opacity: 0.9;
+}
+
+.contentPanel button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.contentPanel input:hover:not(:disabled) {
+  background: var(--ls-accent-hover);
+}
+
+.contentPanel input:focus {
+  border-color: var(--ls-primary);
+  box-shadow: 0 0 0 2px var(--ls-primary);
+}
+
+.contentPanel input:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.contentPanel select:hover:not(:disabled) {
+  background: var(--ls-accent-hover);
+}
+
+.contentPanel select:focus {
+  border-color: var(--ls-primary);
+  box-shadow: 0 0 0 2px var(--ls-primary);
+}
+
+.contentPanel select:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.contentPanel textarea:hover:not(:disabled) {
+  background: var(--ls-accent-hover);
+}
+
+.contentPanel textarea:focus {
+  border-color: var(--ls-primary);
+  box-shadow: 0 0 0 2px var(--ls-primary);
+}
+
+.contentPanel textarea:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 .body {
@@ -315,6 +417,20 @@
   width: 100%;
 }
 
+.layersSelect:hover:not(:disabled) {
+  background: var(--ls-accent-hover);
+}
+
+.layersSelect:focus {
+  border-color: var(--ls-primary);
+  box-shadow: 0 0 0 2px var(--ls-primary);
+}
+
+.layersSelect:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
 .layersTreeScroll {
   flex: 1;
   min-height: 0;
@@ -358,6 +474,19 @@
   gap: 8px;
 }
 
+.layersShowAllBtn:hover:not(:disabled) {
+  background: var(--ls-accent-hover);
+}
+
+.layersShowAllBtn:focus-visible {
+  outline: 2px solid var(--ls-primary);
+  outline-offset: 2px;
+}
+
+.layersShowAllBtn:active:not(:disabled) {
+  opacity: 0.9;
+}
+
 .layersShowAllBtn:disabled {
   cursor: not-allowed;
   opacity: 0.6;
@@ -387,6 +516,19 @@
   color: var(--ls-fg);
   cursor: pointer;
   flex: 0 0 auto;
+}
+
+.layersIconButton:hover:not(:disabled) {
+  background: var(--ls-accent-hover);
+}
+
+.layersIconButton:focus-visible {
+  outline: 2px solid var(--ls-primary);
+  outline-offset: 2px;
+}
+
+.layersIconButton:active:not(:disabled) {
+  opacity: 0.9;
 }
 
 .layersIconButton:disabled {
@@ -443,6 +585,19 @@
   border-radius: 4px;
   cursor: pointer;
   text-align: left;
+}
+
+.layersViewOptionsTrigger:hover {
+  background: var(--ls-accent-soft);
+}
+
+.layersViewOptionsTrigger:focus-visible {
+  outline: 2px solid var(--ls-primary);
+  outline-offset: 2px;
+}
+
+.layersViewOptionsTrigger:active {
+  background: var(--ls-accent-hover);
 }
 
 .layersViewOptionsContent {
@@ -522,6 +677,19 @@
   height: 28px;
   padding: 0 8px;
   font-size: 12px;
+}
+
+.designCollapsibleTrigger:hover {
+  background: var(--ls-accent-soft);
+}
+
+.designCollapsibleTrigger:focus-visible {
+  outline: 2px solid var(--ls-primary);
+  outline-offset: 2px;
+}
+
+.designCollapsibleTrigger:active {
+  background: var(--ls-accent-hover);
 }
 
 .designCollapsibleTriggerInner {
@@ -665,6 +833,16 @@
   color: var(--ls-muted-fg);
 }
 
+.computeWorkflowDropdown:hover {
+  background: var(--ls-accent-hover);
+  opacity: 1;
+}
+
+.computeWorkflowDropdown:focus-within {
+  border-color: var(--ls-primary);
+  box-shadow: 0 0 0 2px var(--ls-primary);
+}
+
 .computeReloadButton {
   display: flex;
   align-items: center;
@@ -677,6 +855,26 @@
   width: 24px;
   height: 24px;
   border-radius: 4px;
+}
+
+.computeReloadButton:hover:not(:disabled) {
+  background: var(--ls-accent-soft);
+  cursor: pointer;
+  opacity: 1;
+}
+
+.computeReloadButton:focus-visible {
+  outline: 2px solid var(--ls-primary);
+  outline-offset: 2px;
+}
+
+.computeReloadButton:active:not(:disabled) {
+  opacity: 0.9;
+}
+
+.computeReloadButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
 }
 
 .computeLabelBlock {
@@ -728,6 +926,16 @@
   color: var(--ls-muted-fg);
 }
 
+.workflowsWorkflowDropdown:hover {
+  background: var(--ls-accent-hover);
+  opacity: 1;
+}
+
+.workflowsWorkflowDropdown:focus-within {
+  border-color: var(--ls-primary);
+  box-shadow: 0 0 0 2px var(--ls-primary);
+}
+
 .workflowsReloadButton {
   display: flex;
   align-items: center;
@@ -740,6 +948,26 @@
   width: 20px;
   height: 20px;
   border-radius: 4px;
+}
+
+.workflowsReloadButton:hover:not(:disabled) {
+  background: var(--ls-accent-soft);
+  cursor: pointer;
+  opacity: 1;
+}
+
+.workflowsReloadButton:focus-visible {
+  outline: 2px solid var(--ls-primary);
+  outline-offset: 2px;
+}
+
+.workflowsReloadButton:active:not(:disabled) {
+  opacity: 0.9;
+}
+
+.workflowsReloadButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
 }
 
 .workflowsFormPlaceholder {
@@ -812,6 +1040,19 @@
   padding: 12px;
   font-size: 14px;
   font-weight: 500;
+}
+
+.generationCollapsibleTrigger:hover {
+  background: var(--ls-accent-soft);
+}
+
+.generationCollapsibleTrigger:focus-visible {
+  outline: 2px solid var(--ls-primary);
+  outline-offset: 2px;
+}
+
+.generationCollapsibleTrigger:active {
+  background: var(--ls-accent-hover);
 }
 
 .generationCollapsibleTriggerInner {
@@ -899,6 +1140,26 @@
   width: 28px;
   height: 28px;
   border-radius: 6px;
+}
+
+.rendersAddButton:hover:not(:disabled) {
+  background: var(--ls-accent-soft);
+  cursor: pointer;
+  opacity: 1;
+}
+
+.rendersAddButton:focus-visible {
+  outline: 2px solid var(--ls-primary);
+  outline-offset: 2px;
+}
+
+.rendersAddButton:active:not(:disabled) {
+  opacity: 0.9;
+}
+
+.rendersAddButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
 }
 
 .rendersListArea {
