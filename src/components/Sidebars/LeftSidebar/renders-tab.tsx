@@ -17,7 +17,7 @@ export function RendersTab() {
       {/* Header - matches GenerativeRenderTab */}
       <div className={styles.rendersHeader}>
         <span className={styles.rendersHeaderTitle}>Renders</span>
-        <div className={styles.rendersHeaderSpacer} />
+        <div className={styles.headerSpacer} />
         <button
           type="button"
           className={styles.rendersAddButton}

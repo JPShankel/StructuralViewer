@@ -100,7 +100,7 @@ export function ViewsTab() {
     <div className={styles.viewsRoot}>
       <div style={leftSidebarSectionTitle}>Views</div>
       <div style={leftSidebarHeaderRow}>
-        <div className={styles.viewsHeaderSpacer} />
+        <div className={styles.headerSpacer} />
         <button type="button" style={leftSidebarIconButtonLarge} onClick={handleAddClick} aria-label="Add new view" title="Add new view">
           <Plus size={16} />
         </button>

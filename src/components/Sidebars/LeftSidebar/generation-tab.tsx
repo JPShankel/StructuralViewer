@@ -3,9 +3,6 @@ import { Building2, Trash2, ChevronDown, ChevronRight } from 'lucide-react';
 import {
   leftSidebarLabel,
   leftSidebarInput,
-  leftSidebarButtonDestructive,
-  leftSidebarButtonPrimary,
-  leftSidebarButtonDisabled,
   leftSidebarWebModeNote,
 } from '../Shared/left-sidebar-styles';
 import styles from './left-sidebar.module.css';
@@ -27,8 +24,7 @@ export function GenerationTab() {
       {/* Clear Scene Button */}
       <button
         type="button"
-        className={styles.generationClearButton}
-        style={{ ...leftSidebarButtonDestructive, ...leftSidebarButtonDisabled }}
+        className={`${styles.buttonDestructive} ${styles.buttonTall}`}
         disabled
         title="Available in host app"
       >
@@ -106,8 +102,7 @@ export function GenerationTab() {
             {/* Generate Button */}
             <button
               type="button"
-              className={styles.generationGenerateButton}
-              style={{ ...leftSidebarButtonPrimary, ...leftSidebarButtonDisabled }}
+              className={`${styles.buttonPrimary} ${styles.buttonTall}`}
               disabled
               title="Available in host app"
             >
