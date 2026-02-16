@@ -186,20 +186,20 @@ export function LayersTab() {
       <div className={styles.layersRoot}>
         <div className={styles.layersTopSection}>
           <ViewOptionsGroup>
-            <div className={styles.layersViewOptionsCheckboxGroup}>
-              <label className={styles.layersCheckboxRow}>
+            <div className={styles.checkboxGroup}>
+              <label className={styles.checkboxRow}>
                 <input
                   type="checkbox"
-                  className={styles.layersCheckboxInput}
+                  className={styles.checkboxInput}
                   checked={physical}
                   onChange={(e) => setPhysicalForViewport(DEFAULT_VIEWPORT_ID, e.target.checked)}
                 />
                 <span>Physical</span>
               </label>
-              <label className={styles.layersCheckboxRow}>
+              <label className={styles.checkboxRow}>
                 <input
                   type="checkbox"
-                  className={styles.layersCheckboxInput}
+                  className={styles.checkboxInput}
                   checked={analytical}
                   onChange={(e) => setAnalyticalForViewport(DEFAULT_VIEWPORT_ID, e.target.checked)}
                 />
@@ -219,20 +219,20 @@ export function LayersTab() {
       <div className={styles.layersRoot}>
         <div className={styles.layersTopSection}>
           <ViewOptionsGroup>
-            <div className={styles.layersViewOptionsCheckboxGroup}>
-              <label className={styles.layersCheckboxRow}>
+            <div className={styles.checkboxGroup}>
+              <label className={styles.checkboxRow}>
                 <input
                   type="checkbox"
-                  className={styles.layersCheckboxInput}
+                  className={styles.checkboxInput}
                   checked={physical}
                   onChange={(e) => setPhysicalForViewport(DEFAULT_VIEWPORT_ID, e.target.checked)}
                 />
                 <span>Physical</span>
               </label>
-              <label className={styles.layersCheckboxRow}>
+              <label className={styles.checkboxRow}>
                 <input
                   type="checkbox"
-                  className={styles.layersCheckboxInput}
+                  className={styles.checkboxInput}
                   checked={analytical}
                   onChange={(e) => setAnalyticalForViewport(DEFAULT_VIEWPORT_ID, e.target.checked)}
                 />
@@ -386,20 +386,20 @@ export function LayersTab() {
 
   const viewOptionsBlock = (
     <ViewOptionsGroup>
-      <div className={styles.layersViewOptionsCheckboxGroup}>
-        <label className={styles.layersCheckboxRow}>
+      <div className={styles.checkboxGroup}>
+        <label className={styles.checkboxRow}>
           <input
             type="checkbox"
-            className={styles.layersCheckboxInput}
+            className={styles.checkboxInput}
             checked={physical}
             onChange={(e) => setPhysicalForViewport(DEFAULT_VIEWPORT_ID, e.target.checked)}
           />
           <span>Physical</span>
         </label>
-        <label className={styles.layersCheckboxRow}>
+        <label className={styles.checkboxRow}>
           <input
             type="checkbox"
-            className={styles.layersCheckboxInput}
+            className={styles.checkboxInput}
             checked={analytical}
             onChange={(e) => setAnalyticalForViewport(DEFAULT_VIEWPORT_ID, e.target.checked)}
           />

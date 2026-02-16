@@ -283,6 +283,25 @@
   display: block;
 }
 
+.checkboxGroup {
+  padding: 8px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.checkboxRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.checkboxInput {
+  accent-color: var(--ls-primary);
+}
+
 .iconMuted {
   color: var(--ls-muted-fg);
 }
@@ -776,25 +795,6 @@
 
 .layersViewOptionsContent {
   padding-left: 8px;
-}
-
-.layersViewOptionsCheckboxGroup {
-  padding: 8px 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.layersCheckboxRow {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 12px;
-  cursor: pointer;
-}
-
-.layersCheckboxInput {
-  accent-color: var(--ls-primary);
 }
 
 /* Design tab */
