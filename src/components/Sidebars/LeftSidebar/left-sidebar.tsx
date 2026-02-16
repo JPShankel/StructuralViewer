@@ -17,14 +17,16 @@ import { ComputeTab } from './compute-tab';
 import { WorkflowsTab } from './workflows-tab';
 import { GenerationTab } from './generation-tab';
 import { RendersTab } from './renders-tab';
-import { sidebarTheme } from '../Shared/left-sidebar-styles';
 import {
+  sidebarTheme,
   leftSidebarBorder,
   leftSidebarSectionTitle,
   leftSidebarHelp,
   leftSidebarKv,
   leftSidebarPill,
-} from '../Shared/left-sidebar-styles';
+  leftSidebarCheckboxRow,
+  leftSidebarCheckbox,
+} from '../Shared/sidebar-styles';
 import styles from './left-sidebar.module.css';
 
 type LeftTab = 'views' | 'layers' | 'design' | 'compute' | 'workflows' | 'generation' | 'renders';

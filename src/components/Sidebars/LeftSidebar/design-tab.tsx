@@ -15,7 +15,7 @@ import {
   leftSidebarButtonOutline,
   leftSidebarButtonDisabled,
   leftSidebarWebModeNote,
-} from '../Shared/left-sidebar-styles';
+} from '../Shared/sidebar-styles';
 import styles from './left-sidebar.module.css';
 
 /**

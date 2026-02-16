@@ -190,7 +190,7 @@
   flex-direction: column;
 }
 
-/* Buttons/inputs that use inline styles only (left-sidebar-styles) */
+/* Buttons/inputs that use inline styles only (sidebar-styles) */
 .contentPanel button:hover:not(:disabled) {
   background: var(--ls-accent-hover);
 }

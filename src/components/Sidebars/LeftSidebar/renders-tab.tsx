@@ -1,5 +1,5 @@
 import { Plus } from 'lucide-react';
-import { leftSidebarWebModeNote } from '../Shared/left-sidebar-styles';
+import { leftSidebarWebModeNote } from '../Shared/sidebar-styles';
 import styles from './left-sidebar.module.css';
 
 /**

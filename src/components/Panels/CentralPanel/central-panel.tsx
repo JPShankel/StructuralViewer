@@ -1,7 +1,7 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { PanelWorkspace } from '@/components/PanelSystem';
 import { WorkspaceCanvasHost } from '@/components/3d/WorkspaceCanvasHost';
-import { sidebarTheme } from '@/components/Sidebars/Shared/left-sidebar-styles';
+import { sidebarTheme } from '@/components/Sidebars/Shared/sidebar-styles';
 
 export function CentralPanel({
   rightSidebarOpen: _rightSidebarOpen,

@@ -7,7 +7,7 @@ import {
   leftSidebarWebModeNote,
   leftSidebarTextareaSmall,
   leftSidebarCollapsibleTrigger,
-} from '../Shared/left-sidebar-styles';
+} from '../Shared/sidebar-styles';
 import styles from './left-sidebar.module.css';
 
 /**

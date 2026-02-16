@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { LeftSidebar } from '@/components/Sidebars/LeftSidebar/left-sidebar';
 import { RightSidebar } from '@/components/Sidebars/RightSidebar/right-sidebar';
 import { CentralPanel } from '@/components/Panels/CentralPanel/central-panel';
-import { sidebarTheme } from '@/components/Sidebars/Shared/left-sidebar-styles';
+import { sidebarTheme } from '@/components/Sidebars/Shared/sidebar-styles';
 
 function clamp(n: number, min: number, max: number) {
   return Math.max(min, Math.min(max, n));

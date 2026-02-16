@@ -9,7 +9,7 @@ import {
   leftSidebarHeaderRow,
   leftSidebarEmptyState,
   leftSidebarListContainer,
-} from '../Shared/left-sidebar-styles';
+} from '../Shared/sidebar-styles';
 import styles from './left-sidebar.module.css';
 
 function ViewItem({

@@ -3,7 +3,7 @@ import type { DragPayload, LeafNode, PanelId, SplitNode, SplitPath, WorkspaceNod
 import { createInitialWorkspaceState, workspaceReducer, type TileSide } from './workspace-reducer';
 import { getPanelDefinition } from './panel-registry';
 import { useViewOptionsStore } from '@/contexts/ViewOptionsContext';
-import { sidebarTheme } from '@/components/Sidebars/Shared/left-sidebar-styles';
+import { sidebarTheme } from '@/components/Sidebars/Shared/sidebar-styles';
 
 const DRAG_MIME = 'application/x-hedral-panel-dnd';
 
