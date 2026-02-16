@@ -14,7 +14,7 @@ export default function Grid() {
     fadeStrength: { value: 1, min: 0, max: 1, step: 0.1 },
     followCamera: false,
     infiniteGrid: false,
-  });
+  }, { collapsed: true });
 
   return (
     <>

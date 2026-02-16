@@ -1,7 +1,6 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { PanelWorkspace } from '@/components/PanelSystem';
-import { WorkspaceCanvasHost } from '@/components/3d/workspace-canvas-host';
-import { Leva } from 'leva';
+import { WorkspaceCanvasHost } from '@/components/3d/WorkspaceCanvasHost';
 
 export function CentralPanel({
   rightSidebarOpen,
@@ -74,19 +73,6 @@ export function CentralPanel({
       </div>
 
       <div style={styles.viewport} ref={viewportContainerRef} id="viewport-container">
-        <Leva
-          collapsed={true}
-          oneLineLabels={false}
-          flat={true}
-          theme={{
-            sizes: {
-              titleBarHeight: '28px',
-            },
-            fontSizes: {
-              root: '10px',
-            },
-          }}
-        />
         <div style={styles.viewportEventLayer} ref={viewportEventSourceRef} id="viewport-event-layer">
           <WorkspaceCanvasHost eventSource={viewportEventSourceRef} />
           <div style={styles.panelHost} id="panel-workspace-host">

@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 
-import { ViewportView } from '@/components/3d/viewport-view';
+import ViewportScene from '@/components/3d/ViewportScene';
 import { useViewOptionsStore } from '@/contexts/ViewOptionsContext';
 
 export function ViewportPanel({ viewportId }: { viewportId: string }) {
@@ -74,7 +74,7 @@ export function ViewportPanel({ viewportId }: { viewportId: string }) {
           </label>
         </div>
       </div>
-      <ViewportView viewportId={viewportId} />
+      <ViewportScene viewportId={viewportId} />
     </div>
   );
 }

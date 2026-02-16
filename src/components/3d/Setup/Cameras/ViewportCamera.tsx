@@ -1,6 +1,6 @@
 import { PerspectiveCamera } from '@react-three/drei';
 
-export default function Controls() {
+export default function ViewportCamera() {
   return (
     <>
       <PerspectiveCamera
