@@ -22,7 +22,7 @@ import type { BuildCacheEntry } from './build/types';
 Pipeline overview
 =================
 
-  ECS store (entitiesByApplicationId, physical/analytical flags)
+  ECS store + per-viewport geometry options
                     |
                     v
       acquireEcsMeshBuild(...)  [build cache + ref counting]
@@ -40,7 +40,7 @@ Pipeline overview
        - split buckets by instance count
        - InstancedMeshBucket (many instances)
        - UniqueMeshBucket    (single/few instances)
-       - hover/selection overlays from Pick cache
+      - hover/selection overlays from meshKey -> local Pick lookup
                            |
                            v
        releaseEcsMeshBuild(...) on swap/unmount

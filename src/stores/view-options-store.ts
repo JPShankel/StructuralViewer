@@ -12,7 +12,8 @@ const DEFAULT_VIEWPORT_OPTIONS: ViewportGeometryOptions = {
 
 /**
  * View options for geometry visualization.
- * Stored per viewport so each viewport instance can show a different layer mode.
+ * Stored per viewport so each viewport instance can show different
+ * physical/analytical geometry combinations.
  */
 export interface ViewOptionsState {
   optionsByViewportId: Record<string, ViewportGeometryOptions>;
