@@ -146,12 +146,14 @@ export function EcsMeshEngine({ viewportId }: { viewportId: string }) {
       for (let i = 0; i < b.targets.length; i++) {
         const target = b.targets[i] as PickTarget | undefined;
         if (!target) continue;
+        const matrix = b.baseMatrices[i];
+        if (!matrix) continue;
         const visible = entityVisibility[target.applicationId] ?? true;
         if (!visible) continue;
         if (!map.has(target.meshKey)) {
           map.set(target.meshKey, {
             geometry: b.geometry,
-            matrixWorld: b.baseMatrices[i].clone(),
+            matrixWorld: matrix.clone(),
             target,
           });
         }
