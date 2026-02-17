@@ -126,48 +126,48 @@ export function ShellLayout({
   return (
     <div style={styles.root}>
       {showLeftSidebar && (
-        <>
-          <div style={styles.left}>
-            <LeftSidebar />
-          </div>
+      <>
+        <div style={styles.left}>
+          <LeftSidebar />
+        </div>
 
-          <div
-            style={styles.handle}
-            role="separator"
-            aria-label="Resize left sidebar"
-            aria-orientation="vertical"
-            onPointerDown={beginDrag('left')}
-          >
-            <div style={styles.handleLine} />
-          </div>
-        </>
-      )}
+        <div
+          style={styles.handle}
+          role="separator"
+          aria-label="Resize left sidebar"
+          aria-orientation="vertical"
+          onPointerDown={beginDrag('left')}
+        >
+          <div style={styles.handleLine} />
+        </div>
+      </>
+    )}
 
-      <div style={styles.center}>
-        <CentralPanel
-          rightSidebarOpen={rightSidebarOpen}
-          onToggleRightSidebar={
-            showRightSidebar ? () => setIsRightOpen((v) => !v) : undefined
-          }
-        />
-      </div>
+    <div style={styles.center}>
+      <CentralPanel
+        rightSidebarOpen={rightSidebarOpen}
+        onToggleRightSidebar={
+          showRightSidebar ? () => setIsRightOpen((v) => !v) : undefined
+        }
+      />
+    </div>
 
-      {showRightSidebar && rightSidebarOpen && (
-        <>
-          <div
-            style={styles.handle}
-            role="separator"
-            aria-label="Resize right sidebar"
-            aria-orientation="vertical"
-            onPointerDown={beginDrag('right')}
-          >
-            <div style={styles.handleLine} />
-          </div>
-          <div style={styles.right}>
-            <RightSidebar onClose={() => setIsRightOpen(false)} />
-          </div>
-        </>
-      )}
+    {showRightSidebar && rightSidebarOpen && (
+      <>
+        <div
+          style={styles.handle}
+          role="separator"
+          aria-label="Resize right sidebar"
+          aria-orientation="vertical"
+          onPointerDown={beginDrag('right')}
+        >
+          <div style={styles.handleLine} />
+        </div>
+        <div style={styles.right}>
+          <RightSidebar onClose={() => setIsRightOpen(false)} />
+        </div>
+      </>
+    )}
     </div>
   );
 }

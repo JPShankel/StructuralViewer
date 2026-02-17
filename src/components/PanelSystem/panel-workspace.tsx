@@ -3,6 +3,7 @@ import type { DragPayload, LeafNode, PanelId, SplitNode, SplitPath, WorkspaceNod
 import { createInitialWorkspaceState, workspaceReducer, type TileSide } from './workspace-reducer';
 import { getPanelDefinition } from './panel-registry';
 import { useViewOptionsStore } from '@/contexts/ViewOptionsContext';
+import { sidebarTheme } from '@/components/Sidebars/Shared/sidebar-theme';
 
 const DRAG_MIME = 'application/x-hedral-panel-dnd';
 
@@ -90,8 +91,8 @@ function LeafPanel({
   const [dragOverSide, setDragOverSide] = useState<TileSide | null>(null);
 
   const styles = useMemo(() => {
-    const border = '1px solid rgba(255,255,255,0.08)';
-    const muted = 'rgba(231,234,243,0.72)';
+    const border = `1px solid ${sidebarTheme.borderSubtle}`;
+    const muted = sidebarTheme.mutedForeground;
     return {
       root: {
         width: '100%',
@@ -113,7 +114,7 @@ function LeafPanel({
         gap: 8,
         padding: '0 8px',
         borderBottom: border,
-        background: 'rgba(15, 22, 37, 0.55)',
+        background: 'oklch(0.2223 0.0060 271.1393 / 0.6)',
         userSelect: 'none',
       } as React.CSSProperties,
       dragHandle: {
@@ -121,7 +122,7 @@ function LeafPanel({
         height: 20,
         borderRadius: 6,
         border,
-        background: 'rgba(255,255,255,0.04)',
+        background: sidebarTheme.accentSoft,
         color: muted,
         display: 'grid',
         placeItems: 'center',
@@ -180,7 +181,7 @@ function LeafPanel({
           ...(side === 'top' ? { left: 0, right: 0, top: 0, height: '18%' } : {}),
           ...(side === 'bottom' ? { left: 0, right: 0, bottom: 0, height: '18%' } : {}),
           outline: dragOverSide === side ? '2px solid rgba(110,168,255,0.75)' : '2px solid transparent',
-          background: dragOverSide === side ? 'rgba(110,168,255,0.08)' : 'transparent',
+          background: dragOverSide === side ? sidebarTheme.accentSoft : 'transparent',
           pointerEvents: isAnyDragActive ? 'auto' : 'none',
           zIndex: isAnyDragActive ? 1 : -1,
         }) as React.CSSProperties,
@@ -191,7 +192,7 @@ function LeafPanel({
         padding: '4px 8px',
         borderRadius: 10,
         border,
-        background: 'rgba(15,22,37,0.65)',
+        background: 'oklch(0.2223 0.0060 271.1393 / 0.65)',
         color: muted,
         fontSize: 11,
         pointerEvents: 'none',

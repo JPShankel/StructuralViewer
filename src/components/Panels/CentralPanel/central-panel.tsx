@@ -1,10 +1,11 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { PanelWorkspace } from '@/components/PanelSystem';
 import { WorkspaceCanvasHost } from '@/components/3d/WorkspaceCanvasHost';
+import { sidebarTheme } from '@/components/Sidebars/Shared/sidebar-theme';
 
 export function CentralPanel({
-  rightSidebarOpen,
-  onToggleRightSidebar,
+  rightSidebarOpen: _rightSidebarOpen,
+  onToggleRightSidebar: _onToggleRightSidebar,
 }: {
   rightSidebarOpen: boolean;
   onToggleRightSidebar?: () => void;
@@ -45,7 +46,7 @@ export function CentralPanel({
         flex: '1 1 auto',
         minHeight: 0,
         position: 'relative',
-        background: '#0b0f17',
+        background: sidebarTheme.viewportBackground,
       } as React.CSSProperties,
       viewportEventLayer: {
         position: 'absolute',
@@ -64,9 +65,9 @@ export function CentralPanel({
       <div style={styles.topbar}>
         <div style={styles.title}>Workspace</div>
         <div style={styles.actions}>
-          {onToggleRightSidebar && (
-            <button style={styles.button} onClick={onToggleRightSidebar}>
-              {rightSidebarOpen ? 'Hide' : 'Show'} details
+          {_onToggleRightSidebar && (
+            <button style={styles.button} onClick={_onToggleRightSidebar}>
+              {_rightSidebarOpen ? 'Hide' : 'Show'} details
             </button>
           )}
         </div>
@@ -78,9 +79,6 @@ export function CentralPanel({
           <div style={styles.panelHost} id="panel-workspace-host">
             <PanelWorkspace />
           </div>
-        </div>
-        <div style={{ position: 'absolute', right: 10, bottom: 10, ...styles.muted }}>
-          rightSidebarOpen: {String(rightSidebarOpen)}
         </div>
       </div>
     </section>
