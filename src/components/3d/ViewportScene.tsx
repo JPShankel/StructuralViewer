@@ -1,5 +1,4 @@
 import React from 'react';
-import * as THREE from 'three';
 import { View } from '@react-three/drei';
 // import { useFrame, useThree } from '@react-three/fiber';
 
@@ -35,11 +34,6 @@ import Setup from './Setup/Setup';
 // }
 
 export default function ViewportScene({ viewportId }: { viewportId: string }) {
-  // Coordinate system convention:
-  // - Z-up (not Three.js default)
-  // - Left-handed world space (implemented via data conversion when ingesting ECS geometry)
-  THREE.Object3D.DEFAULT_UP.set(0, 0, 1);
-
   return (
     <View
       // Important: this is an HTML tracking element that defines the scissor rect.

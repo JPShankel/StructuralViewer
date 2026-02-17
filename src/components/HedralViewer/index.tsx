@@ -8,6 +8,10 @@ import { BridgeConnector } from './bridge-connector';
 import { EcsProvider } from '@/contexts/ECSContext';
 import { ViewOptionsProvider } from '@/contexts/ViewOptionsContext';
 import type { HedralViewerBridge } from '@/bridge/host-bridge';
+import { configureThreeGlobals } from '@/runtime/three/configure-three-globals';
+
+// One-time global Three.js setup for this runtime.
+configureThreeGlobals();
 
 export interface HedralViewerProps {
   mode: 'standalone' | 'embedded';
