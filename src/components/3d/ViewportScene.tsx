@@ -1,7 +1,7 @@
 import React from 'react';
 import * as THREE from 'three';
 import { View } from '@react-three/drei';
-import { useFrame, useThree } from '@react-three/fiber';
+// import { useFrame, useThree } from '@react-three/fiber';
 
 import Controls from './Setup/Controls/Controls';
 import ViewportCamera from './Setup/Cameras/ViewportCamera';
@@ -10,6 +10,7 @@ import ViewportCamera from './Setup/Cameras/ViewportCamera';
 import { EcsMeshEngine } from './EcsDataToThreeMeshPipeline/EcsMeshEngine';
 import Setup from './Setup/Setup';
 
+// enable to log draw calls, triangles, geometries, and textures
 // function RenderStatsLogger({ viewportId }: { viewportId: string }) {
 //   const gl = useThree((s) => s.gl);
 //   const frameCountRef = React.useRef(0);
@@ -58,11 +59,6 @@ export default function ViewportScene({ viewportId }: { viewportId: string }) {
       {/* Scene objects rendered in this viewport (replicated per <View> by design). */}
       <Setup />
       <EcsMeshEngine viewportId={viewportId} />
-
-      <mesh position={[0, 0, 50]} name="test-cube">
-        <boxGeometry args={[20, 20, 20]} />
-        <meshBasicMaterial color="red" />
-      </mesh>
     </View>
   );
 }

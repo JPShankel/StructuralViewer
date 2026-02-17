@@ -55,24 +55,24 @@ export function WorkspaceCanvasHost({
         // One shared WebGL context for all viewport Views.
         eventSource={eventSource}
         eventPrefix="client"
-        shadows
         onPointerMissed={(e) => {
           // Clear selection when clicking empty space, but only when the click happened
           // inside an actual viewport <View> element (not on panel chrome like tabs/headers).
           if (e.type !== 'click') return;
-
+          
           const x = (e as any)?.clientX as number | undefined;
           const y = (e as any)?.clientY as number | undefined;
           if (x == null || y == null) return;
-
+          
           const elAtPoint =
-            typeof document !== 'undefined' ? document.elementFromPoint(x, y) : null;
+          typeof document !== 'undefined' ? document.elementFromPoint(x, y) : null;
           const inViewport = !!elAtPoint?.closest?.('[data-viewport-view="true"]');
           if (!inViewport) return;
-
+          
           clearSelected();
           setHovered(null);
         }}
+        shadows={false}
         // This is important for performance.
         frameloop="demand"
       >
