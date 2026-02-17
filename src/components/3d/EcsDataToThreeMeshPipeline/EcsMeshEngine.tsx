@@ -1,4 +1,5 @@
 import { Bvh } from '@react-three/drei';
+import { useThree } from '@react-three/fiber';
 import { useControls } from 'leva';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
@@ -66,6 +67,7 @@ Multi-<View> behavior
     and only if refCount remains 0.
 */
 export function EcsMeshEngine({ viewportId }: { viewportId: string }) {
+  const invalidate = useThree((s) => s.invalidate);
   const status = useEcsStore((s) => s.status);
   const entitiesByApplicationId = useEcsStore((s) => s.entitiesByApplicationId);
   const viewportOptions = useViewOptionsStore(
@@ -97,6 +99,12 @@ export function EcsMeshEngine({ viewportId }: { viewportId: string }) {
       releaseEcsMeshBuild(buildRef.current);
     };
   }, []);
+
+  // With frameloop="demand", request a frame after build state commits.
+  // This avoids stale one-frame renders when toggles clear/rebuild geometry.
+  useEffect(() => {
+    invalidate();
+  }, [build, invalidate]);
 
   useEffect(() => {
     if (status !== 'ready' || (!physicalEnabled && !analyticalEnabled)) {

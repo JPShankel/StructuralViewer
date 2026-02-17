@@ -26,36 +26,41 @@ export interface ViewOptionsState {
 export type ViewOptionsStore = ReturnType<typeof createViewOptionsStore>;
 
 export function createViewOptionsStore() {
-  return createStore<ViewOptionsState>((set) => ({
-    optionsByViewportId: {},
-    setPhysicalForViewport: (viewportId, enabled) =>
-      set((s) => ({
-        optionsByViewportId: {
-          ...s.optionsByViewportId,
-          [viewportId]: {
-            ...(s.optionsByViewportId[viewportId] ?? DEFAULT_VIEWPORT_OPTIONS),
-            physical: enabled,
-          },
-        },
-      })),
-    setAnalyticalForViewport: (viewportId, enabled) =>
-      set((s) => ({
-        optionsByViewportId: {
-          ...s.optionsByViewportId,
-          [viewportId]: {
-            ...(s.optionsByViewportId[viewportId] ?? DEFAULT_VIEWPORT_OPTIONS),
-            analytical: enabled,
-          },
-        },
-      })),
-    clearViewportOptions: (viewportId) =>
+  return createStore<ViewOptionsState>()((set) => {
+    const updateViewport = (
+      viewportId: string,
+      patch: Partial<ViewportGeometryOptions>
+    ) =>
       set((s) => {
-        if (!(viewportId in s.optionsByViewportId)) return s;
-        const next = { ...s.optionsByViewportId };
-        delete next[viewportId];
-        return { optionsByViewportId: next };
-      }),
-  }));
+        const prev = s.optionsByViewportId[viewportId] ?? DEFAULT_VIEWPORT_OPTIONS;
+        const next: ViewportGeometryOptions = { ...prev, ...patch };
+        if (next.physical === prev.physical && next.analytical === prev.analytical) {
+          return s;
+        }
+        return {
+          optionsByViewportId: {
+            ...s.optionsByViewportId,
+            [viewportId]: next,
+          },
+        };
+      });
+
+    return {
+      optionsByViewportId: {},
+      setPhysicalForViewport: (viewportId, enabled) =>
+        updateViewport(viewportId, { physical: enabled }),
+      setAnalyticalForViewport: (viewportId, enabled) =>
+        updateViewport(viewportId, { analytical: enabled }),
+      clearViewportOptions: (viewportId) =>
+        set((s) => {
+          if (!Object.prototype.hasOwnProperty.call(s.optionsByViewportId, viewportId)) {
+            return s;
+          }
+          const { [viewportId]: _removed, ...rest } = s.optionsByViewportId;
+          return { optionsByViewportId: rest };
+        }),
+    };
+  });
 }
 
 
