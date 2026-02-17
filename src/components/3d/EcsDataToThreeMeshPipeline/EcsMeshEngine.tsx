@@ -182,7 +182,6 @@ export function EcsMeshEngine({ viewportId }: { viewportId: string }) {
               entityVisibility={entityVisibility}
               onHover={(target) => setHovered(target)}
               onClearHover={() => setHovered(null)}
-              onHoverPick={() => {}}
               onPick={(pick) => {
                 setSelected(pick.target);
               }}
@@ -196,7 +195,6 @@ export function EcsMeshEngine({ viewportId }: { viewportId: string }) {
               entityVisibility={entityVisibility}
               onHover={(target) => setHovered(target)}
               onUnhover={(meshKey) => clearHoveredIfMatches(meshKey)}
-              onHoverPick={() => {}}
               onPick={(pick) => {
                 setSelected(pick.target);
               }}

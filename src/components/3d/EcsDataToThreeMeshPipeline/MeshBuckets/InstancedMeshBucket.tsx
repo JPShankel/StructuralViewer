@@ -9,14 +9,12 @@ export function InstancedMeshBucket({
   onPick,
   onHover,
   onClearHover,
-  onHoverPick,
 }: {
   bucket: Bucket;
   entityVisibility: Record<string, boolean>;
   onPick: (pick: Pick) => void;
   onHover: (target: PickTarget) => void;
   onClearHover: () => void;
-  onHoverPick: (pick: Pick | null) => void;
 }) {
   const ref = useRef<InstancedMesh | null>(null);
   const tmpInstanceMatrix = useMemo(() => new Matrix4(), []);
@@ -57,19 +55,10 @@ export function InstancedMeshBucket({
         const target = bucket.targets[instanceId];
         if (!target) return;
         onHover(target);
-
-        mesh.getMatrixAt(instanceId, tmpInstanceMatrix);
-        tmpWorldMatrix.multiplyMatrices(mesh.matrixWorld, tmpInstanceMatrix);
-        onHoverPick({
-          geometry: mesh.geometry as BufferGeometry,
-          matrixWorld: tmpWorldMatrix.clone(),
-          target,
-        });
       }}
       onPointerOut={(e) => {
         e.stopPropagation();
         onClearHover();
-        onHoverPick(null);
       }}
       onPointerDown={(e) => {
         e.stopPropagation();

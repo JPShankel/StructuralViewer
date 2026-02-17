@@ -9,7 +9,6 @@ export function UniqueMeshBucket({
   onPick,
   onHover,
   onUnhover,
-  onHoverPick,
   materialMode,
 }: {
   bucket: Bucket;
@@ -17,7 +16,6 @@ export function UniqueMeshBucket({
   onPick: (pick: Pick) => void;
   onHover: (target: PickTarget) => void;
   onUnhover: (meshKey: string) => void;
-  onHoverPick: (pick: Pick | null) => void;
   materialMode: 'original' | 'red';
 }) {
 
@@ -48,20 +46,10 @@ export function UniqueMeshBucket({
             onPointerOver={(e) => {
               e.stopPropagation();
               onHover(target);
-              const obj: any = e.object;
-              if (obj?.geometry) {
-                obj.updateWorldMatrix?.(true, false);
-                onHoverPick({
-                  geometry: obj.geometry as BufferGeometry,
-                  matrixWorld: obj.matrixWorld.clone(),
-                  target,
-                });
-              }
             }}
             onPointerOut={(e) => {
               e.stopPropagation();
               onUnhover(target.meshKey);
-              onHoverPick(null);
             }}
             onPointerDown={(e) => {
               e.stopPropagation();
