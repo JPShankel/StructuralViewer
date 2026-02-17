@@ -1,4 +1,3 @@
-import React from 'react';
 import * as THREE from 'three';
 import { View } from '@react-three/drei';
 // import { useFrame, useThree } from '@react-three/fiber';
