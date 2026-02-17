@@ -1,6 +1,9 @@
 import { buildBucketsFromEcs } from './ecs-mesh-builder';
 import type { BuildCacheEntry, Disposables } from './types';
 
+// Global cache for expensive ECS mesh builds.
+// acquire/release uses ref counting.
+// Eviction is delayed to avoid rebuild thrash during quick remounts.
 const buildCache = new Map<string, BuildCacheEntry>();
 const pendingEvictions = new Map<string, ReturnType<typeof setTimeout>>();
 const entitiesObjectIds = new WeakMap<object, number>();
@@ -13,6 +16,7 @@ function disposeDisposables(disposables: Disposables) {
 }
 
 function getEntitiesObjectId(entitiesByApplicationId: Record<string, unknown>) {
+  // Cache keying is based on object identity, not deep content.
   const keyObj = entitiesByApplicationId as object;
   const cached = entitiesObjectIds.get(keyObj);
   if (cached != null) return cached;
@@ -36,6 +40,7 @@ export function acquireEcsMeshBuild(
   analyticalEnabled: boolean,
 ) {
   const key = computeBuildCacheKey(entitiesByApplicationId, physicalEnabled, analyticalEnabled);
+  // If this key was scheduled for eviction, cancel it because we need it again.
   const pendingEviction = pendingEvictions.get(key);
   if (pendingEviction) {
     clearTimeout(pendingEviction);
@@ -62,6 +67,7 @@ export function releaseEcsMeshBuild(entry: BuildCacheEntry | null) {
   if (cached.refCount > 0) return;
   if (pendingEvictions.has(entry.key)) return;
 
+  // Delay cleanup so quick unmount/remount cycles can reuse the same build.
   const timer = setTimeout(() => {
     pendingEvictions.delete(entry.key);
     const stillCached = buildCache.get(entry.key);
