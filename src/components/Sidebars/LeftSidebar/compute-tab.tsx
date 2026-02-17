@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Play, RefreshCw, ChevronDown, ChevronRight } from 'lucide-react';
 import { sidebarTheme } from '../Shared/sidebar-theme';
 import {
