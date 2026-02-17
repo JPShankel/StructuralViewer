@@ -1,3 +1,17 @@
+/**
+ * Left sidebar with tabbed content (Views, Layers, Design, etc.).
+ *
+ * Styling system:
+ * - Layout/structure: Shared/sidebar.module.css. Classes (styles.root, styles.tabStrip, styles.contentPanel, etc.) define the sidebar shell. Modify that file to change layout, spacing, or add new structural classes.
+ * - Theme tokens: Shared/sidebar-styles.ts exports sidebarTheme and helpers (leftSidebarSectionTitle, leftSidebarKv, etc.). Left sidebar injects theme as CSS vars (--ls-bg, --ls-fg, etc.) on the root; sidebar.module.css uses var(--ls-*). To change colors/radius/fonts, edit sidebarTheme and the exported style objects in sidebar-styles.ts.
+ * - Tab content that needs shared look can use the same CSS vars or import leftSidebar* from sidebar-styles for inline style objects.
+ *
+ * Adding a new tab:
+ * 1. Add the tab id to the LeftTab type and an entry to LEFT_TABS (id, label, icon).
+ * 2. Add an optional content prop (e.g. myTabContent?: React.ReactNode) to LeftSidebarProps and a branch in the content switch below that renders your component or the placeholder.
+ * 3. If the tab body should have no padding (like Views/Design), add it to the condition that applies styles.bodyNoPadding.
+ */
+
 import React, { useMemo, useRef, useState } from 'react';
 import {
   View,

@@ -1,3 +1,15 @@
+/**
+ * Right sidebar: details panel with Inspector and Insights tabs.
+ *
+ * Styling system:
+ * - Styles are inline (useMemo returning React.CSSProperties), using theme tokens from Shared/sidebar-styles (sidebarTheme). To change colors, spacing, or typography, edit the style objects in this file or the values in sidebar-styles.ts.
+ * - For a layout closer to the left sidebar (CSS module + CSS vars), consider introducing a right-sidebar.module.css and applying theme as custom properties on the root, then using className for structure; left-sidebar is the reference.
+ *
+ * Adding a new tab:
+ * 1. Add the tab id to the RightTab type.
+ * 2. Add a tab button in the tabs div and a content branch in the body that renders your component when that tab is active.
+ */
+
 import React, { useMemo, useState } from 'react';
 import { SelectedEntityInspector } from '@/components/Inspectors/SelectedEntityInspector/selected-entity-inspector';
 import { sidebarTheme } from '@/components/Sidebars/Shared/sidebar-styles';
