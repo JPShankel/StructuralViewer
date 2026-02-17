@@ -1,7 +1,6 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import {
   Play,
-  Loader2,
   Sparkles,
   Ruler,
   FileText,

@@ -1,4 +1,3 @@
-import React from 'react';
 import { Plus } from 'lucide-react';
 import { sidebarTheme } from '../Shared/sidebar-theme';
 import { leftSidebarWebModeNote } from '../Shared/left-sidebar-styles';
