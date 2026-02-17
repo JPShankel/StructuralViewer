@@ -1,21 +1,9 @@
-import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { Canvas } from '@react-three/fiber';
 import { Stats, View } from '@react-three/drei';
 import { Leva, useControls } from 'leva';
 import type { RefObject } from 'react';
 import { useSelectionStore } from '@/stores/selection-store';
-import { VIEWPORT_BACKGROUND_HEX } from '@/components/Sidebars/Shared/sidebar-theme';
 
-
-function ClearFrame({ clearColor }: { clearColor: string }) {
-  const gl = useThree((s) => s.gl);
-  useFrame(() => {
-    // Ensure scissor state from views doesn't leak into the clear.
-    gl.setScissorTest(false);
-    gl.setClearColor(clearColor, 1);
-    gl.clear(true, true, true);
-  }, 0);
-  return null;
-}
 
 export function WorkspaceCanvasHost({
   eventSource,
@@ -78,7 +66,6 @@ export function WorkspaceCanvasHost({
         // This is important for performance.
         frameloop="demand"
       >
-        <ClearFrame clearColor={VIEWPORT_BACKGROUND_HEX} />
         {performance && (
           // Stats belong on the global Canvas: all views share one WebGL renderer + frame loop,
           // so per-view Stats would mostly duplicate the same numbers.

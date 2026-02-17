@@ -1,10 +1,8 @@
-import { View } from '@react-three/drei';
+import { Suspense } from 'react';
 // import { useFrame, useThree } from '@react-three/fiber';
+import { View } from '@react-three/drei';
 
-import Controls from './Setup/Controls/Controls';
-import ViewportCamera from './Setup/Cameras/ViewportCamera';
-
-
+import Loading from './Setup/Loading';
 import { EcsMeshEngine } from './EcsDataToThreeMeshPipeline/EcsMeshEngine';
 import Setup from './Setup/Setup';
 
@@ -44,15 +42,13 @@ export default function ViewportScene({ viewportId }: { viewportId: string }) {
       data-viewport-view="true"
     >
       {/* <RenderStatsLogger viewportId={viewportId} /> */}
-
-      {/* Per-viewport camera + controls (each <View> has its own scene subtree). */}
-      <Controls />
-      <ViewportCamera />
-
-      {/* Scene objects rendered in this viewport (replicated per <View> by design). */}
+      
       <Setup />
-      <EcsMeshEngine viewportId={viewportId} />
+
+      <Suspense fallback={<Loading />}>
+        {/* Scene objects rendered in this viewport (replicated per <View> by design). */}
+        <EcsMeshEngine viewportId={viewportId} />
+      </Suspense>
     </View>
   );
 }
-

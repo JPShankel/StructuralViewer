@@ -25,7 +25,6 @@ export default function Grid() {
         position={[0, 0, 0.001]}
         args={gridSize}
         {...gridConfig}
-        renderOrder={2}
       />
     </>
   );
