@@ -14,17 +14,17 @@ export default function Grid() {
     fadeStrength: { value: 1, min: 0, max: 1, step: 0.1 },
     followCamera: false,
     infiniteGrid: false,
-  });
+  }, { collapsed: true });
 
   return (
     <>
       <GridDrei
+        name="grid-drei"
         // drei's Grid is XZ (Y-up). Rotate so it lies on XY (Z-up).
         rotation={[Math.PI / 2, 0, 0]}
         position={[0, 0, 0.001]}
         args={gridSize}
         {...gridConfig}
-        renderOrder={2}
       />
     </>
   );

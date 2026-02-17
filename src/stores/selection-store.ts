@@ -1,4 +1,5 @@
 import { createStore } from 'zustand/vanilla';
+import { useStore } from 'zustand';
 
 export type PickTarget = {
   /** Stable application id from the ECS DB row key */
@@ -34,6 +35,16 @@ export function createSelectionStore() {
     setSelected: (target) => set({ selected: target }),
     clearSelected: () => set({ selected: null }),
   }));
+}
+
+const selectionStore = createSelectionStore();
+
+export function useSelectionStore<T>(selector: (state: SelectionState) => T): T {
+  return useStore(selectionStore, selector);
+}
+
+export function useSelectionApi() {
+  return selectionStore;
 }
 
 

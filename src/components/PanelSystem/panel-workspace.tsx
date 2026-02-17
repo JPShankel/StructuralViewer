@@ -2,9 +2,39 @@ import React, { useCallback, useMemo, useReducer, useState } from 'react';
 import type { DragPayload, LeafNode, PanelId, SplitNode, SplitPath, WorkspaceNode } from './workspace-types';
 import { createInitialWorkspaceState, workspaceReducer, type TileSide } from './workspace-reducer';
 import { getPanelDefinition } from './panel-registry';
+import { useViewOptionsStore } from '@/contexts/ViewOptionsContext';
 import { sidebarTheme } from '@/components/Sidebars/Shared/sidebar-theme';
 
 const DRAG_MIME = 'application/x-hedral-panel-dnd';
+
+// ---- HTML5 DnD robustness (extension-friendly) --------------------------------
+// Some extensions interfere with native DnD by:
+// - clearing `dataTransfer.getData(...)`, and/or
+// - preventing `drop` from firing.
+//
+// We keep a minimal in-memory payload + "last hovered drop zone" so we can complete
+// tiling on `dragend` when `drop` is blocked.
+let inMemoryDragPayload: DragPayload | null = null;
+let isInternalDragActive = false;
+let didAnyDrop = false;
+let lastHover: { targetPanelId: PanelId; side: TileSide; atMs: number } | null = null;
+const HOVER_LATCH_MS = 250;
+
+function nowMs() {
+  return typeof performance !== 'undefined' && typeof performance.now === 'function' ? performance.now() : Date.now();
+}
+
+function startInternalDrag(payload: DragPayload) {
+  isInternalDragActive = true;
+  inMemoryDragPayload = payload;
+  didAnyDrop = false;
+  lastHover = null;
+}
+
+function markDidDrop() {
+  didAnyDrop = true;
+  lastHover = null;
+}
 
 function countTabs(node: WorkspaceNode): number {
   return node.kind === 'leaf' ? node.tabs.length : countTabs(node.a) + countTabs(node.b);
@@ -23,6 +53,10 @@ function parsePayload(dt: DataTransfer): DragPayload | null {
   } catch {
     return null;
   }
+}
+
+function resolvePayload(dt: DataTransfer): DragPayload | null {
+  return parsePayload(dt) ?? (isInternalDragActive ? inMemoryDragPayload : null);
 }
 
 function LeafPanel({
@@ -52,6 +86,7 @@ function LeafPanel({
 }) {
   const activeTab = leaf.tabs.find((t) => t.id === leaf.activeTabId) ?? leaf.tabs[0];
   const def = activeTab ? getPanelDefinition(activeTab.type) : null;
+  const isViewportTab = activeTab?.type === 'viewport';
 
   const [dragOverSide, setDragOverSide] = useState<TileSide | null>(null);
 
@@ -69,7 +104,8 @@ function LeafPanel({
         border,
         borderRadius: 10,
         overflow: 'hidden',
-        background: 'oklch(0.2223 0.0060 271.1393 / 0.15)',
+        // For viewport tabs, keep the panel body transparent so the shared canvas can show through.
+        background: isViewportTab ? 'transparent' : 'rgba(255,255,255,0.02)',
       } as React.CSSProperties,
       header: {
         height: 36,
@@ -151,7 +187,7 @@ function LeafPanel({
         }) as React.CSSProperties,
       hint: {
         position: 'absolute',
-        right: 8,
+        left: 8,
         top: 8,
         padding: '4px 8px',
         borderRadius: 10,
@@ -162,7 +198,7 @@ function LeafPanel({
         pointerEvents: 'none',
       } as React.CSSProperties,
     };
-  }, [dragOverSide, isAnyDragActive]);
+  }, [dragOverSide, isAnyDragActive, isViewportTab]);
 
   const onTabDragStart = useCallback(
     (e: React.DragEvent, tabId: string) => {
@@ -172,6 +208,7 @@ function LeafPanel({
       e.dataTransfer.setData(DRAG_MIME, text);
       e.dataTransfer.setData('text/plain', text);
       e.dataTransfer.effectAllowed = 'move';
+      startInternalDrag(payload);
     },
     [leaf.panelId, onBeginAnyDrag]
   );
@@ -183,11 +220,12 @@ function LeafPanel({
 
   const onHeaderDropLocal = useCallback(
     (e: React.DragEvent) => {
-      const payload = parsePayload(e.dataTransfer);
+      const payload = resolvePayload(e.dataTransfer);
       if (!payload) return;
       e.preventDefault();
-      onEndAnyDrag();
+      markDidDrop();
       onHeaderDrop(leaf.panelId, payload);
+      onEndAnyDrag();
     },
     [leaf.panelId, onEndAnyDrag, onHeaderDrop]
   );
@@ -198,16 +236,20 @@ function LeafPanel({
         onDragOver: (e: React.DragEvent) => {
           // Always allow drop; payload parsing happens on `drop` for compatibility.
           e.preventDefault();
-          if (parsePayload(e.dataTransfer)) setDragOverSide(side);
+          if (resolvePayload(e.dataTransfer)) {
+            setDragOverSide(side);
+            lastHover = { targetPanelId: leaf.panelId, side, atMs: nowMs() };
+          }
         },
         onDragLeave: () => setDragOverSide((cur) => (cur === side ? null : cur)),
         onDrop: (e: React.DragEvent) => {
-          const payload = parsePayload(e.dataTransfer);
+          const payload = resolvePayload(e.dataTransfer);
           if (!payload) return;
           e.preventDefault();
           setDragOverSide(null);
-          onEndAnyDrag();
+          markDidDrop();
           onTileDrop(leaf.panelId, side, payload);
+          onEndAnyDrag();
         },
       };
     },
@@ -366,9 +408,13 @@ export function PanelWorkspace() {
   const [state, dispatch] = useReducer(workspaceReducer, undefined, createInitialWorkspaceState);
   const totalTabs = useMemo(() => countTabs(state.root), [state.root]);
   const [isAnyDragActive, setIsAnyDragActive] = useState(false);
+  const clearViewportOptions = useViewOptionsStore((s) => s.clearViewportOptions);
 
   const styles = useMemo(() => {
     return {
+      // IMPORTANT:
+      // Keep workspace background transparent so the shared canvas (behind the HTML panels) is visible.
+      // The owning container (`CentralPanel`) and/or the canvas clear color should provide the base background.
       root: { width: '100%', height: '100%', padding: 8, boxSizing: 'border-box', minWidth: 0, minHeight: 0 } as React.CSSProperties,
       fill: { width: '100%', height: '100%', minWidth: 0, minHeight: 0 } as React.CSSProperties,
     };
@@ -385,10 +431,12 @@ export function PanelWorkspace() {
   const onCloseTab = useCallback((panelId: PanelId, tabId: string) => {
     if (totalTabs <= 1) return; // don't allow closing the last remaining tab
     // Each viewport tab owns its camera instance; drop it when the tab is closed.
+    clearViewportOptions(tabId);
     dispatch({ type: 'CLOSE_TAB', panelId, tabId });
-  }, [totalTabs]);
+  }, [clearViewportOptions, totalTabs]);
 
   const onHeaderDrop = useCallback((targetPanelId: PanelId, payload: DragPayload) => {
+    didAnyDrop = true;
     if (payload.kind === 'tab') {
       dispatch({ type: 'MOVE_TAB', tabId: payload.tabId, fromPanelId: payload.fromPanelId, toPanelId: targetPanelId });
     } else {
@@ -397,6 +445,7 @@ export function PanelWorkspace() {
   }, []);
 
   const onTileDrop = useCallback((targetPanelId: PanelId, side: TileSide, payload: DragPayload) => {
+    didAnyDrop = true;
     dispatch({ type: 'TILE_DROP', targetPanelId, side, payload });
   }, []);
 
@@ -411,10 +460,27 @@ export function PanelWorkspace() {
     e.dataTransfer.setData(DRAG_MIME, text);
     e.dataTransfer.setData('text/plain', text);
     e.dataTransfer.effectAllowed = 'move';
+    startInternalDrag(payload);
   }, []);
 
   const onBeginAnyDrag = useCallback(() => setIsAnyDragActive(true), []);
-  const onEndAnyDrag = useCallback(() => setIsAnyDragActive(false), []);
+  const onEndAnyDrag = useCallback(() => {
+    // If `drop` didn't fire (extension interference), but the user released while hovering a zone,
+    // complete the tile operation on drag end.
+    if (!didAnyDrop && isInternalDragActive && inMemoryDragPayload && lastHover) {
+      const age = nowMs() - lastHover.atMs;
+      if (age >= 0 && age <= HOVER_LATCH_MS) {
+        dispatch({ type: 'TILE_DROP', targetPanelId: lastHover.targetPanelId, side: lastHover.side, payload: inMemoryDragPayload });
+      }
+    }
+
+    setIsAnyDragActive(false);
+    // Reset internal drag state.
+    isInternalDragActive = false;
+    inMemoryDragPayload = null;
+    didAnyDrop = false;
+    lastHover = null;
+  }, []);
 
   const renderNode = useCallback(
     (node: WorkspaceNode, path: SplitPath): React.ReactNode => {
@@ -441,8 +507,8 @@ export function PanelWorkspace() {
   );
 
   return (
-    <div style={styles.root}>
-      <div style={styles.fill}>{renderNode(state.root, [])}</div>
+    <div style={styles.root} id="panel-workspace-root">
+      <div style={styles.fill} id="panel-workspace-fill">{renderNode(state.root, [])}</div>
     </div>
   );
 }

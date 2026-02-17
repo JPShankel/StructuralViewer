@@ -1,10 +1,9 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Settings } from 'lucide-react';
+import React, { useEffect, useMemo } from 'react';
 
 import { useEcsStore } from '@/contexts/ECSContext';
 import { buildLayersIndex } from '@/runtime/ecs/layers-index';
 import { useLayersVisibilityStore, type LayersTreeArrangement } from '@/stores/layers-visibility-store';
-import { useViewOptionsStore } from '@/stores/view-options-store';
+
 import { sidebarTheme } from '../Shared/sidebar-theme';
 import { leftSidebarBorder } from '../Shared/left-sidebar-styles';
 
@@ -120,51 +119,6 @@ function GroupChevron({ open }: { open: boolean }) {
   );
 }
 
-function ViewOptionsGroup({
-  children,
-  defaultOpen = true,
-}: {
-  children: React.ReactNode;
-  defaultOpen?: boolean;
-}) {
-  const [open, setOpen] = useState(defaultOpen);
-  const triggerStyle: React.CSSProperties = {
-    display: 'flex',
-    alignItems: 'center',
-    gap: 8,
-    width: '100%',
-    padding: '6px 8px',
-    fontSize: 12,
-    fontWeight: 500,
-    color: sidebarTheme.foreground,
-    background: 'transparent',
-    border: 'none',
-    borderRadius: 4,
-    cursor: 'pointer',
-    textAlign: 'left',
-  };
-
-  return (
-    <div>
-      <button
-        type="button"
-        style={triggerStyle}
-        onClick={() => setOpen((o) => !o)}
-        aria-expanded={open}
-      >
-        {open ? (
-          <GroupChevron open={true} />
-        ) : (
-          <GroupChevron open={false} />
-        )}
-        <Settings size={14} style={{ flexShrink: 0 }} />
-        <span>View Options</span>
-      </button>
-      {open ? <div style={{ paddingLeft: 8 }}>{children}</div> : null}
-    </div>
-  );
-}
-
 export function LayersTab() {
   const ecsStatus = useEcsStore((s) => s.status);
   const entitiesByApplicationId = useEcsStore((s) => s.entitiesByApplicationId);
@@ -190,11 +144,6 @@ export function LayersTab() {
     if (!index) return;
     syncEntities(index.entities.map((e) => e.applicationId));
   }, [index, syncEntities]);
-
-  const physical = useViewOptionsStore((s) => s.physical);
-  const analytical = useViewOptionsStore((s) => s.analytical);
-  const setPhysical = useViewOptionsStore((s) => s.setPhysical);
-  const setAnalytical = useViewOptionsStore((s) => s.setAnalytical);
 
   const styles = useMemo(() => ({
     root: {
@@ -286,28 +235,6 @@ export function LayersTab() {
     return (
       <div style={styles.root}>
         <div style={styles.topSection}>
-          <ViewOptionsGroup>
-            <div style={{ padding: '8px 0', display: 'flex', flexDirection: 'column', gap: 8 }}>
-              <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, cursor: 'pointer' }}>
-                <input
-                  type="checkbox"
-                  checked={physical}
-                  onChange={(e) => setPhysical(e.target.checked)}
-                  style={{ accentColor: sidebarTheme.primary }}
-                />
-                <span>Physical</span>
-              </label>
-              <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, cursor: 'pointer' }}>
-                <input
-                  type="checkbox"
-                  checked={analytical}
-                  onChange={(e) => setAnalytical(e.target.checked)}
-                  style={{ accentColor: sidebarTheme.primary }}
-                />
-                <span>Analytical</span>
-              </label>
-            </div>
-          </ViewOptionsGroup>
           <div style={styles.optionsTreeLabel}>Options Tree</div>
         </div>
         <div style={{ padding: 8, ...styles.help }}>Load a project to see levels and entity visibility.</div>
@@ -319,28 +246,6 @@ export function LayersTab() {
     return (
       <div style={styles.root}>
         <div style={styles.topSection}>
-          <ViewOptionsGroup>
-            <div style={{ padding: '8px 0', display: 'flex', flexDirection: 'column', gap: 8 }}>
-              <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, cursor: 'pointer' }}>
-                <input
-                  type="checkbox"
-                  checked={physical}
-                  onChange={(e) => setPhysical(e.target.checked)}
-                  style={{ accentColor: sidebarTheme.primary }}
-                />
-                <span>Physical</span>
-              </label>
-              <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, cursor: 'pointer' }}>
-                <input
-                  type="checkbox"
-                  checked={analytical}
-                  onChange={(e) => setAnalytical(e.target.checked)}
-                  style={{ accentColor: sidebarTheme.primary }}
-                />
-                <span>Analytical</span>
-              </label>
-            </div>
-          </ViewOptionsGroup>
           <div style={styles.optionsTreeLabel}>Options Tree</div>
         </div>
         <div style={{ padding: 8, ...styles.help }}>No ECS index available.</div>
@@ -485,35 +390,9 @@ export function LayersTab() {
     );
   };
 
-  const viewOptionsBlock = (
-    <ViewOptionsGroup>
-      <div style={{ padding: '8px 0', display: 'flex', flexDirection: 'column', gap: 8 }}>
-        <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, cursor: 'pointer' }}>
-          <input
-            type="checkbox"
-            checked={physical}
-            onChange={(e) => setPhysical(e.target.checked)}
-            style={{ accentColor: sidebarTheme.primary }}
-          />
-          <span>Physical</span>
-        </label>
-        <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, cursor: 'pointer' }}>
-          <input
-            type="checkbox"
-            checked={analytical}
-            onChange={(e) => setAnalytical(e.target.checked)}
-            style={{ accentColor: sidebarTheme.primary }}
-          />
-          <span>Analytical</span>
-        </label>
-      </div>
-    </ViewOptionsGroup>
-  );
-
   return (
     <div style={styles.root}>
       <div style={styles.topSection}>
-        {viewOptionsBlock}
         <div style={styles.optionsTreeLabel}>Options Tree</div>
         <div style={styles.selectWrap}>
           <select

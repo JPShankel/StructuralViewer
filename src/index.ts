@@ -15,16 +15,16 @@ export { GenerationTab } from './components/Sidebars/LeftSidebar/generation-tab'
 export { RendersTab } from './components/Sidebars/LeftSidebar/renders-tab';
 
 // Host bridge (public embedding surface)
-export { createHedralViewerBridge } from './bridge/host-bridge';
-export type {
-  HedralHydrationEntityPayload,
-  HedralHydrationRequest,
-  HedralPingPayload,
-  HedralPingResponse,
-  HedralViewerBridge,
-  HedralViewerInput,
-  HedralViewerOutput,
-  HedralViewerReadyPayload,
+export {
+  createHedralViewerBridge,
+  type HedralHydrationEntityPayload,
+  type HedralHydrationRequest,
+  type HedralPingPayload,
+  type HedralPingResponse,
+  type HedralViewerBridge,
+  type HedralViewerInput,
+  type HedralViewerOutput,
+  type HedralViewerReadyPayload,
 } from './bridge/host-bridge';
 
 // Core contexts (optional host composition)
@@ -32,15 +32,23 @@ export {
   EcsProvider,
   useEcsApi,
   useEcsStore,
+  type EcsProviderProps, 
+  type EcsStoreApi
 } from './contexts/ECSContext';
-export type { EcsProviderProps, EcsStoreApi } from './contexts/ECSContext';
 
 export {
-  SelectionProvider,
+  createSelectionStore,
   useSelectionApi,
   useSelectionStore,
-} from './contexts/SelectionContext';
-export type {
-  SelectionProviderProps,
-  SelectionStoreApi,
-} from './contexts/SelectionContext';
+  type PickTarget,
+  type SelectionState,
+  type SelectionStore,
+} from './stores/selection-store';
+
+export {
+  ViewOptionsProvider,
+  useViewOptionsApi,
+  useViewOptionsStore,
+  type ViewOptionsProviderProps,
+  type ViewOptionsStoreApi,
+} from './contexts/ViewOptionsContext';

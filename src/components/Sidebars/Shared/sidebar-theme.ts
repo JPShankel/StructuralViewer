@@ -1,5 +1,5 @@
 /** Hex for Three.js scene background; matches app --background (oklch(0.2223 0.0060 271.1393)). */
-export const VIEWPORT_BACKGROUND_HEX = '#2e3038';
+export const VIEWPORT_BACKGROUND_HEX = '#0b0f17';
 
 export const sidebarTheme = {
   background: 'oklch(0.2011 0.0039 286.0396)',

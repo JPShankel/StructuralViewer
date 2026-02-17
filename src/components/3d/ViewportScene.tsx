@@ -1,0 +1,54 @@
+import { Suspense } from 'react';
+// import { useFrame, useThree } from '@react-three/fiber';
+import { View } from '@react-three/drei';
+
+import Loading from './Setup/Loading';
+import { EcsMeshEngine } from './EcsDataToThreeMeshPipeline/EcsMeshEngine';
+import Setup from './Setup/Setup';
+
+// enable to log draw calls, triangles, geometries, and textures
+// function RenderStatsLogger({ viewportId }: { viewportId: string }) {
+//   const gl = useThree((s) => s.gl);
+//   const frameCountRef = React.useRef(0);
+
+//   useFrame(() => {
+//     frameCountRef.current += 1;
+//     if (frameCountRef.current % 30 !== 0) return;
+
+//     const { calls, triangles } = gl.info.render;
+//     const { geometries, textures } = gl.info.memory;
+//     // eslint-disable-next-line no-console
+//     console.log('[ViewportScene render stats]', {
+//       viewportId,
+//       calls,
+//       triangles,
+//       geometries,
+//       textures,
+//     });
+//   });
+
+//   return null;
+// }
+
+export default function ViewportScene({ viewportId }: { viewportId: string }) {
+  return (
+    <View
+      // Important: this is an HTML tracking element that defines the scissor rect.
+      // It must take up the full viewport panel area.
+      style={{ width: '100%', height: '100%', background: 'transparent' }}
+      // Keep a stable id for debugging / querying.
+      id={`viewport-view-${viewportId}`}
+      // Used to distinguish real viewport views from other elements (e.g. #viewport-container).
+      data-viewport-view="true"
+    >
+      {/* <RenderStatsLogger viewportId={viewportId} /> */}
+      
+      <Setup />
+
+      <Suspense fallback={<Loading />}>
+        {/* Scene objects rendered in this viewport (replicated per <View> by design). */}
+        <EcsMeshEngine viewportId={viewportId} />
+      </Suspense>
+    </View>
+  );
+}

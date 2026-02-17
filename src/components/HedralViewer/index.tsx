@@ -1,21 +1,24 @@
 /**
  * HedralViewer - Root component
  */
-import React, { useEffect } from 'react';
-import * as THREE from 'three';
+import React from 'react';
 import { StandaloneShell } from './standalone-shell';
 import { EmbeddedShell } from './embedded-shell';
 import { BridgeConnector } from './bridge-connector';
 import { EcsProvider } from '@/contexts/ECSContext';
-import { SelectionProvider } from '@/contexts/SelectionContext';
+import { ViewOptionsProvider } from '@/contexts/ViewOptionsContext';
 import type { HedralViewerBridge } from '@/bridge/host-bridge';
+import { configureThreeGlobals } from '@/runtime/three/configure-three-globals';
+
+// One-time global Three.js setup for this runtime.
+configureThreeGlobals();
 
 export interface HedralViewerProps {
   mode: 'standalone' | 'embedded';
   bridge?: HedralViewerBridge;
   dbUrl?: string;
   autoHydrate?: boolean;
-  /** When true, do not wrap in EcsProvider/SelectionProvider; use the host's (e.g. ViewerV2LayoutWrapper). Required for geometry when host hydrates the outer store. */
+  /** When true, do not wrap in EcsProvider; use the host's provider composition. */
   skipProviders?: boolean;
 }
 
@@ -26,11 +29,6 @@ export const HedralViewer: React.FC<HedralViewerProps> = ({
   autoHydrate,
   skipProviders = false,
 }) => {
-  useEffect(() => {
-    // Ensure Z-up convention for embedded and standalone usage.
-    THREE.Object3D.DEFAULT_UP.set(0, 0, 1);
-  }, []);
-
   const resolvedAutoHydrate = autoHydrate ?? mode === 'standalone';
   const content = (
     <>
@@ -40,13 +38,15 @@ export const HedralViewer: React.FC<HedralViewerProps> = ({
   );
 
   if (skipProviders) {
-    return content;
+    return <ViewOptionsProvider>{content}</ViewOptionsProvider>;
   }
 
   return (
-    <EcsProvider dbUrl={dbUrl} autoHydrate={resolvedAutoHydrate}>
-      <SelectionProvider>{content}</SelectionProvider>
-    </EcsProvider>
+    <ViewOptionsProvider>
+      <EcsProvider dbUrl={dbUrl} autoHydrate={resolvedAutoHydrate}>
+        {content}
+      </EcsProvider>
+    </ViewOptionsProvider>
   );
 };
 
