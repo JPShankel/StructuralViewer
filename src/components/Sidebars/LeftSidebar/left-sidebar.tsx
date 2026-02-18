@@ -38,8 +38,6 @@ import {
   leftSidebarHelp,
   leftSidebarKv,
   leftSidebarPill,
-  leftSidebarCheckboxRow,
-  leftSidebarCheckbox,
 } from '../Shared/sidebar-styles';
 import styles from '../Shared/sidebar.module.css';
 
