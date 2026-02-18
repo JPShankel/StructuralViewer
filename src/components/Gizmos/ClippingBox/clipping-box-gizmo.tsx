@@ -4,6 +4,11 @@ import { TransformControls } from '@react-three/drei';
 import { useThree } from '@react-three/fiber';
 
 import { useClippingBoxStore, useGizmoKeyboardShortcuts } from '@/stores/clipping-box-store';
+import {
+  beginLiveClippingDrag,
+  endLiveClippingDrag,
+  updateLiveClippingTransform,
+} from '@/core/clipping/clipping-live-transform';
 
 function useStableEdgesGeometry() {
   return useMemo(() => {
@@ -27,6 +32,7 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
   }, [initViewportBox, viewportId]);
 
   const groupRef = useRef<THREE.Group>(null);
+  const isDraggingRef = useRef(false);
   const edges = useStableEdgesGeometry();
 
   // Register global keyboard shortcuts (uses reference counting to prevent duplicates)
@@ -34,9 +40,10 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
 
   useEffect(() => {
     return () => {
+      endLiveClippingDrag(viewportId);
       edges.dispose();
     };
-  }, [edges]);
+  }, [edges, viewportId]);
 
   const controls = useThree((s) => s.controls as any | undefined);
 
@@ -45,35 +52,60 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
       lineColor: '#6ea8ff',
     };
   }, []);
+  const transformMode = gizmoToolMode === 'scale' ? 'translate' : gizmoToolMode;
 
   if (!box?.enabled) return null;
 
+  const readTransform = (): {
+    position: [number, number, number];
+    rotation: [number, number, number];
+    size: [number, number, number];
+  } | null => {
+    const g = groupRef.current;
+    if (!g) return null;
+    return {
+      position: [g.position.x, g.position.y, g.position.z],
+      rotation: [g.rotation.x, g.rotation.y, g.rotation.z],
+      size: [g.scale.x, g.scale.y, g.scale.z],
+    };
+  };
+
   return (
     <TransformControls
-      mode={gizmoToolMode}
+      mode={transformMode}
       onMouseDown={() => {
+        isDraggingRef.current = true;
+        const initial = readTransform();
+        if (initial) beginLiveClippingDrag(viewportId, initial);
         if (controls && typeof controls === 'object' && 'enabled' in controls) {
           controls.enabled = false;
         }
       }}
       onMouseUp={() => {
+        isDraggingRef.current = false;
+        const finalTransform = readTransform();
+        if (finalTransform) setTransform(viewportId, finalTransform);
+        endLiveClippingDrag(viewportId);
         if (controls && typeof controls === 'object' && 'enabled' in controls) {
           controls.enabled = true;
         }
       }}
       onObjectChange={() => {
-        const g = groupRef.current;
-        if (!g) return;
-        setTransform(viewportId, {
-          position: [g.position.x, g.position.y, g.position.z],
-          rotation: [g.rotation.x, g.rotation.y, g.rotation.z],
-          size: [g.scale.x, g.scale.y, g.scale.z],
-        });
+        if (!isDraggingRef.current) return;
+        const next = readTransform();
+        if (!next) return;
+        updateLiveClippingTransform(viewportId, next);
       }}
     >
       <group ref={groupRef} position={box.position} rotation={box.rotation} scale={box.size} name="clipping-box">
         <lineSegments geometry={edges} frustumCulled={false} renderOrder={9999}>
-          <lineBasicMaterial color={styles.lineColor} transparent opacity={0.95} depthTest={false} />
+          <lineBasicMaterial
+            color={styles.lineColor}
+            transparent
+            opacity={0.95}
+            depthTest={false}
+            clippingPlanes={[]}
+          />
         </lineSegments>
       </group>
     </TransformControls>

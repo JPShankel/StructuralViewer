@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 
 import ViewportScene from '@/components/3d/ViewportScene';
 import { useViewOptionsStore } from '@/contexts/ViewOptionsContext';
+import { useClippingBoxStore } from '@/stores/clipping-box-store';
 
 export function ViewportPanel({ viewportId }: { viewportId: string }) {
   const viewportOptions = useViewOptionsStore(
@@ -9,6 +10,8 @@ export function ViewportPanel({ viewportId }: { viewportId: string }) {
   );
   const setPhysicalForViewport = useViewOptionsStore((s) => s.setPhysicalForViewport);
   const setAnalyticalForViewport = useViewOptionsStore((s) => s.setAnalyticalForViewport);
+  const clippingEnabled = useClippingBoxStore((s) => s.boxesByViewportId[viewportId]?.enabled ?? false);
+  const setClippingEnabled = useClippingBoxStore((s) => s.setEnabled);
   const physicalChecked = viewportOptions.physical;
   const analyticalChecked = viewportOptions.analytical;
 
@@ -46,6 +49,12 @@ export function ViewportPanel({ viewportId }: { viewportId: string }) {
         height: 13,
         accentColor: '#7bdff2',
       } as React.CSSProperties,
+      divider: {
+        width: 1,
+        height: 16,
+        background: 'rgba(255,255,255,0.2)',
+        marginInline: 2,
+      } as React.CSSProperties,
     };
   }, []);
 
@@ -73,6 +82,16 @@ export function ViewportPanel({ viewportId }: { viewportId: string }) {
             <span>Analytical</span>
           </label>
         </div>
+        <div style={styles.divider} />
+        <label style={styles.checkboxLabel}>
+          <input
+            type="checkbox"
+            style={styles.checkbox}
+            checked={clippingEnabled}
+            onChange={(e) => setClippingEnabled(viewportId, e.target.checked)}
+          />
+          <span>Clip</span>
+        </label>
       </div>
       <ViewportScene viewportId={viewportId} />
     </div>

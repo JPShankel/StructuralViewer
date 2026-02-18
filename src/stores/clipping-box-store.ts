@@ -21,7 +21,7 @@ const DEFAULT_BOX: ClippingBoxState = {
   mode: 'inside',
   position: [0, 0, 0.5],
   rotation: [0, 0, 0],
-  size: [2, 2, 2],
+  size: [100, 100, 20],
 };
 
 /** Creates a fresh ClippingBoxState with cloned arrays to avoid shared references */
