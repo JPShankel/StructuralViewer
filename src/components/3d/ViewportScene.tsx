@@ -4,7 +4,6 @@ import { View } from '@react-three/drei';
 import * as THREE from 'three';
 
 import { ClippingBoxGizmo } from '@/components/Gizmos/ClippingBox';
-import { makeClippingPlanesFromBox } from '@/core/clipping/clipping-box-planes';
 import { getLiveClippingTransform } from '@/core/clipping/clipping-live-transform';
 import { useClippingBoxStore } from '@/stores/clipping-box-store';
 import Setup from './Setup/Setup';
@@ -36,9 +35,6 @@ const MaterialSettings = {
     clipShadows: true,
     shadowSide: THREE.DoubleSide,
   },
-  mainMaterialB: {
-    color: '#ff9966',
-  },
   planeMaterial: {
     color: '#f5d142',
     roughness: 0.75,
@@ -55,19 +51,17 @@ function PlaneStencilGroup({
   geometry,
   plane,
   renderOrder,
-  position,
 }: {
   geometry: THREE.BufferGeometry;
   plane: THREE.Plane;
   renderOrder: number;
-  position: [number, number, number];
 }) {
   return (
     <group dispose={null}>
-      <mesh geometry={geometry} position={position} renderOrder={renderOrder}>
+      <mesh geometry={geometry} renderOrder={renderOrder}>
         <meshBasicMaterial {...MaterialSettings.baseMatSettings} {...MaterialSettings.mat0} clippingPlanes={[plane]} />
       </mesh>
-      <mesh geometry={geometry} position={position} renderOrder={renderOrder}>
+      <mesh geometry={geometry} renderOrder={renderOrder}>
         <meshBasicMaterial {...MaterialSettings.baseMatSettings} {...MaterialSettings.mat1} clippingPlanes={[plane]} />
       </mesh>
     </group>
@@ -78,42 +72,17 @@ function Clipper({ viewportId }: { viewportId: string }) {
   const gl = useThree((s) => s.gl);
   const initViewportBox = useClippingBoxStore((s) => s.initViewportBox);
   const enabled = useClippingBoxStore((s) => s.boxesByViewportId[viewportId]?.enabled ?? false);
-  const position = useClippingBoxStore(
+  const boxPosition = useClippingBoxStore(
     (s) => s.boxesByViewportId[viewportId]?.position ?? ([0, 0, 0.5] as [number, number, number])
   );
-  const rotation = useClippingBoxStore(
-    (s) => s.boxesByViewportId[viewportId]?.rotation ?? ([0, 0, 0] as [number, number, number])
-  );
-  const size = useClippingBoxStore(
-    (s) => s.boxesByViewportId[viewportId]?.size ?? ([100, 100, 20] as [number, number, number])
-  );
-  const persistedTransform = useMemo(() => ({ position, rotation, size }), [position, rotation, size]);
 
-  const meshDefs = useMemo(
-    () => [
-      {
-        key: 'clip-test-a',
-        geometry: new THREE.BoxGeometry(80, 80, 20),
-        position: [-60, 0, 10] as [number, number, number],
-        kind: 'standard' as const,
-      },
-      {
-        key: 'clip-test-b',
-        geometry: new THREE.BoxGeometry(80, 80, 20),
-        position: [60, 0, 10] as [number, number, number],
-        kind: 'lambert' as const,
-      },
-    ],
-    []
-  );
+  const clipGeometry = useMemo(() => new THREE.TorusKnotGeometry(40, 15, 220, 60), []);
   const capPlaneGeometry = useMemo(() => new THREE.PlaneGeometry(400, 400), []);
-  const clipPlanes = useMemo(
-    () => Array.from({ length: 6 }, () => new THREE.Plane(new THREE.Vector3(1, 0, 0), 0)),
-    []
-  );
+  const clipPlanes = useMemo(() => [new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0)], []);
   const planeMeshesRef = useRef<Array<THREE.Mesh | null>>([]);
   const tempPoint = useMemo(() => new THREE.Vector3(), []);
   const tempLookAt = useMemo(() => new THREE.Vector3(), []);
+  const TEST_PLANE_OFFSET = 20;
 
   useEffect(() => {
     initViewportBox(viewportId);
@@ -122,9 +91,9 @@ function Clipper({ viewportId }: { viewportId: string }) {
   useEffect(() => {
     return () => {
       capPlaneGeometry.dispose();
-      meshDefs.forEach((m) => m.geometry.dispose());
+      clipGeometry.dispose();
     };
-  }, [capPlaneGeometry, meshDefs]);
+  }, [capPlaneGeometry, clipGeometry]);
 
   useEffect(() => {
     if (gl instanceof THREE.WebGLRenderer) {
@@ -138,16 +107,21 @@ function Clipper({ viewportId }: { viewportId: string }) {
     if (!enabled) return;
 
     const live = getLiveClippingTransform(viewportId);
-    const activeTransform = live?.dragging && live.transform ? live.transform : persistedTransform;
-    const { planes } = makeClippingPlanesFromBox(activeTransform, 'inside');
+    const activeX =
+      live?.dragging && live.dragObject
+        ? live.dragObject.position.x
+        : live?.dragging && live.transform
+          ? live.transform.position[0]
+          : boxPosition[0];
 
-    for (let i = 0; i < clipPlanes.length; i++) {
-      clipPlanes[i].copy(planes[i]);
-      const planeMesh = planeMeshesRef.current[i];
-      if (!planeMesh) continue;
-      clipPlanes[i].coplanarPoint(tempPoint);
+    const plane = clipPlanes[0];
+    if (!plane) return;
+    plane.constant = activeX + TEST_PLANE_OFFSET;
+    const planeMesh = planeMeshesRef.current[0];
+    if (planeMesh) {
+      plane.coplanarPoint(tempPoint);
       planeMesh.position.copy(tempPoint);
-      tempLookAt.copy(tempPoint).sub(clipPlanes[i].normal);
+      tempLookAt.copy(tempPoint).sub(plane.normal);
       planeMesh.lookAt(tempLookAt);
     }
   });
@@ -159,15 +133,7 @@ function Clipper({ viewportId }: { viewportId: string }) {
           const renderOrder = index + 1;
           return (
             <group key={`plane-${index}`}>
-              {meshDefs.map((m) => (
-                <PlaneStencilGroup
-                  key={`${m.key}-stencil-${index}`}
-                  geometry={m.geometry}
-                  plane={plane}
-                  renderOrder={renderOrder}
-                  position={m.position}
-                />
-              ))}
+              <PlaneStencilGroup geometry={clipGeometry} plane={plane} renderOrder={renderOrder} />
               <mesh
                 geometry={capPlaneGeometry}
                 renderOrder={renderOrder + 0.1}
@@ -185,18 +151,9 @@ function Clipper({ viewportId }: { viewportId: string }) {
           );
         })}
 
-      {meshDefs.map((m) => (
-        <mesh key={m.key} geometry={m.geometry} position={m.position} castShadow>
-          {m.kind === 'standard' ? (
-            <meshStandardMaterial
-              clippingPlanes={enabled ? clipPlanes : []}
-              {...MaterialSettings.mainMaterialA}
-            />
-          ) : (
-            <meshLambertMaterial clippingPlanes={enabled ? clipPlanes : []} {...MaterialSettings.mainMaterialB} />
-          )}
-        </mesh>
-      ))}
+      <mesh geometry={clipGeometry} castShadow>
+        <meshStandardMaterial clippingPlanes={enabled ? clipPlanes : []} {...MaterialSettings.mainMaterialA} />
+      </mesh>
     </group>
   );
 }

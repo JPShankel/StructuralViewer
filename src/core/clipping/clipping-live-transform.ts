@@ -1,3 +1,5 @@
+import * as THREE from 'three';
+
 export type LiveClippingTransform = {
   position: [number, number, number];
   rotation: [number, number, number];
@@ -7,6 +9,7 @@ export type LiveClippingTransform = {
 type LiveClippingState = {
   dragging: boolean;
   transform: LiveClippingTransform | null;
+  dragObject: THREE.Object3D | null;
 };
 
 const liveByViewportId = new Map<string, LiveClippingState>();
@@ -21,7 +24,11 @@ function cloneTransform(t: LiveClippingTransform): LiveClippingTransform {
 
 export function beginLiveClippingDrag(viewportId: string, initial: LiveClippingTransform) {
   if (!viewportId) return;
-  liveByViewportId.set(viewportId, { dragging: true, transform: cloneTransform(initial) });
+  liveByViewportId.set(viewportId, {
+    dragging: true,
+    transform: cloneTransform(initial),
+    dragObject: null,
+  });
 }
 
 export function updateLiveClippingTransform(viewportId: string, next: LiveClippingTransform) {
@@ -34,6 +41,13 @@ export function updateLiveClippingTransform(viewportId: string, next: LiveClippi
 export function endLiveClippingDrag(viewportId: string) {
   if (!viewportId) return;
   liveByViewportId.delete(viewportId);
+}
+
+export function setLiveClippingDragObject(viewportId: string, object: THREE.Object3D | null) {
+  if (!viewportId) return;
+  const current = liveByViewportId.get(viewportId);
+  if (!current?.dragging) return;
+  current.dragObject = object;
 }
 
 export function getLiveClippingTransform(viewportId: string): LiveClippingState | null {

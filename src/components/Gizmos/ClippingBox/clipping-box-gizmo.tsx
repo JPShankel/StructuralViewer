@@ -1,12 +1,13 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { TransformControls } from '@react-three/drei';
-import { useThree } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 
 import { useClippingBoxStore, useGizmoKeyboardShortcuts } from '@/stores/clipping-box-store';
 import {
   beginLiveClippingDrag,
   endLiveClippingDrag,
+  setLiveClippingDragObject,
   updateLiveClippingTransform,
 } from '@/core/clipping/clipping-live-transform';
 
@@ -33,6 +34,7 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
 
   const groupRef = useRef<THREE.Group>(null);
   const isDraggingRef = useRef(false);
+  const dragInvalidateRafRef = useRef<number | null>(null);
   const edges = useStableEdgesGeometry();
 
   // Register global keyboard shortcuts (uses reference counting to prevent duplicates)
@@ -40,6 +42,10 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
 
   useEffect(() => {
     return () => {
+      if (dragInvalidateRafRef.current !== null) {
+        cancelAnimationFrame(dragInvalidateRafRef.current);
+        dragInvalidateRafRef.current = null;
+      }
       endLiveClippingDrag(viewportId);
       edges.dispose();
     };
@@ -54,8 +60,41 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
     };
   }, []);
   const transformMode = gizmoToolMode === 'scale' ? 'translate' : gizmoToolMode;
+  const DEBUG_AUTO_MOVE_BOX = true;
+  const AUTO_MOVE_AMPLITUDE = 80;
+  const AUTO_MOVE_SPEED = 0.5;
 
-  if (!box?.enabled) return null;
+  useLayoutEffect(() => {
+    if (!box) return;
+    const g = groupRef.current;
+    if (!g) return;
+    if (isDraggingRef.current) return;
+    g.position.set(box.position[0], box.position[1], box.position[2]);
+    g.rotation.set(box.rotation[0], box.rotation[1], box.rotation[2]);
+    g.scale.set(box.size[0], box.size[1], box.size[2]);
+    g.updateMatrixWorld(true);
+  }, [
+    box?.position[0],
+    box?.position[1],
+    box?.position[2],
+    box?.rotation[0],
+    box?.rotation[1],
+    box?.rotation[2],
+    box?.size[0],
+    box?.size[1],
+    box?.size[2],
+  ]);
+
+  const startDragInvalidateLoop = () => {
+    if (dragInvalidateRafRef.current !== null) return;
+    const tick = () => {
+      dragInvalidateRafRef.current = null;
+      if (!isDraggingRef.current) return;
+      invalidate();
+      dragInvalidateRafRef.current = requestAnimationFrame(tick);
+    };
+    dragInvalidateRafRef.current = requestAnimationFrame(tick);
+  };
 
   const readTransform = (): {
     position: [number, number, number];
@@ -71,13 +110,50 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
     };
   };
 
+  useFrame((state) => {
+    if (!box?.enabled) return;
+    if (!DEBUG_AUTO_MOVE_BOX) return;
+    const g = groupRef.current;
+    if (!g) return;
+
+    const t = state.clock.getElapsedTime();
+    const autoX = box.position[0] + AUTO_MOVE_AMPLITUDE * Math.sin(t * AUTO_MOVE_SPEED);
+    g.position.set(autoX, box.position[1], box.position[2]);
+    g.rotation.set(box.rotation[0], box.rotation[1], box.rotation[2]);
+    g.scale.set(box.size[0], box.size[1], box.size[2]);
+    g.updateMatrixWorld(true);
+
+    if (!isDraggingRef.current) {
+      isDraggingRef.current = true;
+      const initial = readTransform();
+      if (initial) {
+        beginLiveClippingDrag(viewportId, initial);
+        setLiveClippingDragObject(viewportId, g);
+      }
+    }
+
+    const next = readTransform();
+    if (next) updateLiveClippingTransform(viewportId, next);
+    invalidate();
+  });
+
+  if (!box?.enabled) return null;
+
   return (
     <TransformControls
+      enabled={!DEBUG_AUTO_MOVE_BOX}
       mode={transformMode}
       onMouseDown={() => {
         isDraggingRef.current = true;
         const initial = readTransform();
-        if (initial) beginLiveClippingDrag(viewportId, initial);
+        if (initial) {
+          beginLiveClippingDrag(viewportId, initial);
+          setLiveClippingDragObject(viewportId, groupRef.current);
+        }
+        // Debug: verify drag lifecycle starts and initial transform snapshot.
+        // eslint-disable-next-line no-console
+        // console.log('[gizmo] drag start', { viewportId, initial });
+        startDragInvalidateLoop();
         invalidate();
         if (controls && typeof controls === 'object' && 'enabled' in controls) {
           controls.enabled = false;
@@ -85,9 +161,17 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
       }}
       onMouseUp={() => {
         isDraggingRef.current = false;
+        if (dragInvalidateRafRef.current !== null) {
+          cancelAnimationFrame(dragInvalidateRafRef.current);
+          dragInvalidateRafRef.current = null;
+        }
         const finalTransform = readTransform();
         if (finalTransform) setTransform(viewportId, finalTransform);
+        setLiveClippingDragObject(viewportId, null);
         endLiveClippingDrag(viewportId);
+        // Debug: verify final commit path and ending transform snapshot.
+        // eslint-disable-next-line no-console
+        // console.log('[gizmo] drag end', { viewportId, finalTransform });
         invalidate();
         if (controls && typeof controls === 'object' && 'enabled' in controls) {
           controls.enabled = true;
@@ -101,7 +185,7 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
         invalidate();
       }}
     >
-      <group ref={groupRef} position={box.position} rotation={box.rotation} scale={box.size} name="clipping-box">
+      <group ref={groupRef} name="clipping-box">
         <lineSegments geometry={edges} frustumCulled={false} renderOrder={9999}>
           <lineBasicMaterial
             color={styles.lineColor}

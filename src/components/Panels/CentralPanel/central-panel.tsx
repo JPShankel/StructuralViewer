@@ -1,7 +1,9 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { PanelWorkspace } from '@/components/PanelSystem';
 import { WorkspaceCanvasHost } from '@/components/3d/WorkspaceCanvasHost';
+import { WorkspaceClippingCanvasHost } from '@/components/3d/WorkspaceClippingCanvasHost';
 import { sidebarTheme } from '@/components/Sidebars/Shared/sidebar-theme';
+import { useClippingBoxStore } from '@/stores/clipping-box-store';
 
 export function CentralPanel({
   rightSidebarOpen: _rightSidebarOpen,
@@ -15,6 +17,9 @@ export function CentralPanel({
   useState(null);
   const viewportContainerRef = useRef<HTMLDivElement>(null!);
   const viewportEventSourceRef = useRef<HTMLDivElement>(null!);
+  const clippingModeActive = useClippingBoxStore((s) =>
+    Object.values(s.boxesByViewportId).some((box) => !!box?.enabled)
+  );
 
   const styles = useMemo(() => {
     const border = '1px solid rgba(255,255,255,0.08)';
@@ -75,7 +80,11 @@ export function CentralPanel({
 
       <div style={styles.viewport} ref={viewportContainerRef} id="viewport-container">
         <div style={styles.viewportEventLayer} ref={viewportEventSourceRef} id="viewport-event-layer">
-          <WorkspaceCanvasHost eventSource={viewportEventSourceRef} />
+          {clippingModeActive ? (
+            <WorkspaceClippingCanvasHost eventSource={viewportEventSourceRef} />
+          ) : (
+            <WorkspaceCanvasHost eventSource={viewportEventSourceRef} />
+          )}
           <div style={styles.panelHost} id="panel-workspace-host">
             <PanelWorkspace />
           </div>
