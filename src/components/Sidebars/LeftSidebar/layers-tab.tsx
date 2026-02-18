@@ -5,7 +5,7 @@ import { useEcsStore } from '@/contexts/ECSContext';
 import { buildLayersIndex } from '@/runtime/ecs/layers-index';
 import { useLayersVisibilityStore, type LayersTreeArrangement } from '@/stores/layers-visibility-store';
 import { useViewOptionsStore } from '@/contexts/ViewOptionsContext';
-import styles from './left-sidebar.module.css';
+import styles from '../Shared/sidebar.module.css';
 
 const DEFAULT_VIEWPORT_ID = 'default';
 
