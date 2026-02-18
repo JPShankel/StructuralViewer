@@ -1,0 +1,161 @@
+.root {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--ls-bg);
+  color: var(--ls-fg);
+  border-radius: var(--ls-radius);
+  overflow: hidden;
+}
+
+.titleRow {
+  padding: 8px 12px;
+  flex-shrink: 0;
+}
+
+.title {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--ls-muted-fg);
+}
+
+.header {
+  padding: 8px 12px 6px;
+  border-bottom: var(--ls-border);
+}
+
+.headerTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.headerTitle {
+  font-size: 10px;
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+  color: var(--ls-muted-fg);
+}
+
+.brand {
+  font-size: 14px;
+  margin-top: 4px;
+  font-weight: 600;
+}
+
+.headerButton {
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 6px;
+  border: var(--ls-border);
+  background: var(--ls-accent-soft);
+  color: var(--ls-fg);
+  cursor: pointer;
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 1.1px;
+  user-select: none;
+}
+
+.headerButtons {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mainRow {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  padding: 0 4px 4px;
+}
+
+.tabStrip {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.tab {
+  width: 32px;
+  height: 32px;
+  border-radius: 6px 0 0 6px;
+  border: var(--ls-border);
+  border-right: var(--ls-border);
+  background: transparent;
+  color: var(--ls-muted-fg);
+  cursor: pointer;
+  user-select: none;
+  margin-right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.tabActive {
+  width: 36px;
+  border-right: none;
+  background: var(--ls-app-bg);
+  color: var(--ls-fg);
+  margin-right: -1px;
+  position: relative;
+  z-index: 10;
+}
+
+.tabWithTooltip {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.tooltip {
+  position: absolute;
+  left: 100%;
+  top: 50%;
+  transform: translateY(-50%);
+  margin-left: 8px;
+  padding: 6px 12px;
+  font-size: 12px;
+  background: var(--ls-fg);
+  color: var(--ls-bg);
+  border-radius: 6px;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 50;
+}
+
+.contentRow {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.contentPanel {
+  flex: 1 1 auto;
+  min-height: 0;
+  background: var(--ls-app-bg);
+  border: var(--ls-border);
+  border-radius: 0 6px 6px 0;
+  margin-left: -1px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.body {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 12px;
+  overflow: auto;
+}
+
+.bodyNoPadding {
+  padding: 0;
+}

@@ -24,9 +24,8 @@ import {
   leftSidebarHelp,
   leftSidebarKv,
   leftSidebarPill,
-  leftSidebarCheckboxRow,
-  leftSidebarCheckbox,
 } from '../Shared/left-sidebar-styles';
+import styles from './left-sidebar.module.css';
 
 type LeftTab = 'views' | 'layers' | 'design' | 'compute' | 'workflows' | 'generation' | 'renders';
 
@@ -81,170 +80,44 @@ export function LeftSidebar({
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  const styles = useMemo(() => {
-    const contentBg = sidebarTheme.appBackground;
-    return {
-      root: {
-        height: '100%',
-        display: 'flex',
-        flexDirection: 'column',
-        background: sidebarTheme.background,
-        color: sidebarTheme.foreground,
-        borderRadius: sidebarTheme.radius,
-        overflow: 'hidden',
-      } as React.CSSProperties,
-      titleRow: {
-        padding: '8px 12px',
-        flexShrink: 0,
-      } as React.CSSProperties,
-      title: {
-        fontSize: 12,
-        fontWeight: 600,
-        textTransform: 'uppercase',
-        letterSpacing: '0.05em',
-        color: sidebarTheme.mutedForeground,
-      } as React.CSSProperties,
-      header: {
-        padding: '8px 12px 6px',
-        borderBottom: leftSidebarBorder,
-      } as React.CSSProperties,
-      headerTop: {
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        gap: 8,
-      } as React.CSSProperties,
-      headerTitle: {
-        fontSize: 10,
-        letterSpacing: 1.4,
-        textTransform: 'uppercase',
-        color: sidebarTheme.mutedForeground,
-      } as React.CSSProperties,
-      brand: { fontSize: 14, marginTop: 4, fontWeight: 600 } as React.CSSProperties,
-      headerButton: {
-        height: 24,
-        padding: '0 10px',
-        borderRadius: 6,
-        border: leftSidebarBorder,
-        background: sidebarTheme.accentSoft,
-        color: sidebarTheme.foreground,
-        cursor: 'pointer',
-        fontSize: 10,
-        fontWeight: 600,
-        textTransform: 'uppercase',
-        letterSpacing: 1.1,
-        userSelect: 'none',
-      } as React.CSSProperties,
-      headerButtons: {
-        display: 'flex',
-        alignItems: 'center',
-        gap: 6,
-      } as React.CSSProperties,
-      mainRow: {
-        flex: 1,
-        minHeight: 0,
-        display: 'flex',
-        padding: '0 4px 4px',
-      } as React.CSSProperties,
-      tabStrip: {
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 2,
-        flexShrink: 0,
-      } as React.CSSProperties,
-      tab: (active: boolean) =>
-        ({
-          width: active ? 36 : 32,
-          height: 32,
-          borderRadius: '6px 0 0 6px',
-          border: leftSidebarBorder,
-          borderRight: active ? 'none' : leftSidebarBorder,
-          background: active ? contentBg : 'transparent',
-          color: active ? sidebarTheme.foreground : sidebarTheme.mutedForeground,
-          cursor: 'pointer',
-          userSelect: 'none',
-          marginRight: active ? -1 : 0,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          flexShrink: 0,
-          position: active ? ('relative' as const) : undefined,
-          zIndex: active ? 10 : undefined,
-        }) as React.CSSProperties,
-      tabWithTooltip: {
-        position: 'relative' as const,
-        flexShrink: 0,
-      } as React.CSSProperties,
-      tooltip: {
-        position: 'absolute' as const,
-        left: '100%',
-        top: '50%',
-        transform: 'translateY(-50%)',
-        marginLeft: 8,
-        padding: '6px 12px',
-        fontSize: 12,
-        background: sidebarTheme.foreground,
-        color: sidebarTheme.background,
-        borderRadius: 6,
-        whiteSpace: 'nowrap' as const,
-        pointerEvents: 'none' as const,
-        zIndex: 50,
-      } as React.CSSProperties,
-      contentRow: {
-        flex: '1 1 auto',
-        minWidth: 0,
-        minHeight: 0,
-        display: 'flex',
-        flexDirection: 'column',
-      } as React.CSSProperties,
-      contentPanel: {
-        flex: '1 1 auto',
-        minHeight: 0,
-        background: contentBg,
-        border: leftSidebarBorder,
-        borderRadius: '0 6px 6px 0',
-        marginLeft: -1,
-        overflow: 'hidden',
-        display: 'flex',
-        flexDirection: 'column',
-      } as React.CSSProperties,
-      body: {
-        flex: '1 1 auto',
-        minHeight: 0,
-        padding: 12,
-        overflow: 'auto',
-      } as React.CSSProperties,
-      sectionTitle: leftSidebarSectionTitle,
-      help: leftSidebarHelp,
-      kv: leftSidebarKv,
-      checkboxRow: leftSidebarCheckboxRow,
-      checkbox: leftSidebarCheckbox,
-      pill: leftSidebarPill,
-    };
-  }, []);
+  const themeVars = useMemo(
+    () =>
+      ({
+        '--ls-bg': sidebarTheme.background,
+        '--ls-fg': sidebarTheme.foreground,
+        '--ls-muted-fg': sidebarTheme.mutedForeground,
+        '--ls-border': leftSidebarBorder,
+        '--ls-radius': `${sidebarTheme.radius}px`,
+        '--ls-accent-soft': sidebarTheme.accentSoft,
+        '--ls-app-bg': sidebarTheme.appBackground,
+      }) as React.CSSProperties,
+    []
+  );
 
   return (
-    <aside style={styles.root} aria-label="Left sidebar">
+    <aside className={styles.root} style={themeVars} aria-label="Left sidebar">
       {isEmbedded ? (
-        <div style={styles.titleRow}>
-          <h2 style={styles.title}>viewer</h2>
+        <div className={styles.titleRow}>
+          <h2 className={styles.title}>viewer</h2>
         </div>
       ) : (
-        <div style={styles.header}>
-          <div style={styles.headerTop}>
-            <div style={styles.headerTitle}>Standalone</div>
+        <div className={styles.header}>
+          <div className={styles.headerTop}>
+            <div className={styles.headerTitle}>Standalone</div>
             {showHydrationControls && (
               <>
-                <div style={styles.headerButtons}>
+                <div className={styles.headerButtons}>
                   <button
-                    style={styles.headerButton}
+                    type="button"
+                    className={styles.headerButton}
                     onClick={() => void hydrateFromAssetDb()}
                     disabled={ecsStatus === 'loading'}
                   >
                     Default DB
                   </button>
                   <button
-                    style={styles.headerButton}
+                    type="button"
+                    className={styles.headerButton}
                     onClick={() => fileInputRef.current?.click()}
                     disabled={ecsStatus === 'loading'}
                   >
@@ -266,35 +139,36 @@ export function LeftSidebar({
               </>
             )}
           </div>
-          <div style={styles.brand}>Hedral Viewer</div>
+          <div className={styles.brand}>Hedral Viewer</div>
         </div>
       )}
 
-      <div style={styles.mainRow}>
-        <div style={styles.tabStrip} role="tablist" aria-label="Viewer tabs">
+      <div className={styles.mainRow}>
+        <div className={styles.tabStrip} role="tablist" aria-label="Viewer tabs">
           {LEFT_TABS.map((t) => {
             const Icon = t.icon;
             const showTooltip = tooltipTab === t.id;
+            const isActive = tab === t.id;
             return (
               <div
                 key={t.id}
-                style={styles.tabWithTooltip}
+                className={styles.tabWithTooltip}
                 onMouseEnter={() => setTooltipTab(t.id)}
                 onMouseLeave={() => setTooltipTab(null)}
               >
                 <button
                   type="button"
                   role="tab"
-                  aria-selected={tab === t.id}
+                  aria-selected={isActive}
                   aria-label={t.label}
                   title={t.label}
-                  style={styles.tab(tab === t.id)}
+                  className={`${styles.tab} ${isActive ? styles.tabActive : ''}`.trim()}
                   onClick={() => setTab(t.id)}
                 >
                   <Icon size={16} />
                 </button>
                 {showTooltip && (
-                  <span style={styles.tooltip} role="tooltip">
+                  <span className={styles.tooltip} role="tooltip">
                     {t.label}
                   </span>
                 )}
@@ -302,19 +176,19 @@ export function LeftSidebar({
             );
           })}
         </div>
-        <div style={styles.contentRow}>
-          <div style={styles.contentPanel} role="tabpanel" aria-label={LEFT_TABS.find((t) => t.id === tab)?.label}>
+        <div className={styles.contentRow}>
+          <div className={styles.contentPanel} role="tabpanel" aria-label={LEFT_TABS.find((t) => t.id === tab)?.label}>
             <div
-              style={
+              className={`${styles.body} ${
                 tab === 'views' ||
                 tab === 'design' ||
                 tab === 'compute' ||
                 tab === 'workflows' ||
                 tab === 'generation' ||
                 tab === 'renders'
-                  ? { ...styles.body, padding: 0 }
-                  : styles.body
-              }
+                  ? styles.bodyNoPadding
+                  : ''
+              }`.trim()}
             >
         {tab === 'layers' ? (
           <LayersTab />
@@ -332,26 +206,26 @@ export function LeftSidebar({
           rendersTabContent ?? <RendersTab />
         ) : (
           <>
-            <div style={styles.sectionTitle}>Left sidebar • {tab}</div>
-            <div style={styles.help}>
+            <div style={leftSidebarSectionTitle}>Left sidebar • {tab}</div>
+            <div style={leftSidebarHelp}>
               This is the standalone shell scaffold (ported from the prior UI’s 3-column structure). The Layers tab
               now implements a real visibility tree; other tabs are still placeholders.
             </div>
 
             <div style={{ height: 12 }} />
 
-            <div style={styles.sectionTitle}>ECS ingestion</div>
-            <div style={styles.kv}>status: {ecsStatus}</div>
-            <div style={styles.kv}>projects: {projectsCount}</div>
-            <div style={styles.kv}>activeProjectId: {activeProjectId ? activeProjectId.slice(0, 8) : '(none)'}</div>
-            {ecsError && <div style={{ ...styles.kv, color: '#ff8a8a' }}>error: {ecsError}</div>}
+            <div style={leftSidebarSectionTitle}>ECS ingestion</div>
+            <div style={leftSidebarKv}>status: {ecsStatus}</div>
+            <div style={leftSidebarKv}>projects: {projectsCount}</div>
+            <div style={leftSidebarKv}>activeProjectId: {activeProjectId ? activeProjectId.slice(0, 8) : '(none)'}</div>
+            {ecsError && <div style={{ ...leftSidebarKv, color: '#ff8a8a' }}>error: {ecsError}</div>}
             <div style={{ height: 10 }} />
 
-            <div style={styles.kv}>
+            <div style={leftSidebarKv}>
               {Object.keys(entityCountsByType)
                 .sort()
                 .map((k) => (
-                  <span key={k} style={styles.pill}>
+                  <span key={k} style={leftSidebarPill}>
                     {k}: {entityCountsByType[k]}
                   </span>
                 ))}
@@ -360,9 +234,9 @@ export function LeftSidebar({
             <div style={{ height: 12 }} />
 
             <div>
-              <span style={styles.pill}>Drag/drop</span>
-              <span style={styles.pill}>Search</span>
-              <span style={styles.pill}>Filters</span>
+              <span style={leftSidebarPill}>Drag/drop</span>
+              <span style={leftSidebarPill}>Search</span>
+              <span style={leftSidebarPill}>Filters</span>
             </div>
           </>
         )}
