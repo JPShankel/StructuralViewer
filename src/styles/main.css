@@ -1,3 +1,10 @@
+/* Full-height root for 3-column layout */
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
 .stats {
     position: absolute !important;
     top: auto !important;

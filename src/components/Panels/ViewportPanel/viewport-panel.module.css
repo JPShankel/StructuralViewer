@@ -1,0 +1,5 @@
+/* Scoped styles for ViewportPanel. Add classes here and use them in viewport-panel.tsx via styles.className. */
+.root {
+  width: 100%;
+  height: 100%;
+}
