@@ -1,3 +1,4 @@
+import { createElement, Fragment, type ReactNode } from 'react';
 import { createStore } from 'zustand/vanilla';
 import { useStore } from 'zustand';
 
@@ -47,4 +48,11 @@ export function useSelectionApi() {
   return selectionStore;
 }
 
+export interface SelectionProviderProps {
+  children: ReactNode;
+}
 
+/** No-op wrapper for API compatibility; selection uses a singleton store. */
+export function SelectionProvider({ children }: SelectionProviderProps) {
+  return createElement(Fragment, null, children);
+}
