@@ -46,6 +46,7 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
   }, [edges, viewportId]);
 
   const controls = useThree((s) => s.controls as any | undefined);
+  const invalidate = useThree((s) => s.invalidate);
 
   const styles = useMemo(() => {
     return {
@@ -77,6 +78,7 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
         isDraggingRef.current = true;
         const initial = readTransform();
         if (initial) beginLiveClippingDrag(viewportId, initial);
+        invalidate();
         if (controls && typeof controls === 'object' && 'enabled' in controls) {
           controls.enabled = false;
         }
@@ -86,6 +88,7 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
         const finalTransform = readTransform();
         if (finalTransform) setTransform(viewportId, finalTransform);
         endLiveClippingDrag(viewportId);
+        invalidate();
         if (controls && typeof controls === 'object' && 'enabled' in controls) {
           controls.enabled = true;
         }
@@ -95,6 +98,7 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
         const next = readTransform();
         if (!next) return;
         updateLiveClippingTransform(viewportId, next);
+        invalidate();
       }}
     >
       <group ref={groupRef} position={box.position} rotation={box.rotation} scale={box.size} name="clipping-box">
