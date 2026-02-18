@@ -19,7 +19,7 @@ export type ClippingBoxState = {
 const DEFAULT_BOX: ClippingBoxState = {
   enabled: false,
   mode: 'inside',
-  position: [0, 0, 0.5],
+  position: [0, 0, 0],
   rotation: [0, 0, 0],
   size: [100, 100, 20],
 };

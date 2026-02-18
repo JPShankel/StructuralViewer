@@ -94,13 +94,13 @@ function Clipper({ viewportId }: { viewportId: string }) {
       {
         key: 'clip-test-a',
         geometry: new THREE.BoxGeometry(80, 80, 20),
-        position: [-30, 0, 10] as [number, number, number],
+        position: [-60, 0, 10] as [number, number, number],
         kind: 'standard' as const,
       },
       {
         key: 'clip-test-b',
         geometry: new THREE.BoxGeometry(80, 80, 20),
-        position: [30, 0, 10] as [number, number, number],
+        position: [60, 0, 10] as [number, number, number],
         kind: 'lambert' as const,
       },
     ],
