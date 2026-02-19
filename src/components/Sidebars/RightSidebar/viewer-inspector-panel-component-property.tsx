@@ -6,6 +6,12 @@
 import React, { useMemo, useState } from 'react';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { validate as isUuid } from 'uuid';
+import {
+  formatDistanceToNow,
+  isHexColor,
+  isIsoDateString,
+  shouldAutoExpandUuid,
+} from '@/utils/ecs-component-property-utils';
 import { CopyButton } from '../copy-button';
 import { Text } from '../value-text';
 import { useInspectorContext } from './inspector-context';
@@ -19,51 +25,12 @@ interface ViewerInspectorPanelComponentPropertyProps {
   onEntitySelect?: (applicationId: string) => void;
 }
 
-function isIsoDateString(value: string): boolean {
-  if (!/^\d{4}-\d{2}-\d{2}/.test(value)) return false;
-  const date = new Date(value);
-  if (isNaN(date.getTime())) return false;
-  if (value.includes('T') && !/T\d{2}:\d{2}:\d{2}/.test(value)) return false;
-  return true;
-}
-
-/** Simple "X ago" relative time; avoids date-fns dependency. */
-function formatDistanceToNow(date: Date, options?: { addSuffix?: boolean }): string {
-  const now = Date.now();
-  const diffMs = now - date.getTime();
-  const absSec = Math.floor(Math.abs(diffMs) / 1000);
-  const absMin = Math.floor(absSec / 60);
-  const absHour = Math.floor(absMin / 60);
-  const absDay = Math.floor(absHour / 24);
-  let label: string;
-  if (absSec < 60) label = 'less than a minute';
-  else if (absMin < 60) label = absMin === 1 ? '1 minute' : `${absMin} minutes`;
-  else if (absHour < 24) label = absHour === 1 ? '1 hour' : `${absHour} hours`;
-  else if (absDay < 30) label = absDay === 1 ? '1 day' : `${absDay} days`;
-  else label = 'over a month ago';
-  return options?.addSuffix !== false ? (diffMs >= 0 ? `${label} ago` : `in ${label}`) : label;
-}
-
-function isHexColor(value: string): boolean {
-  return /^#[0-9a-f]{3}$|^#[0-9a-f]{6}$/i.test(value);
-}
-
 function PropertyRow({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className={styles.propertyRow}>
       <div className={styles.propertyLabel}>{label}</div>
       <div className={styles.propertyValue}>{children}</div>
     </div>
-  );
-}
-
-function shouldAutoExpandUuid(label: string): boolean {
-  const l = label.trim().toLowerCase();
-  return (
-    l === 'profile entity id' ||
-    l.endsWith(' profile entity id') ||
-    l === 'material entity id' ||
-    l.endsWith(' material entity id')
   );
 }
 
