@@ -6,6 +6,7 @@
 import React, { useMemo, useState } from 'react';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { CopyButton } from '../copy-button';
+import { Text } from '../value-text';
 import { useInspectorContext } from './inspector-context';
 import { getComponentRenderer } from './viewer-inspector-panel-component';
 import styles from './right-sidebar.module.css';
@@ -59,14 +60,6 @@ function PropertyRow({ label, children }: { label: string; children: React.React
   );
 }
 
-function ValueText({ children, mono = true, title }: { children: React.ReactNode; mono?: boolean; title?: string }) {
-  return (
-    <div className={mono ? styles.valueText : styles.valueTextInherit} title={title}>
-      {children}
-    </div>
-  );
-}
-
 function shouldAutoExpandUuid(label: string): boolean {
   const l = label.trim().toLowerCase();
   return (
@@ -109,10 +102,10 @@ function UuidInlineEntityRow({
   if (!entity) {
     return (
       <PropertyRow label={label}>
-        <ValueText title={`Entity ${applicationId}`}>
+        <Text title={`Entity ${applicationId}`}>
           <span className={styles.mutedSpan}>{applicationId}</span>
           {unit && <span className={styles.unitSpan}>{unit}</span>}
-        </ValueText>
+        </Text>
       </PropertyRow>
     );
   }
@@ -120,10 +113,10 @@ function UuidInlineEntityRow({
   if (!isExpandable) {
     return (
       <PropertyRow label={label}>
-        <ValueText title={applicationId}>
+        <Text title={applicationId}>
           {applicationId}
           {unit && <span className={styles.unitSpan}>{unit}</span>}
-        </ValueText>
+        </Text>
       </PropertyRow>
     );
   }
@@ -132,10 +125,10 @@ function UuidInlineEntityRow({
     return (
       <div className={styles.uuidRowBorder}>
         <PropertyRow label={label}>
-          <ValueText title={applicationId}>
+          <Text title={applicationId}>
             {applicationId}
             {unit && <span className={styles.unitSpan}>{unit}</span>}
-          </ValueText>
+          </Text>
         </PropertyRow>
         {content}
       </div>
@@ -153,7 +146,7 @@ function UuidInlineEntityRow({
           title={open ? 'Collapse' : 'Expand'}
         >
           {open ? <ChevronDown className={styles.chevron} /> : <ChevronRight className={styles.chevron} />}
-          <ValueText title={applicationId}>{applicationId}</ValueText>
+          <Text title={applicationId}>{applicationId}</Text>
           {unit && <span className={styles.unitSpanShrink}>{unit}</span>}
         </button>
       </div>
@@ -190,7 +183,7 @@ export function ViewerInspectorPanelComponentProperty({
       <PropertyRow label={label}>
         <div className={styles.colorRow}>
           <div className={styles.colorSwatch} style={{ backgroundColor: valueString }} title={`Color: ${valueString}`} />
-          <ValueText title={valueString}>{valueString}</ValueText>
+          <Text title={valueString}>{valueString}</Text>
           <CopyButton value={valueString} label={label} variant="icon" />
           {unit && <span className={styles.unitSpanShrink}>{unit}</span>}
         </div>
@@ -204,10 +197,10 @@ export function ViewerInspectorPanelComponentProperty({
 
   return (
     <PropertyRow label={label}>
-      <ValueText mono={!isFormattedDate} title={valueString}>
+      <Text mono={!isFormattedDate} title={valueString}>
         {displayValue}
         {unit && <span className={styles.unitSpan}>{unit}</span>}
-      </ValueText>
+      </Text>
     </PropertyRow>
   );
 }
