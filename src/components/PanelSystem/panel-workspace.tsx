@@ -232,7 +232,15 @@ function LeafPanel({
       <div
         className={styles.body}
         onClickCapture={
-          isViewportTab && activeTab ? () => onSetActiveViewport(activeTab.id) : undefined
+          isViewportTab && activeTab
+            ? (e) => {
+                const el = e.target as Node;
+                if (el && 'closest' in el && typeof (el as HTMLElement).closest === 'function') {
+                  if ((el as HTMLElement).closest('input, button, select, textarea, [role="checkbox"]')) return;
+                }
+                onSetActiveViewport(activeTab.id);
+              }
+            : undefined
         }
       >
         <div className={styles.content}>{activeTab && def ? def.render(activeTab) : null}</div>
