@@ -11,7 +11,7 @@
  */
 
 import React, { useMemo, useState } from 'react';
-import { SelectedEntityInspector } from '@/components/Inspectors/SelectedEntityInspector/selected-entity-inspector';
+import { ViewerInspectorPanel } from '@/components/Inspectors/ViewerInspector';
 import { sidebarTheme } from '@/components/Sidebars/Shared/sidebar-styles';
 
 type RightTab = 'inspector' | 'insights';
@@ -121,7 +121,7 @@ export function RightSidebar({ onClose }: { onClose?: () => void }) {
 
         <div style={styles.body}>
           {tab === 'inspector' ? (
-            <SelectedEntityInspector />
+            <ViewerInspectorPanel />
           ) : (
             <>
               <div style={styles.sectionTitle}>Insights</div>

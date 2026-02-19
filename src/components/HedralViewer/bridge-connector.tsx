@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useEcsApi } from '@/contexts/ECSContext';
+import { useSelectionApi } from '@/stores/selection-store';
 import type {
   HedralHydrationRequest,
   HedralPingPayload,
@@ -62,6 +63,7 @@ async function hydrateFromRequest(
 
 export function BridgeConnector({ bridge }: { bridge?: HedralViewerBridge }) {
   const ecsApi = useEcsApi();
+  const selectionApi = useSelectionApi();
 
   useEffect(() => {
     if (!bridge) return;
@@ -79,6 +81,9 @@ export function BridgeConnector({ bridge }: { bridge?: HedralViewerBridge }) {
         const ecs = ecsApi.getState();
         await hydrateFromRequest(request, ecs.hydrateFromAssetDb, ecs.hydrateFromBytes, ecs.hydrateFromEntities);
       },
+      setSelectedEntity: (applicationId: string) => {
+        selectionApi.getState().setSelected({ applicationId, meshKey: applicationId });
+      },
     };
 
     bridge.input = input;
@@ -92,7 +97,7 @@ export function BridgeConnector({ bridge }: { bridge?: HedralViewerBridge }) {
         bridge.input = null;
       }
     };
-  }, [bridge, ecsApi]);
+  }, [bridge, ecsApi, selectionApi]);
 
   return null;
 }
