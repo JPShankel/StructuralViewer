@@ -3,7 +3,8 @@ import type { DragPayload, LeafNode, PanelId, SplitNode, SplitPath, WorkspaceNod
 import { createInitialWorkspaceState, workspaceReducer, type TileSide } from './workspace-reducer';
 import { getPanelDefinition } from './panel-registry';
 import { useViewOptionsStore } from '@/contexts/ViewOptionsContext';
-import { sidebarTheme } from '@/components/Sidebars/Shared/sidebar-styles';
+
+import styles from './panel-workspace.module.css';
 
 const DRAG_MIME = 'application/x-hedral-panel-dnd';
 
@@ -95,117 +96,17 @@ function LeafPanel({
 
   const [dragOverSide, setDragOverSide] = useState<TileSide | null>(null);
 
-  const styles = useMemo(() => {
-    const border = `1px solid ${sidebarTheme.borderSubtle}`;
-    const muted = sidebarTheme.mutedForeground;
-    const activeBorder = '2px solid rgba(110,168,255,0.85)';
-    return {
-      root: {
-        width: '100%',
-        height: '100%',
-        display: 'flex',
-        flexDirection: 'column',
-        minWidth: 0,
-        minHeight: 0,
-        border: isActiveViewport ? activeBorder : border,
-        borderRadius: 10,
-        overflow: 'hidden',
-        boxShadow: isActiveViewport ? '0 0 0 1px rgba(110,168,255,0.4)' : undefined,
-        // For viewport tabs, keep the panel body transparent so the shared canvas can show through.
-        background: isViewportTab ? 'transparent' : 'rgba(255,255,255,0.02)',
-      } as React.CSSProperties,
-      header: {
-        height: 36,
-        display: 'flex',
-        alignItems: 'center',
-        gap: 8,
-        padding: '0 8px',
-        borderBottom: border,
-        background: 'oklch(0.2223 0.0060 271.1393 / 0.6)',
-        userSelect: 'none',
-      } as React.CSSProperties,
-      dragHandle: {
-        width: 20,
-        height: 20,
-        borderRadius: 6,
-        border,
-        background: sidebarTheme.accentSoft,
-        color: muted,
-        display: 'grid',
-        placeItems: 'center',
-        cursor: 'grab',
-        flex: '0 0 auto',
-      } as React.CSSProperties,
-      tabs: { display: 'flex', alignItems: 'center', gap: 6, minWidth: 0, flex: '1 1 auto' } as React.CSSProperties,
-      tab: (active: boolean) =>
-        ({
-          height: 24,
-          maxWidth: 220,
-          padding: '0 8px',
-          borderRadius: 8,
-          border,
-          background: active ? 'rgba(255,255,255,0.12)' : 'transparent',
-          color: active ? '#e7eaf3' : muted,
-          fontSize: 12,
-          cursor: 'pointer',
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: 6,
-          overflow: 'hidden',
-          textOverflow: 'ellipsis',
-          whiteSpace: 'nowrap',
-        }) as React.CSSProperties,
-      close: {
-        width: 16,
-        height: 16,
-        borderRadius: 6,
-        border,
-        background: 'rgba(255,255,255,0.06)',
-        color: muted,
-        display: 'grid',
-        placeItems: 'center',
-        cursor: 'pointer',
-        lineHeight: 1,
-        fontSize: 11,
-      } as React.CSSProperties,
-      plus: {
-        height: 24,
-        width: 28,
-        borderRadius: 8,
-        border,
-        background: 'rgba(255,255,255,0.06)',
-        color: muted,
-        cursor: 'pointer',
-        flex: '0 0 auto',
-      } as React.CSSProperties,
-      body: { position: 'relative', flex: '1 1 auto', minHeight: 0 } as React.CSSProperties,
-      content: { position: 'relative', height: '100%', width: '100%' } as React.CSSProperties,
-      dropZone: (side: TileSide) =>
-        ({
-          position: 'absolute',
-          ...(side === 'left' ? { left: 0, top: 0, bottom: 0, width: '18%' } : {}),
-          ...(side === 'right' ? { right: 0, top: 0, bottom: 0, width: '18%' } : {}),
-          ...(side === 'top' ? { left: 0, right: 0, top: 0, height: '18%' } : {}),
-          ...(side === 'bottom' ? { left: 0, right: 0, bottom: 0, height: '18%' } : {}),
-          outline: dragOverSide === side ? '2px solid rgba(110,168,255,0.75)' : '2px solid transparent',
-          background: dragOverSide === side ? sidebarTheme.accentSoft : 'transparent',
-          pointerEvents: isAnyDragActive ? 'auto' : 'none',
-          zIndex: isAnyDragActive ? 1 : -1,
-        }) as React.CSSProperties,
-      hint: {
-        position: 'absolute',
-        left: 8,
-        top: 8,
-        padding: '4px 8px',
-        borderRadius: 10,
-        border,
-        background: 'oklch(0.2223 0.0060 271.1393 / 0.65)',
-        color: muted,
-        fontSize: 11,
-        pointerEvents: 'none',
-      } as React.CSSProperties,
-    };
-  }, [dragOverSide, isAnyDragActive, isViewportTab, isActiveViewport]);
+  const leafRootClass = useMemo(
+    () =>
+      [
+        styles.leafRoot,
+        isActiveViewport && styles.leafRootActiveViewport,
+        isViewportTab && styles.leafRootViewportTab,
+      ]
+        .filter(Boolean)
+        .join(' '),
+    [isActiveViewport, isViewportTab]
+  );
 
   const onTabDragStart = useCallback(
     (e: React.DragEvent, tabId: string) => {
@@ -264,9 +165,9 @@ function LeafPanel({
   );
 
   return (
-      <div style={styles.root}>
+    <div className={leafRootClass}>
       <div
-        style={styles.header}
+        className={styles.header}
         onDragOver={onHeaderDragOver}
         onDrop={onHeaderDropLocal}
         onClick={
@@ -275,7 +176,7 @@ function LeafPanel({
       >
         <div
           draggable
-          style={styles.dragHandle}
+          className={styles.dragHandle}
           onDragStart={(e) => {
             onBeginAnyDrag();
             onBeginPanelDrag(e, leaf.panelId);
@@ -285,12 +186,12 @@ function LeafPanel({
         >
           ::
         </div>
-        <div style={styles.tabs}>
+        <div className={styles.tabs}>
           {leaf.tabs.map((t) => (
             <div
               key={t.id}
               draggable
-              style={styles.tab(t.id === leaf.activeTabId)}
+              className={`${styles.tab} ${t.id === leaf.activeTabId ? styles.tabActive : ''}`}
               onClick={(e) => {
                 e.stopPropagation();
                 onActivateTab(leaf.panelId, t.id);
@@ -299,10 +200,10 @@ function LeafPanel({
               onDragEnd={onEndAnyDrag}
               title="Drag tab to move/tile"
             >
-              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{t.title}</span>
+              <span className={styles.tabLabel}>{t.title}</span>
               {canCloseTabs && (
                 <span
-                  style={styles.close}
+                  className={styles.close}
                   onClick={(e) => {
                     e.stopPropagation();
                     onCloseTab(leaf.panelId, t.id);
@@ -316,7 +217,8 @@ function LeafPanel({
           ))}
         </div>
         <button
-          style={styles.plus}
+          type="button"
+          className={styles.plus}
           onClick={(e) => {
             e.stopPropagation();
             onAddTab(leaf.panelId);
@@ -328,19 +230,26 @@ function LeafPanel({
       </div>
 
       <div
-        style={styles.body}
+        className={styles.body}
         onClickCapture={
           isViewportTab && activeTab ? () => onSetActiveViewport(activeTab.id) : undefined
         }
       >
-        <div style={styles.content}>{activeTab && def ? def.render(activeTab) : null}</div>
+        <div className={styles.content}>{activeTab && def ? def.render(activeTab) : null}</div>
 
         {/* Edge drop zones for tiling */}
-        {(['left', 'right', 'top', 'bottom'] as TileSide[]).map((side) => (
-          <div key={side} style={styles.dropZone(side)} {...makeZoneHandlers(side)} />
-        ))}
+        {(['left', 'right', 'top', 'bottom'] as TileSide[]).map((side) => {
+          const sideClass = { left: styles.dropZoneLeft, right: styles.dropZoneRight, top: styles.dropZoneTop, bottom: styles.dropZoneBottom }[side];
+          return (
+            <div
+              key={side}
+              className={`${styles.dropZone} ${sideClass} ${isAnyDragActive ? styles.dropZoneVisible : ''} ${dragOverSide === side ? styles.dropZoneHover : ''}`}
+              {...makeZoneHandlers(side)}
+            />
+          );
+        })}
 
-        <div style={styles.hint}>Drop tab on edges to tile • Drop on header to merge</div>
+        <div className={styles.hint}>Drop tab on edges to tile • Drop on header to merge</div>
       </div>
     </div>
   );
@@ -357,42 +266,8 @@ function SplitView({
   onResize: (path: SplitPath, ratio: number) => void;
   renderNode: (node: WorkspaceNode, path: SplitPath) => React.ReactNode;
 }) {
-  const styles = useMemo(() => {
-    const bar = 'rgba(255,255,255,0.06)';
-    return {
-      root: {
-        width: '100%',
-        height: '100%',
-        display: 'flex',
-        flexDirection: node.direction === 'row' ? 'row' : 'column',
-        minWidth: 0,
-        minHeight: 0,
-        gap: 8,
-      } as React.CSSProperties,
-      a: {
-        flex: `${node.ratio} 1 0%`,
-        minWidth: 0,
-        minHeight: 0,
-        display: 'flex',
-      } as React.CSSProperties,
-      b: {
-        flex: `${1 - node.ratio} 1 0%`,
-        minWidth: 0,
-        minHeight: 0,
-        display: 'flex',
-      } as React.CSSProperties,
-      handle: {
-        // flex: '0 0 auto',
-        display: 'flex',
-        width: node.direction === 'row' ? 6 : 'auto',
-        height: node.direction === 'col' ? 6 : 'auto',
-        cursor: node.direction === 'row' ? 'col-resize' : 'row-resize',
-        background: bar,
-        borderRadius: 999,
-        touchAction: 'none',
-      } as React.CSSProperties,
-    };
-  }, [node.direction, node.ratio]);
+  const splitRootClass = `${styles.splitRoot} ${node.direction === 'row' ? styles.splitRootRow : styles.splitRootCol}`;
+  const handleClass = `${styles.splitHandle} ${node.direction === 'row' ? styles.splitHandleRow : styles.splitHandleCol}`;
 
   const onPointerDown = useCallback(
     (e: React.PointerEvent) => {
@@ -425,10 +300,14 @@ function SplitView({
   );
 
   return (
-    <div style={styles.root}>
-      <div style={styles.a}>{renderNode(node.a, [...path, 'a'])}</div>
-      <div style={styles.handle} onPointerDown={onPointerDown} />
-      <div style={styles.b}>{renderNode(node.b, [...path, 'b'])}</div>
+    <div className={splitRootClass}>
+      <div className={styles.splitA} style={{ flex: `${node.ratio} 1 0%` }}>
+        {renderNode(node.a, [...path, 'a'])}
+      </div>
+      <div className={handleClass} onPointerDown={onPointerDown} />
+      <div className={styles.splitB} style={{ flex: `${1 - node.ratio} 1 0%` }}>
+        {renderNode(node.b, [...path, 'b'])}
+      </div>
     </div>
   );
 }
@@ -438,16 +317,6 @@ export function PanelWorkspace() {
   const totalTabs = useMemo(() => countTabs(state.root), [state.root]);
   const [isAnyDragActive, setIsAnyDragActive] = useState(false);
   const clearViewportOptions = useViewOptionsStore((s) => s.clearViewportOptions);
-
-  const styles = useMemo(() => {
-    return {
-      // IMPORTANT:
-      // Keep workspace background transparent so the shared canvas (behind the HTML panels) is visible.
-      // The owning container (`CentralPanel`) and/or the canvas clear color should provide the base background.
-      root: { width: '100%', height: '100%', padding: 8, boxSizing: 'border-box', minWidth: 0, minHeight: 0 } as React.CSSProperties,
-      fill: { width: '100%', height: '100%', minWidth: 0, minHeight: 0 } as React.CSSProperties,
-    };
-  }, []);
 
   const onAddTab = useCallback((panelId: PanelId) => {
     dispatch({ type: 'ADD_TAB', panelId, panelType: 'viewport' });
@@ -542,8 +411,10 @@ export function PanelWorkspace() {
   );
 
   return (
-    <div style={styles.root} id="panel-workspace-root">
-      <div style={styles.fill} id="panel-workspace-fill">{renderNode(state.root, [])}</div>
+    <div className={styles.root} id="panel-workspace-root">
+      <div className={styles.fill} id="panel-workspace-fill">
+        {renderNode(state.root, [])}
+      </div>
     </div>
   );
 }
