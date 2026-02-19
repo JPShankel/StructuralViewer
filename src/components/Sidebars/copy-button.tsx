@@ -5,7 +5,7 @@ import styles from './copy-button.module.css';
 export interface CopyButtonProps {
   value: string;
   label?: string;
-  variant?: 'icon' | 'text';
+  variant?: 'icon' | 'iconSmall' | 'text';
 }
 
 export function CopyButton({ value, label = 'value', variant = 'icon' }: CopyButtonProps) {
@@ -24,25 +24,28 @@ export function CopyButton({ value, label = 'value', variant = 'icon' }: CopyBut
   };
 
   const title = copied ? 'Copied!' : (variant === 'text' ? `Copy ${label}` : 'Copy value');
-  const isIcon = variant === 'icon';
+  const isIcon = variant === 'icon' || variant === 'iconSmall';
+  const isSmall = variant === 'iconSmall';
+
+  const buttonClass =
+    variant === 'text'
+      ? copied
+        ? `${styles.copyButtonText} ${styles.copyButtonTextCopied}`
+        : styles.copyButtonText
+      : isSmall
+        ? copied
+          ? `${styles.copyButtonIconSmall} ${styles.copyButtonIconSmallCopied}`
+          : styles.copyButtonIconSmall
+        : copied
+          ? `${styles.copyButtonIcon} ${styles.copyButtonIconCopied}`
+          : styles.copyButtonIcon;
+
+  const iconClass = isSmall ? styles.copyIconSmall : styles.copyIcon;
 
   return (
-    <button
-      type="button"
-      onClick={handleClick}
-      className={
-        isIcon
-          ? copied
-            ? `${styles.copyButtonIcon} ${styles.copyButtonIconCopied}`
-            : styles.copyButtonIcon
-          : copied
-            ? `${styles.copyButtonText} ${styles.copyButtonTextCopied}`
-            : styles.copyButtonText
-      }
-      title={title}
-    >
+    <button type="button" onClick={handleClick} className={buttonClass} title={title}>
       {isIcon ? (
-        copied ? <Check className={styles.copyIcon} /> : <Copy className={styles.copyIcon} />
+        copied ? <Check className={iconClass} /> : <Copy className={iconClass} />
       ) : (
         copied ? 'Copied' : 'Copy'
       )}

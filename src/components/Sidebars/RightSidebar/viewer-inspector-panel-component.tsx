@@ -3,9 +3,10 @@
  * Default renderer for all ECS components (no BuildingShell custom UI in external viewer).
  */
 
-import React, { useState } from 'react';
-import { Box, Copy, Check } from 'lucide-react';
+import React from 'react';
+import { Box } from 'lucide-react';
 import type { InspectorEntity } from '@/utils/entity-adapter';
+import { LongStringOrObjectProperty } from '../long-string-or-object-property';
 import { ViewerInspectorPanelComponentSection } from './viewer-inspector-panel-component-section';
 import { ViewerInspectorPanelComponentProperty } from './viewer-inspector-panel-component-property';
 import styles from './right-sidebar.module.css';
@@ -55,55 +56,6 @@ function formatPropertyValue(value: unknown): string | number {
     }
   }
   return String(value);
-}
-
-function LongStringOrObjectProperty({
-  label,
-  value,
-  displayString,
-  isLongString,
-  isObject,
-  onEntitySelect,
-}: {
-  label: string;
-  value: string | number;
-  displayString: string;
-  isLongString: boolean;
-  isObject: boolean;
-  onEntitySelect?: (applicationId: string) => void;
-}) {
-  const [copied, setCopied] = useState(false);
-
-  const handleCopy = async () => {
-    try {
-      await navigator.clipboard.writeText(displayString);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch (err) {
-      console.error('Failed to copy:', err);
-    }
-  };
-
-  if (isLongString || isObject) {
-    return (
-      <div className={styles.longStringWrap}>
-        <div className={styles.longStringHeader}>
-          <div className={styles.longStringLabel}>{label}</div>
-          <button
-            type="button"
-            onClick={handleCopy}
-            className={`${styles.copyButtonSmall} ${copied ? styles.copyButtonSmallCopied : ''}`.trim()}
-            title={copied ? 'Copied!' : 'Copy value'}
-          >
-            {copied ? <Check className={styles.icon10} /> : <Copy className={styles.icon10} />}
-          </button>
-        </div>
-        <div className={styles.longStringBlock}>{displayString || '(empty)'}</div>
-      </div>
-    );
-  }
-
-  return <ViewerInspectorPanelComponentProperty label={label} value={value} onEntitySelect={onEntitySelect} />;
 }
 
 function isUuid(value: string): boolean {

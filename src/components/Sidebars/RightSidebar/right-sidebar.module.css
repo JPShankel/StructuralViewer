@@ -374,23 +374,6 @@
   color: var(--ls-muted-fg);
 }
 
-.copyButtonSmall {
-  height: 16px;
-  width: 16px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 4px;
-  border: none;
-  background: transparent;
-  cursor: pointer;
-  color: var(--ls-muted-fg);
-}
-
-.copyButtonSmallCopied {
-  color: var(--ls-primary);
-}
-
 .longStringBlock {
   font-size: 10px;
   font-family: ui-monospace, monospace;
