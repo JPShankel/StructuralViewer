@@ -38,9 +38,11 @@ export {
 
 export {
   createSelectionStore,
+  SelectionProvider,
   useSelectionApi,
   useSelectionStore,
   type PickTarget,
+  type SelectionProviderProps,
   type SelectionState,
   type SelectionStore,
 } from './stores/selection-store';
