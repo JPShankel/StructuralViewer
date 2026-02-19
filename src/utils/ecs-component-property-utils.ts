@@ -1,3 +1,5 @@
+import { validate as isUuid } from 'uuid';
+
 export function isIsoDateString(value: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}/.test(value)) return false;
   const date = new Date(value);
@@ -35,4 +37,13 @@ export function shouldAutoExpandUuid(label: string): boolean {
     l === 'material entity id' ||
     l.endsWith(' material entity id')
   );
+}
+
+export function isReferenceOnlyComponent(entries: [string, unknown][]): boolean {
+  if (entries.length !== 1) return false;
+  const [key, value] = entries[0];
+  const normalized = key.replace(/\s/g, '');
+  if (!/entityid$/i.test(normalized)) return false;
+  if (typeof value !== 'string') return false;
+  return isUuid(value);
 }

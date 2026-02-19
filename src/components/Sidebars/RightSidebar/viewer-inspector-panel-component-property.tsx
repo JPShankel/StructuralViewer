@@ -15,7 +15,7 @@ import {
 import { CopyButton } from '../copy-button';
 import { Text } from '../value-text';
 import { useInspectorContext } from './inspector-context';
-import { getComponentRenderer } from './viewer-inspector-panel-component';
+import { renderDefaultComponent } from './viewer-inspector-panel-component';
 import styles from './right-sidebar.module.css';
 
 interface ViewerInspectorPanelComponentPropertyProps {
@@ -55,8 +55,7 @@ function UuidInlineEntityRow({
     return (
       <div className={styles.inlineExpandBody}>
         {componentNames.map((componentName) => {
-          const renderer = getComponentRenderer(componentName);
-          const rendered = renderer(entity, componentName, undefined, getEntityByApplicationId);
+          const rendered = renderDefaultComponent(entity, componentName, undefined, getEntityByApplicationId);
           return rendered ? <div key={componentName}>{rendered}</div> : null;
         })}
       </div>

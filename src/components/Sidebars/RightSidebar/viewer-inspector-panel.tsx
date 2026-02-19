@@ -8,7 +8,7 @@ import { Box, Search, X, Copy, Check, ArrowLeft, ArrowRight, Activity, Settings2
 import { useEcsStore } from '@/contexts/ECSContext';
 import { useSelectionStore } from '@/stores/selection-store';
 import { rowToInspectorEntity, type InspectorEntity } from '@/utils/entity-adapter';
-import { getComponentRenderer } from './viewer-inspector-panel-component';
+import { renderDefaultComponent } from './viewer-inspector-panel-component';
 import { ViewerInspectorDesignProperties } from './viewer-inspector-design-properties';
 import { InspectorProvider, useInspectorContext } from './inspector-context';
 import styles from './right-sidebar.module.css';
@@ -240,8 +240,7 @@ function ViewerInspectorPanelInner() {
                 </div>
               ) : (
                 componentNames.map((componentName) => {
-                  const renderer = getComponentRenderer(componentName);
-                  const rendered = renderer(selectedEntity, componentName, handleEntitySelect, getEntityByApplicationId);
+                  const rendered = renderDefaultComponent(selectedEntity, componentName, handleEntitySelect, getEntityByApplicationId);
                   return rendered ? <div key={componentName}>{rendered}</div> : null;
                 })
               )

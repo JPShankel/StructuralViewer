@@ -5,24 +5,13 @@
 
 import React from 'react';
 import { Box } from 'lucide-react';
-import { validate as isUuid } from 'uuid';
 import type { InspectorEntity } from '@/utils/entity-adapter';
+import { isReferenceOnlyComponent } from '@/utils/ecs-component-property-utils';
 import { formatComponentName, formatPropertyLabel, formatPropertyValue } from '@/utils/inspector-format-utils';
 import { LongStringOrObjectProperty } from '../long-string-or-object-property';
 import { ViewerInspectorPanelComponentSection } from './viewer-inspector-panel-component-section';
 import { ViewerInspectorPanelComponentProperty } from './viewer-inspector-panel-component-property';
 import styles from './right-sidebar.module.css';
-
-function isReferenceOnlyComponent(entries: [string, unknown][]): boolean {
-  if (entries.length !== 1) return false;
-  const [key, value] = entries[0];
-  const normalized = key.replace(/\s/g, '');
-  if (!/entityid$/i.test(normalized)) return false;
-  if (typeof value !== 'string') return false;
-  return isUuid(value);
-}
-
-const BoxIcon = <Box className={styles.iconSm} />;
 
 export function renderDefaultComponent(
   entity: InspectorEntity,
@@ -43,7 +32,7 @@ export function renderDefaultComponent(
       return (
         <ViewerInspectorPanelComponentSection
           title={formatComponentName(componentName)}
-          icon={BoxIcon}
+          icon={<Box className={styles.iconSm} />}
           defaultOpen={false}
           meta={refId}
         >
@@ -58,7 +47,7 @@ export function renderDefaultComponent(
     return (
       <ViewerInspectorPanelComponentSection
         title={formatComponentName(componentName)}
-        icon={BoxIcon}
+        icon={<Box className={styles.iconSm} />}
         defaultOpen={false}
         meta={refId}
       >
@@ -68,8 +57,7 @@ export function renderDefaultComponent(
           <div className={styles.mutedText}>Referenced entity has no components</div>
         ) : (
           referencedNames.map((childName) => {
-            const renderer = getComponentRenderer(childName);
-            const rendered = renderer(referenced, childName, onEntitySelect, getEntityByApplicationId);
+            const rendered = renderDefaultComponent(referenced, childName, onEntitySelect, getEntityByApplicationId);
             return rendered ? <div key={childName}>{rendered}</div> : null;
           })
         )}
@@ -79,7 +67,7 @@ export function renderDefaultComponent(
 
   if (entries.length === 0) {
     return (
-      <ViewerInspectorPanelComponentSection title={formatComponentName(componentName)} icon={BoxIcon} defaultOpen={false}>
+      <ViewerInspectorPanelComponentSection title={formatComponentName(componentName)} icon={<Box className={styles.iconSm} />} defaultOpen={false}>
         <div className={styles.mutedText}>No properties</div>
       </ViewerInspectorPanelComponentSection>
     );
@@ -103,7 +91,7 @@ export function renderDefaultComponent(
               <ViewerInspectorPanelComponentSection
                 key={index}
                 title={`${formatComponentName(componentName)} [${index}]`}
-                icon={BoxIcon}
+                icon={<Box className={styles.iconSm} />}
                 defaultOpen={false}
               >
                 <div className={styles.mutedText}>No properties</div>
@@ -115,7 +103,7 @@ export function renderDefaultComponent(
             <ViewerInspectorPanelComponentSection
               key={index}
               title={`${formatComponentName(componentName)} [${index}]`}
-              icon={BoxIcon}
+              icon={<Box className={styles.iconSm} />}
               defaultOpen={false}
             >
               {indexedEntries.map(([key, value]) => {
@@ -153,7 +141,7 @@ export function renderDefaultComponent(
   }
 
   return (
-    <ViewerInspectorPanelComponentSection title={formatComponentName(componentName)} icon={BoxIcon} defaultOpen={false}>
+    <ViewerInspectorPanelComponentSection title={formatComponentName(componentName)} icon={<Box className={styles.iconSm} />} defaultOpen={false}>
       {entries.map(([key, value]) => {
         const label = formatPropertyLabel(key);
         if (!label) return null;
@@ -183,13 +171,4 @@ export function renderDefaultComponent(
       })}
     </ViewerInspectorPanelComponentSection>
   );
-}
-
-export function getComponentRenderer(_componentName: string): (
-  entity: InspectorEntity,
-  componentName: string,
-  onEntitySelect: ((applicationId: string) => void) | undefined,
-  getEntityByApplicationId: (applicationId: string) => InspectorEntity | null
-) => React.ReactNode {
-  return renderDefaultComponent;
 }
