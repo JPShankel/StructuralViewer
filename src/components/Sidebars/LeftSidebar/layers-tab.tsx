@@ -12,6 +12,12 @@ import styles from '../Shared/sidebar.module.css';
 const DEFAULT_VIEWPORT_ID = 'default';
 const ORPHANED_MODEL_KEY = '__orphaned__';
 
+/** Viewport id used when no active viewport is set (e.g. before workspace has mounted). */
+function useActiveViewportId(): string {
+  const activeViewportTabId = useViewOptionsStore((s) => s.activeViewportTabId);
+  return activeViewportTabId ?? DEFAULT_VIEWPORT_ID;
+}
+
 function EyeIcon({ off }: { off: boolean }) {
   // Minimal inline icon (no external deps).
   return (
@@ -206,8 +212,9 @@ export function LayersTab() {
     });
   }, [hasOrphaned]);
 
+  const viewportId = useActiveViewportId();
   const viewportOptions = useViewOptionsStore(
-    (s) => s.optionsByViewportId[DEFAULT_VIEWPORT_ID] ?? { physical: true, analytical: false }
+    (s) => s.optionsByViewportId[viewportId] ?? { physical: true, analytical: false }
   );
   const setPhysicalForViewport = useViewOptionsStore((s) => s.setPhysicalForViewport);
   const setAnalyticalForViewport = useViewOptionsStore((s) => s.setAnalyticalForViewport);
@@ -247,7 +254,7 @@ export function LayersTab() {
                   type="checkbox"
                   className={styles.checkboxInput}
                   checked={physical}
-                  onChange={(e) => setPhysicalForViewport(DEFAULT_VIEWPORT_ID, e.target.checked)}
+                  onChange={(e) => setPhysicalForViewport(viewportId, e.target.checked)}
                 />
                 <span>Physical</span>
               </label>
@@ -256,7 +263,7 @@ export function LayersTab() {
                   type="checkbox"
                   className={styles.checkboxInput}
                   checked={analytical}
-                  onChange={(e) => setAnalyticalForViewport(DEFAULT_VIEWPORT_ID, e.target.checked)}
+                  onChange={(e) => setAnalyticalForViewport(viewportId, e.target.checked)}
                 />
                 <span>Analytical</span>
               </label>
@@ -280,7 +287,7 @@ export function LayersTab() {
                   type="checkbox"
                   className={styles.checkboxInput}
                   checked={physical}
-                  onChange={(e) => setPhysicalForViewport(DEFAULT_VIEWPORT_ID, e.target.checked)}
+                  onChange={(e) => setPhysicalForViewport(viewportId, e.target.checked)}
                 />
                 <span>Physical</span>
               </label>
@@ -289,7 +296,7 @@ export function LayersTab() {
                   type="checkbox"
                   className={styles.checkboxInput}
                   checked={analytical}
-                  onChange={(e) => setAnalyticalForViewport(DEFAULT_VIEWPORT_ID, e.target.checked)}
+                  onChange={(e) => setAnalyticalForViewport(viewportId, e.target.checked)}
                 />
                 <span>Analytical</span>
               </label>
@@ -451,7 +458,7 @@ export function LayersTab() {
             type="checkbox"
             className={styles.checkboxInput}
             checked={physical}
-            onChange={(e) => setPhysicalForViewport(DEFAULT_VIEWPORT_ID, e.target.checked)}
+            onChange={(e) => setPhysicalForViewport(viewportId, e.target.checked)}
           />
           <span>Physical</span>
         </label>
@@ -460,7 +467,7 @@ export function LayersTab() {
             type="checkbox"
             className={styles.checkboxInput}
             checked={analytical}
-            onChange={(e) => setAnalyticalForViewport(DEFAULT_VIEWPORT_ID, e.target.checked)}
+            onChange={(e) => setAnalyticalForViewport(viewportId, e.target.checked)}
           />
           <span>Analytical</span>
         </label>
