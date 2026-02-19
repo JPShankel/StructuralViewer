@@ -62,8 +62,10 @@ function resolvePayload(dt: DataTransfer): DragPayload | null {
 function LeafPanel({
   leaf,
   canCloseTabs,
+  activeViewportTabId,
   onAddTab,
   onActivateTab,
+  onSetActiveViewport,
   onCloseTab,
   onHeaderDrop,
   onTileDrop,
@@ -74,8 +76,10 @@ function LeafPanel({
 }: {
   leaf: LeafNode;
   canCloseTabs: boolean;
+  activeViewportTabId: string;
   onAddTab: (panelId: PanelId) => void;
   onActivateTab: (panelId: PanelId, tabId: string) => void;
+  onSetActiveViewport: (tabId: string) => void;
   onCloseTab: (panelId: PanelId, tabId: string) => void;
   onHeaderDrop: (targetPanelId: PanelId, payload: DragPayload) => void;
   onTileDrop: (targetPanelId: PanelId, side: TileSide, payload: DragPayload) => void;
@@ -87,12 +91,14 @@ function LeafPanel({
   const activeTab = leaf.tabs.find((t) => t.id === leaf.activeTabId) ?? leaf.tabs[0];
   const def = activeTab ? getPanelDefinition(activeTab.type) : null;
   const isViewportTab = activeTab?.type === 'viewport';
+  const isActiveViewport = isViewportTab && activeTab.id === activeViewportTabId;
 
   const [dragOverSide, setDragOverSide] = useState<TileSide | null>(null);
 
   const styles = useMemo(() => {
     const border = `1px solid ${sidebarTheme.borderSubtle}`;
     const muted = sidebarTheme.mutedForeground;
+    const activeBorder = '2px solid rgba(110,168,255,0.85)';
     return {
       root: {
         width: '100%',
@@ -101,9 +107,10 @@ function LeafPanel({
         flexDirection: 'column',
         minWidth: 0,
         minHeight: 0,
-        border,
+        border: isActiveViewport ? activeBorder : border,
         borderRadius: 10,
         overflow: 'hidden',
+        boxShadow: isActiveViewport ? '0 0 0 1px rgba(110,168,255,0.4)' : undefined,
         // For viewport tabs, keep the panel body transparent so the shared canvas can show through.
         background: isViewportTab ? 'transparent' : 'rgba(255,255,255,0.02)',
       } as React.CSSProperties,
@@ -198,7 +205,7 @@ function LeafPanel({
         pointerEvents: 'none',
       } as React.CSSProperties,
     };
-  }, [dragOverSide, isAnyDragActive, isViewportTab]);
+  }, [dragOverSide, isAnyDragActive, isViewportTab, isActiveViewport]);
 
   const onTabDragStart = useCallback(
     (e: React.DragEvent, tabId: string) => {
@@ -257,8 +264,15 @@ function LeafPanel({
   );
 
   return (
-    <div style={styles.root}>
-      <div style={styles.header} onDragOver={onHeaderDragOver} onDrop={onHeaderDropLocal}>
+      <div style={styles.root}>
+      <div
+        style={styles.header}
+        onDragOver={onHeaderDragOver}
+        onDrop={onHeaderDropLocal}
+        onClick={
+          isViewportTab && activeTab ? () => onSetActiveViewport(activeTab.id) : undefined
+        }
+      >
         <div
           draggable
           style={styles.dragHandle}
@@ -277,7 +291,10 @@ function LeafPanel({
               key={t.id}
               draggable
               style={styles.tab(t.id === leaf.activeTabId)}
-              onClick={() => onActivateTab(leaf.panelId, t.id)}
+              onClick={(e) => {
+                e.stopPropagation();
+                onActivateTab(leaf.panelId, t.id);
+              }}
               onDragStart={(e) => onTabDragStart(e, t.id)}
               onDragEnd={onEndAnyDrag}
               title="Drag tab to move/tile"
@@ -298,12 +315,24 @@ function LeafPanel({
             </div>
           ))}
         </div>
-        <button style={styles.plus} onClick={() => onAddTab(leaf.panelId)} title="Add tab">
+        <button
+          style={styles.plus}
+          onClick={(e) => {
+            e.stopPropagation();
+            onAddTab(leaf.panelId);
+          }}
+          title="Add tab"
+        >
           +
         </button>
       </div>
 
-      <div style={styles.body}>
+      <div
+        style={styles.body}
+        onClickCapture={
+          isViewportTab && activeTab ? () => onSetActiveViewport(activeTab.id) : undefined
+        }
+      >
         <div style={styles.content}>{activeTab && def ? def.render(activeTab) : null}</div>
 
         {/* Edge drop zones for tiling */}
@@ -428,6 +457,10 @@ export function PanelWorkspace() {
     dispatch({ type: 'ACTIVATE_TAB', panelId, tabId });
   }, []);
 
+  const onSetActiveViewport = useCallback((tabId: string) => {
+    dispatch({ type: 'SET_ACTIVE_VIEWPORT_TAB', tabId });
+  }, []);
+
   const onCloseTab = useCallback((panelId: PanelId, tabId: string) => {
     if (totalTabs <= 1) return; // don't allow closing the last remaining tab
     // Each viewport tab owns its camera instance; drop it when the tab is closed.
@@ -489,8 +522,10 @@ export function PanelWorkspace() {
           <LeafPanel
             leaf={node}
             canCloseTabs={totalTabs > 1}
+            activeViewportTabId={state.activeViewportTabId}
             onAddTab={onAddTab}
             onActivateTab={onActivateTab}
+            onSetActiveViewport={onSetActiveViewport}
             onCloseTab={onCloseTab}
             onHeaderDrop={onHeaderDrop}
             onTileDrop={onTileDrop}
@@ -503,7 +538,7 @@ export function PanelWorkspace() {
       }
       return <SplitView node={node} path={path} onResize={onResize} renderNode={renderNode} />;
     },
-    [isAnyDragActive, onActivateTab, onAddTab, onBeginAnyDrag, onBeginPanelDrag, onCloseTab, onEndAnyDrag, onHeaderDrop, onResize, onTileDrop, totalTabs]
+    [isAnyDragActive, onActivateTab, onAddTab, onBeginAnyDrag, onBeginPanelDrag, onCloseTab, onEndAnyDrag, onHeaderDrop, onResize, onSetActiveViewport, onTileDrop, state.activeViewportTabId, totalTabs]
   );
 
   return (
