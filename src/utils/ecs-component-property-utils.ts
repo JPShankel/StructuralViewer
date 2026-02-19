@@ -21,7 +21,7 @@ export function formatDistanceToNow(date: Date, options?: { addSuffix?: boolean 
   else if (absMin < 60) label = absMin === 1 ? '1 minute' : `${absMin} minutes`;
   else if (absHour < 24) label = absHour === 1 ? '1 hour' : `${absHour} hours`;
   else if (absDay < 30) label = absDay === 1 ? '1 day' : `${absDay} days`;
-  else label = 'over a month ago';
+  else label = 'over a month';
   return options?.addSuffix !== false ? (diffMs >= 0 ? `${label} ago` : `in ${label}`) : label;
 }
 
