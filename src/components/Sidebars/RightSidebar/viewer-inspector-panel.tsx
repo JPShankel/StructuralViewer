@@ -10,7 +10,7 @@ import { useSelectionStore } from '@/stores/selection-store';
 import { rowToInspectorEntity, type InspectorEntity } from '@/utils/entity-adapter';
 import { getComponentRenderer } from './viewer-inspector-panel-component';
 import { ViewerInspectorDesignProperties } from './viewer-inspector-design-properties';
-import { InspectorProvider, useInspectorContext } from './InspectorContext';
+import { InspectorProvider, useInspectorContext } from './inspector-context';
 import styles from './right-sidebar.module.css';
 
 const MAX_HISTORY_SIZE = 100;
