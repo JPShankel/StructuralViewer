@@ -78,7 +78,14 @@ function Clipper({ viewportId }: { viewportId: string }) {
 
   const clipGeometry = useMemo(() => new THREE.TorusKnotGeometry(40, 15, 220, 60), []);
   const capPlaneGeometry = useMemo(() => new THREE.PlaneGeometry(400, 400), []);
-  const clipPlanes = useMemo(() => [new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0)], []);
+  const clipPlanes = useMemo(
+    () => [
+      new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0),
+      new THREE.Plane(new THREE.Vector3(0, -1, 0), 0),
+      new THREE.Plane(new THREE.Vector3(0, 0, -1), 0),
+    ],
+    []
+  );
   const planeMeshesRef = useRef<Array<THREE.Mesh | null>>([]);
   const tempPoint = useMemo(() => new THREE.Vector3(), []);
   const tempLookAt = useMemo(() => new THREE.Vector3(), []);
@@ -107,18 +114,25 @@ function Clipper({ viewportId }: { viewportId: string }) {
     if (!enabled) return;
 
     const live = getLiveClippingTransform(viewportId);
-    const activeX =
+    const activePosition =
       live?.dragging && live.dragObject
-        ? live.dragObject.position.x
+        ? live.dragObject.position
         : live?.dragging && live.transform
-          ? live.transform.position[0]
-          : boxPosition[0];
+          ? {
+              x: live.transform.position[0],
+              y: live.transform.position[1],
+              z: live.transform.position[2],
+            }
+          : { x: boxPosition[0], y: boxPosition[1], z: boxPosition[2] };
 
-    const plane = clipPlanes[0];
-    if (!plane) return;
-    plane.constant = activeX + TEST_PLANE_OFFSET;
-    const planeMesh = planeMeshesRef.current[0];
-    if (planeMesh) {
+    if (clipPlanes[0]) clipPlanes[0].constant = activePosition.x + TEST_PLANE_OFFSET;
+    if (clipPlanes[1]) clipPlanes[1].constant = activePosition.y + TEST_PLANE_OFFSET;
+    if (clipPlanes[2]) clipPlanes[2].constant = activePosition.z + TEST_PLANE_OFFSET;
+
+    for (let i = 0; i < clipPlanes.length; i++) {
+      const plane = clipPlanes[i];
+      const planeMesh = planeMeshesRef.current[i];
+      if (!plane || !planeMesh) continue;
       plane.coplanarPoint(tempPoint);
       planeMesh.position.copy(tempPoint);
       tempLookAt.copy(tempPoint).sub(plane.normal);

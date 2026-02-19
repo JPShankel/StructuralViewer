@@ -22,6 +22,8 @@ function useStableEdgesGeometry() {
 }
 
 export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
+  type AxisKey = 'x' | 'y' | 'z';
+
   const initViewportBox = useClippingBoxStore((s) => s.initViewportBox);
   const setTransform = useClippingBoxStore((s) => s.setTransform);
   const gizmoToolMode = useClippingBoxStore((s) => s.gizmoToolMode);
@@ -57,14 +59,19 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
   const styles = useMemo(() => {
     return {
       lineColor: '#6ea8ff',
-      handleColor: '#ffd166',
+      xHandleColor: '#ff5d5d',
+      yHandleColor: '#4dd06b',
+      zHandleColor: '#5da7ff',
     };
   }, []);
   const transformMode = gizmoToolMode === 'scale' ? 'translate' : gizmoToolMode;
   const dragPlaneRef = useRef(new THREE.Plane());
   const dragStartPointRef = useRef(new THREE.Vector3());
   const dragCurrentPointRef = useRef(new THREE.Vector3());
-  const dragStartGroupXRef = useRef(0);
+  const dragStartGroupPosRef = useRef(new THREE.Vector3());
+  const activeAxisRef = useRef(new THREE.Vector3(1, 0, 0));
+  const dragStartAxisTRef = useRef(0);
+  const dragAxisDeltaRef = useRef(new THREE.Vector3());
 
   useLayoutEffect(() => {
     if (!box) return;
@@ -112,17 +119,42 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
     };
   };
 
-  const beginCustomDrag = (e: ThreeEvent<PointerEvent>) => {
+  const projectToAxis = (point: THREE.Vector3, origin: THREE.Vector3, axis: THREE.Vector3): number => {
+    return dragAxisDeltaRef.current.copy(point).sub(origin).dot(axis);
+  };
+
+  const setAxisByKey = (axisKey: AxisKey) => {
+    const axis = activeAxisRef.current;
+    if (axisKey === 'x') {
+      axis.set(1, 0, 0);
+      return;
+    }
+    if (axisKey === 'y') {
+      axis.set(0, 1, 0);
+      return;
+    }
+    axis.set(0, 0, 1);
+  };
+
+  const beginCustomDrag = (e: ThreeEvent<PointerEvent>, axisKey: AxisKey) => {
     if (!box?.enabled) return;
     e.stopPropagation();
     const g = groupRef.current;
     if (!g) return;
+    setAxisByKey(axisKey);
     isDraggingRef.current = true;
-    dragStartPointRef.current.copy(e.point);
-    dragStartGroupXRef.current = g.position.x;
+    dragStartGroupPosRef.current.copy(g.position);
     const cameraForward = new THREE.Vector3();
     e.camera.getWorldDirection(cameraForward);
     dragPlaneRef.current.setFromNormalAndCoplanarPoint(cameraForward, e.point);
+    if (!e.ray.intersectPlane(dragPlaneRef.current, dragStartPointRef.current)) {
+      dragStartPointRef.current.copy(e.point);
+    }
+    dragStartAxisTRef.current = projectToAxis(
+      dragStartPointRef.current,
+      dragStartGroupPosRef.current,
+      activeAxisRef.current
+    );
     const initial = readTransform();
     if (initial) {
       beginLiveClippingDrag(viewportId, initial);
@@ -145,8 +177,9 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
     const g = groupRef.current;
     if (!g) return;
     if (!e.ray.intersectPlane(dragPlaneRef.current, dragCurrentPointRef.current)) return;
-    const deltaX = dragCurrentPointRef.current.x - dragStartPointRef.current.x;
-    g.position.x = dragStartGroupXRef.current + deltaX;
+    const t = projectToAxis(dragCurrentPointRef.current, dragStartGroupPosRef.current, activeAxisRef.current);
+    const delta = t - dragStartAxisTRef.current;
+    g.position.copy(dragStartGroupPosRef.current).add(dragAxisDeltaRef.current.copy(activeAxisRef.current).multiplyScalar(delta));
     g.updateMatrixWorld(true);
     const next = readTransform();
     if (next) updateLiveClippingTransform(viewportId, next);
@@ -193,7 +226,7 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
           <group scale={[1 / box.size[0], 1 / box.size[1], 1 / box.size[2]]}>
             <mesh
               position={[0.62, 0, 0]}
-              onPointerDown={beginCustomDrag}
+              onPointerDown={(e) => beginCustomDrag(e, 'x')}
               onPointerMove={moveCustomDrag}
               onPointerUp={endCustomDrag}
               onPointerCancel={endCustomDrag}
@@ -201,7 +234,31 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
               renderOrder={10000}
             >
               <sphereGeometry args={[2.5, 16, 16]} />
-              <meshBasicMaterial color={styles.handleColor} depthTest={false} clippingPlanes={[]} />
+              <meshBasicMaterial color={styles.xHandleColor} depthTest={false} clippingPlanes={[]} />
+            </mesh>
+            <mesh
+              position={[0, 0.62, 0]}
+              onPointerDown={(e) => beginCustomDrag(e, 'y')}
+              onPointerMove={moveCustomDrag}
+              onPointerUp={endCustomDrag}
+              onPointerCancel={endCustomDrag}
+              onPointerOut={endCustomDrag}
+              renderOrder={10000}
+            >
+              <sphereGeometry args={[2.5, 16, 16]} />
+              <meshBasicMaterial color={styles.yHandleColor} depthTest={false} clippingPlanes={[]} />
+            </mesh>
+            <mesh
+              position={[0, 0, 0.62]}
+              onPointerDown={(e) => beginCustomDrag(e, 'z')}
+              onPointerMove={moveCustomDrag}
+              onPointerUp={endCustomDrag}
+              onPointerCancel={endCustomDrag}
+              onPointerOut={endCustomDrag}
+              renderOrder={10000}
+            >
+              <sphereGeometry args={[2.5, 16, 16]} />
+              <meshBasicMaterial color={styles.zHandleColor} depthTest={false} clippingPlanes={[]} />
             </mesh>
           </group>
         )}
