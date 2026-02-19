@@ -13,7 +13,9 @@ import { sidebarTheme } from '@/components/Sidebars/Shared/sidebar-styles';
 const borderStyle = `1px solid ${sidebarTheme.borderSubtle}`;
 
 export function formatComponentName(componentName: string): string {
-  let name = componentName.replace(/Component$/, '').trim();
+  // Use short type name (e.g. BeamComponent) when given a full .NET path
+  let base = componentName.includes('.') ? componentName.slice(componentName.lastIndexOf('.') + 1) : componentName;
+  let name = base.replace(/Component$/, '').trim();
   if (name === name.toUpperCase() && name.length > 1) {
     const commonSuffixes = ['TAG', 'PARAMETERS', 'HAZARD', 'SETTINGS', 'DEFINITION', 'COMPONENT'];
     for (const suffix of commonSuffixes) {
