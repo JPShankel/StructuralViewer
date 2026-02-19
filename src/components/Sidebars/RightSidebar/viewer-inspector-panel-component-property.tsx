@@ -4,7 +4,8 @@
  */
 
 import React, { useMemo, useState } from 'react';
-import { ChevronDown, ChevronRight, Copy, Check } from 'lucide-react';
+import { ChevronDown, ChevronRight } from 'lucide-react';
+import { CopyButton } from '../copy-button';
 import { useInspectorContext } from './inspector-context';
 import { getComponentRenderer } from './viewer-inspector-panel-component';
 import styles from './right-sidebar.module.css';
@@ -63,19 +64,6 @@ function ValueText({ children, mono = true, title }: { children: React.ReactNode
     <div className={mono ? styles.valueText : styles.valueTextInherit} title={title}>
       {children}
     </div>
-  );
-}
-
-function CopyButton({ copied, onClick }: { copied: boolean; onClick: (e: React.MouseEvent) => void }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={copied ? `${styles.copyButtonMedium} ${styles.copyButtonMediumCopied}` : styles.copyButtonMedium}
-      title={copied ? 'Copied!' : 'Copy value'}
-    >
-      {copied ? <Check className={styles.icon12} /> : <Copy className={styles.icon12} />}
-    </button>
   );
 }
 
@@ -179,7 +167,6 @@ export function ViewerInspectorPanelComponentProperty({
   value,
   unit,
 }: ViewerInspectorPanelComponentPropertyProps) {
-  const [copied, setCopied] = useState(false);
   const valueString = String(value);
   const isIsoDate = typeof value === 'string' && isIsoDateString(valueString);
   const isUuidValue = typeof value === 'string' && isUuid(valueString);
@@ -199,23 +186,12 @@ export function ViewerInspectorPanelComponentProperty({
   }
 
   if (isHexColorValue) {
-    const handleCopy = async (e: React.MouseEvent) => {
-      e.preventDefault();
-      e.stopPropagation();
-      try {
-        await navigator.clipboard.writeText(valueString);
-        setCopied(true);
-        setTimeout(() => setCopied(false), 2000);
-      } catch (err) {
-        console.error('Failed to copy color:', err);
-      }
-    };
     return (
       <PropertyRow label={label}>
         <div className={styles.colorRow}>
           <div className={styles.colorSwatch} style={{ backgroundColor: valueString }} title={`Color: ${valueString}`} />
           <ValueText title={valueString}>{valueString}</ValueText>
-          <CopyButton copied={copied} onClick={handleCopy} />
+          <CopyButton value={valueString} label={label} variant="icon" />
           {unit && <span className={styles.unitSpanShrink}>{unit}</span>}
         </div>
       </PropertyRow>

@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React from 'react';
 
 import { useEcsStore } from '@/contexts/ECSContext';
 import { useSelectionStore } from '@/stores/selection-store';
+import { CopyButton } from '../copy-button';
 import styles from './right-sidebar.module.css';
 
 function safeJsonPretty(raw: string): { pretty: string; parsed: unknown; success: boolean } {
@@ -11,35 +12,6 @@ function safeJsonPretty(raw: string): { pretty: string; parsed: unknown; success
   } catch {
     return { parsed: null, pretty: raw, success: false };
   }
-}
-
-function CopyButton({
-  value,
-  label,
-}: {
-  value: string;
-  label: string;
-}) {
-  const [copied, setCopied] = useState(false);
-
-  return (
-    <button
-      type="button"
-      className={copied ? `${styles.seiCopyButton} ${styles.seiCopyButtonCopied}` : styles.seiCopyButton}
-      onClick={async () => {
-        try {
-          await navigator.clipboard.writeText(value);
-          setCopied(true);
-          window.setTimeout(() => setCopied(false), 1200);
-        } catch {
-          // ignore (clipboard might not be available in all embed scenarios)
-        }
-      }}
-      title={copied ? 'Copied' : `Copy ${label}`}
-    >
-      {copied ? 'Copied' : 'Copy'}
-    </button>
-  );
 }
 
 function Row({ label, value }: { label: string; value: React.ReactNode }) {
@@ -89,8 +61,8 @@ export function SelectedEntityInspector() {
         <div className={styles.seiSectionHeader}>
           <div className={styles.seiSectionTitle}>Entity</div>
           <div className={styles.seiSectionActions}>
-            <CopyButton value={entityRow.applicationId} label="applicationId" />
-            <CopyButton value={entityRow.jsonData} label="JSON" />
+            <CopyButton value={entityRow.applicationId} label="applicationId" variant="text" />
+            <CopyButton value={entityRow.jsonData} label="JSON" variant="text" />
           </div>
         </div>
         <div className={styles.seiSectionBody}>
