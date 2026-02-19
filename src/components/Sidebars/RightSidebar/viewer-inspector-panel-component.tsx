@@ -282,7 +282,7 @@ export function renderDefaultComponent(
   );
 }
 
-export function getComponentRenderer(componentName: string): (
+export function getComponentRenderer(_componentName: string): (
   entity: InspectorEntity,
   componentName: string,
   onEntitySelect: ((applicationId: string) => void) | undefined,

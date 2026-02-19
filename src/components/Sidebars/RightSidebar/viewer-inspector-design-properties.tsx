@@ -3,7 +3,6 @@
  * Placeholder for the Design tab; full design properties require the main Hedral application.
  */
 
-import React from 'react';
 import { Activity } from 'lucide-react';
 import styles from './right-sidebar.module.css';
 

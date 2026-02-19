@@ -3,7 +3,7 @@
  * Entity search, Components tab, Design tab. Selection from store or host-set.
  */
 
-import React, { useEffect, useMemo, useState, useCallback } from 'react';
+import { useEffect, useMemo, useState, useCallback } from 'react';
 import { Box, Search, X, Copy, Check, ArrowLeft, ArrowRight, Activity, Settings2 } from 'lucide-react';
 import { useEcsStore } from '@/contexts/ECSContext';
 import { useSelectionStore } from '@/stores/selection-store';

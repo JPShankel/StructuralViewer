@@ -85,11 +85,23 @@ function parseComponents(jsonData: string): { componentNames: string[]; getData:
       }
       if (typeof cs === 'object' && cs !== null) {
         const set = cs[componentName];
-        if (Array.isArray(set) && set.length > 0) return getSerializedData(set[0]);
+        if (Array.isArray(set) && set.length > 0) {
+          const indexed: Record<string, unknown> = {};
+          set.forEach((c, i) => {
+            indexed[String(i)] = getSerializedData(c);
+          });
+          return indexed;
+        }
         for (const key of Object.keys(cs)) {
           if (typeMatches(key, componentName)) {
             const set = cs[key];
-            if (Array.isArray(set) && set.length > 0) return getSerializedData(set[0]);
+            if (Array.isArray(set) && set.length > 0) {
+              const indexed: Record<string, unknown> = {};
+              set.forEach((c, i) => {
+                indexed[String(i)] = getSerializedData(c);
+              });
+              return indexed;
+            }
           }
         }
       }
