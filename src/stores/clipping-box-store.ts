@@ -156,7 +156,7 @@ export function useGizmoKeyboardShortcuts() {
     if (gizmoKeyboardListenerCount === 1) {
       gizmoKeyboardHandler = (e: KeyboardEvent) => {
         const k = e.key.toLowerCase();
-        if (k === 't') useClippingBoxStore.getState().setGizmoToolMode('translate');
+        if (k === 'g' || k === 't') useClippingBoxStore.getState().setGizmoToolMode('translate');
         if (k === 'r') useClippingBoxStore.getState().setGizmoToolMode('rotate');
         if (k === 's') useClippingBoxStore.getState().setGizmoToolMode('scale');
         if (k === 'escape') useClippingBoxStore.getState().setGizmoToolMode('translate');

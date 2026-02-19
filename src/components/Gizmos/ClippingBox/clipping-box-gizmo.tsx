@@ -74,6 +74,9 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
   const CENTER_SIZE = 1.5;
   const AXIS_HIT_RADIUS = 1.9;
   const AXIS_HIT_LENGTH = AXIS_LENGTH + AXIS_HEAD_HEIGHT;
+  const ROTATE_RING_RADIUS = 8.5;
+  const ROTATE_RING_TUBE = 0.28;
+  const ROTATE_HIT_TUBE = 1.1;
   const transformMode = gizmoToolMode === 'scale' ? 'translate' : gizmoToolMode;
   const dragPlaneRef = useRef(new THREE.Plane());
   const dragStartPointRef = useRef(new THREE.Vector3());
@@ -82,6 +85,13 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
   const activeAxisRef = useRef(new THREE.Vector3(1, 0, 0));
   const dragStartAxisTRef = useRef(0);
   const dragAxisDeltaRef = useRef(new THREE.Vector3());
+  const rotateCenterWorldRef = useRef(new THREE.Vector3());
+  const rotateStartVectorRef = useRef(new THREE.Vector3());
+  const rotateCurrentVectorRef = useRef(new THREE.Vector3());
+  const rotateAxisWorldRef = useRef(new THREE.Vector3());
+  const rotateStartEulerRef = useRef(new THREE.Vector3());
+  const rotateCrossRef = useRef(new THREE.Vector3());
+  const activeRotateAxisKeyRef = useRef<AxisKey>('x');
 
   useLayoutEffect(() => {
     if (!box) return;
@@ -200,6 +210,73 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
     const t = projectToAxis(dragCurrentPointRef.current, dragStartGroupPosRef.current, activeAxisRef.current);
     const delta = t - dragStartAxisTRef.current;
     g.position.copy(dragStartGroupPosRef.current).add(dragAxisDeltaRef.current.copy(activeAxisRef.current).multiplyScalar(delta));
+    g.updateMatrixWorld(true);
+    const next = readTransform();
+    if (next) updateLiveClippingTransform(viewportId, next);
+    invalidate();
+  };
+
+  const beginRotateDrag = (e: ThreeEvent<PointerEvent>, axisKey: AxisKey) => {
+    if (!box?.enabled) return;
+    e.stopPropagation();
+    const g = groupRef.current;
+    if (!g) return;
+    setAxisByKey(axisKey);
+    setActiveAxis(axisKey);
+    setHoveredAxis(axisKey);
+    activeRotateAxisKeyRef.current = axisKey;
+    isDraggingRef.current = true;
+    rotateStartEulerRef.current.set(g.rotation.x, g.rotation.y, g.rotation.z);
+    g.getWorldPosition(rotateCenterWorldRef.current);
+    rotateAxisWorldRef.current.copy(activeAxisRef.current).applyQuaternion(g.quaternion).normalize();
+    dragPlaneRef.current.setFromNormalAndCoplanarPoint(rotateAxisWorldRef.current, rotateCenterWorldRef.current);
+    if (!e.ray.intersectPlane(dragPlaneRef.current, dragStartPointRef.current)) {
+      dragStartPointRef.current.copy(e.point);
+    }
+    rotateStartVectorRef.current.copy(dragStartPointRef.current).sub(rotateCenterWorldRef.current);
+    if (rotateStartVectorRef.current.lengthSq() < 1e-8) {
+      rotateStartVectorRef.current.copy(activeAxisRef.current);
+    }
+    rotateStartVectorRef.current.normalize();
+
+    const initial = readTransform();
+    if (initial) {
+      beginLiveClippingDrag(viewportId, initial);
+      setLiveClippingDragObject(viewportId, g);
+    }
+    startDragInvalidateLoop();
+    invalidate();
+    if (controls && typeof controls === 'object' && 'enabled' in controls) {
+      controls.enabled = false;
+    }
+    const target = e.target as HTMLElement;
+    if (target?.setPointerCapture) {
+      target.setPointerCapture(e.pointerId);
+    }
+  };
+
+  const moveRotateDrag = (e: ThreeEvent<PointerEvent>) => {
+    if (!isDraggingRef.current) return;
+    e.stopPropagation();
+    const g = groupRef.current;
+    if (!g) return;
+    if (!e.ray.intersectPlane(dragPlaneRef.current, dragCurrentPointRef.current)) return;
+    rotateCurrentVectorRef.current.copy(dragCurrentPointRef.current).sub(rotateCenterWorldRef.current);
+    if (rotateCurrentVectorRef.current.lengthSq() < 1e-8) return;
+    rotateCurrentVectorRef.current.normalize();
+    const signedAngle = Math.atan2(
+      rotateAxisWorldRef.current.dot(
+        rotateCrossRef.current.copy(rotateStartVectorRef.current).cross(rotateCurrentVectorRef.current)
+      ),
+      rotateStartVectorRef.current.dot(rotateCurrentVectorRef.current)
+    );
+
+    const startEuler = rotateStartEulerRef.current;
+    const axisKey = activeRotateAxisKeyRef.current;
+    if (axisKey === 'x') g.rotation.set(startEuler.x + signedAngle, startEuler.y, startEuler.z);
+    if (axisKey === 'y') g.rotation.set(startEuler.x, startEuler.y + signedAngle, startEuler.z);
+    if (axisKey === 'z') g.rotation.set(startEuler.x, startEuler.y, startEuler.z + signedAngle);
+
     g.updateMatrixWorld(true);
     const next = readTransform();
     if (next) updateLiveClippingTransform(viewportId, next);
@@ -437,6 +514,127 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
                 renderOrder={10002}
               >
                 <cylinderGeometry args={[AXIS_HIT_RADIUS, AXIS_HIT_RADIUS, AXIS_HIT_LENGTH, 12]} />
+                <meshBasicMaterial transparent opacity={0} depthWrite={false} depthTest={false} clippingPlanes={[]} />
+              </mesh>
+            </group>
+          </group>
+        )}
+        {transformMode === 'rotate' && (
+          <group scale={[1 / box.size[0], 1 / box.size[1], 1 / box.size[2]]}>
+            <mesh renderOrder={10000}>
+              <boxGeometry args={[CENTER_SIZE, CENTER_SIZE, CENTER_SIZE]} />
+              <meshBasicMaterial
+                color={styles.centerColor}
+                transparent
+                opacity={0.9}
+                depthTest={false}
+                clippingPlanes={[]}
+              />
+            </mesh>
+
+            <group
+              onPointerDown={(e) => beginRotateDrag(e, 'x')}
+              onPointerMove={moveRotateDrag}
+              onPointerUp={endCustomDrag}
+              onPointerCancel={endCustomDrag}
+              onPointerOut={endCustomDrag}
+              onPointerOver={handleAxisPointerOver('x')}
+            >
+              <mesh rotation={[0, Math.PI / 2, 0]} scale={axisScale('x')} renderOrder={10000}>
+                <torusGeometry args={[ROTATE_RING_RADIUS, ROTATE_RING_TUBE, 24, 96]} />
+                <meshBasicMaterial
+                  color={styles.xHandleColor}
+                  transparent
+                  opacity={axisOpacity('x')}
+                  depthTest={false}
+                  clippingPlanes={[]}
+                />
+              </mesh>
+              <mesh
+                rotation={[0, Math.PI / 2, 0]}
+                onPointerDown={(e) => beginRotateDrag(e, 'x')}
+                onPointerMove={moveRotateDrag}
+                onPointerUp={endCustomDrag}
+                onPointerCancel={endCustomDrag}
+                onPointerOut={(e) => {
+                  handleAxisPointerOut('x')(e);
+                  endCustomDrag(e);
+                }}
+                onPointerOver={handleAxisPointerOver('x')}
+                renderOrder={10002}
+              >
+                <torusGeometry args={[ROTATE_RING_RADIUS, ROTATE_HIT_TUBE, 18, 72]} />
+                <meshBasicMaterial transparent opacity={0} depthWrite={false} depthTest={false} clippingPlanes={[]} />
+              </mesh>
+            </group>
+
+            <group
+              onPointerDown={(e) => beginRotateDrag(e, 'y')}
+              onPointerMove={moveRotateDrag}
+              onPointerUp={endCustomDrag}
+              onPointerCancel={endCustomDrag}
+              onPointerOut={endCustomDrag}
+              onPointerOver={handleAxisPointerOver('y')}
+            >
+              <mesh rotation={[Math.PI / 2, 0, 0]} scale={axisScale('y')} renderOrder={10000}>
+                <torusGeometry args={[ROTATE_RING_RADIUS, ROTATE_RING_TUBE, 24, 96]} />
+                <meshBasicMaterial
+                  color={styles.yHandleColor}
+                  transparent
+                  opacity={axisOpacity('y')}
+                  depthTest={false}
+                  clippingPlanes={[]}
+                />
+              </mesh>
+              <mesh
+                rotation={[Math.PI / 2, 0, 0]}
+                onPointerDown={(e) => beginRotateDrag(e, 'y')}
+                onPointerMove={moveRotateDrag}
+                onPointerUp={endCustomDrag}
+                onPointerCancel={endCustomDrag}
+                onPointerOut={(e) => {
+                  handleAxisPointerOut('y')(e);
+                  endCustomDrag(e);
+                }}
+                onPointerOver={handleAxisPointerOver('y')}
+                renderOrder={10002}
+              >
+                <torusGeometry args={[ROTATE_RING_RADIUS, ROTATE_HIT_TUBE, 18, 72]} />
+                <meshBasicMaterial transparent opacity={0} depthWrite={false} depthTest={false} clippingPlanes={[]} />
+              </mesh>
+            </group>
+
+            <group
+              onPointerDown={(e) => beginRotateDrag(e, 'z')}
+              onPointerMove={moveRotateDrag}
+              onPointerUp={endCustomDrag}
+              onPointerCancel={endCustomDrag}
+              onPointerOut={endCustomDrag}
+              onPointerOver={handleAxisPointerOver('z')}
+            >
+              <mesh scale={axisScale('z')} renderOrder={10000}>
+                <torusGeometry args={[ROTATE_RING_RADIUS, ROTATE_RING_TUBE, 24, 96]} />
+                <meshBasicMaterial
+                  color={styles.zHandleColor}
+                  transparent
+                  opacity={axisOpacity('z')}
+                  depthTest={false}
+                  clippingPlanes={[]}
+                />
+              </mesh>
+              <mesh
+                onPointerDown={(e) => beginRotateDrag(e, 'z')}
+                onPointerMove={moveRotateDrag}
+                onPointerUp={endCustomDrag}
+                onPointerCancel={endCustomDrag}
+                onPointerOut={(e) => {
+                  handleAxisPointerOut('z')(e);
+                  endCustomDrag(e);
+                }}
+                onPointerOver={handleAxisPointerOver('z')}
+                renderOrder={10002}
+              >
+                <torusGeometry args={[ROTATE_RING_RADIUS, ROTATE_HIT_TUBE, 18, 72]} />
                 <meshBasicMaterial transparent opacity={0} depthWrite={false} depthTest={false} clippingPlanes={[]} />
               </mesh>
             </group>

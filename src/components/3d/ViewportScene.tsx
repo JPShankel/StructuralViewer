@@ -4,6 +4,7 @@ import { View } from '@react-three/drei';
 import * as THREE from 'three';
 
 import { ClippingBoxGizmo } from '@/components/Gizmos/ClippingBox';
+import { makeClippingPlanesFromBox } from '@/core/clipping/clipping-box-planes';
 import { getLiveClippingTransform } from '@/core/clipping/clipping-live-transform';
 import { useClippingBoxStore } from '@/stores/clipping-box-store';
 import Setup from './Setup/Setup';
@@ -51,18 +52,30 @@ function PlaneStencilGroup({
   geometry,
   plane,
   renderOrder,
+  clipIntersection,
 }: {
   geometry: THREE.BufferGeometry;
   plane: THREE.Plane;
   renderOrder: number;
+  clipIntersection: boolean;
 }) {
   return (
     <group dispose={null}>
       <mesh geometry={geometry} renderOrder={renderOrder}>
-        <meshBasicMaterial {...MaterialSettings.baseMatSettings} {...MaterialSettings.mat0} clippingPlanes={[plane]} />
+        <meshBasicMaterial
+          {...MaterialSettings.baseMatSettings}
+          {...MaterialSettings.mat0}
+          clippingPlanes={[plane]}
+          clipIntersection={clipIntersection}
+        />
       </mesh>
       <mesh geometry={geometry} renderOrder={renderOrder}>
-        <meshBasicMaterial {...MaterialSettings.baseMatSettings} {...MaterialSettings.mat1} clippingPlanes={[plane]} />
+        <meshBasicMaterial
+          {...MaterialSettings.baseMatSettings}
+          {...MaterialSettings.mat1}
+          clippingPlanes={[plane]}
+          clipIntersection={clipIntersection}
+        />
       </mesh>
     </group>
   );
@@ -72,24 +85,26 @@ function Clipper({ viewportId }: { viewportId: string }) {
   const gl = useThree((s) => s.gl);
   const initViewportBox = useClippingBoxStore((s) => s.initViewportBox);
   const enabled = useClippingBoxStore((s) => s.boxesByViewportId[viewportId]?.enabled ?? false);
-  const boxPosition = useClippingBoxStore(
-    (s) => s.boxesByViewportId[viewportId]?.position ?? ([0, 0, 0.5] as [number, number, number])
+  const boxPosition = useClippingBoxStore((s) => s.boxesByViewportId[viewportId]?.position ?? ([0, 0, 0] as [number, number, number]));
+  const boxRotation = useClippingBoxStore((s) => s.boxesByViewportId[viewportId]?.rotation ?? ([0, 0, 0] as [number, number, number]));
+  const boxSize = useClippingBoxStore(
+    (s) => s.boxesByViewportId[viewportId]?.size ?? ([100, 100, 20] as [number, number, number])
   );
+  const boxMode = useClippingBoxStore((s) => s.boxesByViewportId[viewportId]?.mode ?? 'inside');
 
   const clipGeometry = useMemo(() => new THREE.TorusKnotGeometry(40, 15, 220, 60), []);
   const capPlaneGeometry = useMemo(() => new THREE.PlaneGeometry(400, 400), []);
   const clipPlanes = useMemo(
-    () => [
-      new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0),
-      new THREE.Plane(new THREE.Vector3(0, -1, 0), 0),
-      new THREE.Plane(new THREE.Vector3(0, 0, -1), 0),
-    ],
+    () =>
+      Array.from({ length: 6 }, () => {
+        return new THREE.Plane(new THREE.Vector3(1, 0, 0), 0);
+      }),
     []
   );
   const planeMeshesRef = useRef<Array<THREE.Mesh | null>>([]);
   const tempPoint = useMemo(() => new THREE.Vector3(), []);
   const tempLookAt = useMemo(() => new THREE.Vector3(), []);
-  const TEST_PLANE_OFFSET = 20;
+  const clipIntersectionRef = useRef(false);
 
   useEffect(() => {
     initViewportBox(viewportId);
@@ -114,20 +129,32 @@ function Clipper({ viewportId }: { viewportId: string }) {
     if (!enabled) return;
 
     const live = getLiveClippingTransform(viewportId);
-    const activePosition =
+    const activeTransform =
       live?.dragging && live.dragObject
-        ? live.dragObject.position
+        ? {
+            position: [live.dragObject.position.x, live.dragObject.position.y, live.dragObject.position.z] as [
+              number,
+              number,
+              number,
+            ],
+            rotation: [live.dragObject.rotation.x, live.dragObject.rotation.y, live.dragObject.rotation.z] as [
+              number,
+              number,
+              number,
+            ],
+            size: [live.dragObject.scale.x, live.dragObject.scale.y, live.dragObject.scale.z] as [number, number, number],
+          }
         : live?.dragging && live.transform
-          ? {
-              x: live.transform.position[0],
-              y: live.transform.position[1],
-              z: live.transform.position[2],
-            }
-          : { x: boxPosition[0], y: boxPosition[1], z: boxPosition[2] };
-
-    if (clipPlanes[0]) clipPlanes[0].constant = activePosition.x + TEST_PLANE_OFFSET;
-    if (clipPlanes[1]) clipPlanes[1].constant = activePosition.y + TEST_PLANE_OFFSET;
-    if (clipPlanes[2]) clipPlanes[2].constant = activePosition.z + TEST_PLANE_OFFSET;
+          ? live.transform
+          : { position: boxPosition, rotation: boxRotation, size: boxSize };
+    const { planes, clipIntersection } = makeClippingPlanesFromBox(activeTransform, boxMode);
+    clipIntersectionRef.current = clipIntersection;
+    for (let i = 0; i < clipPlanes.length; i++) {
+      const targetPlane = clipPlanes[i];
+      const srcPlane = planes[i];
+      if (!targetPlane || !srcPlane) continue;
+      targetPlane.copy(srcPlane);
+    }
 
     for (let i = 0; i < clipPlanes.length; i++) {
       const plane = clipPlanes[i];
@@ -147,7 +174,12 @@ function Clipper({ viewportId }: { viewportId: string }) {
           const renderOrder = index + 1;
           return (
             <group key={`plane-${index}`}>
-              <PlaneStencilGroup geometry={clipGeometry} plane={plane} renderOrder={renderOrder} />
+              <PlaneStencilGroup
+                geometry={clipGeometry}
+                plane={plane}
+                renderOrder={renderOrder}
+                clipIntersection={clipIntersectionRef.current}
+              />
               <mesh
                 geometry={capPlaneGeometry}
                 renderOrder={renderOrder + 0.1}
@@ -159,6 +191,7 @@ function Clipper({ viewportId }: { viewportId: string }) {
                 <meshStandardMaterial
                   {...MaterialSettings.planeMaterial}
                   clippingPlanes={clipPlanes.filter((_p, i) => i !== index)}
+                  clipIntersection={clipIntersectionRef.current}
                 />
               </mesh>
             </group>
@@ -166,7 +199,11 @@ function Clipper({ viewportId }: { viewportId: string }) {
         })}
 
       <mesh geometry={clipGeometry} castShadow>
-        <meshStandardMaterial clippingPlanes={enabled ? clipPlanes : []} {...MaterialSettings.mainMaterialA} />
+        <meshStandardMaterial
+          clippingPlanes={enabled ? clipPlanes : []}
+          clipIntersection={clipIntersectionRef.current}
+          {...MaterialSettings.mainMaterialA}
+        />
       </mesh>
     </group>
   );
