@@ -5,6 +5,7 @@
 
 import React, { useMemo, useState } from 'react';
 import { ChevronDown, ChevronRight } from 'lucide-react';
+import { validate as isUuid } from 'uuid';
 import { CopyButton } from '../copy-button';
 import { Text } from '../value-text';
 import { useInspectorContext } from './inspector-context';
@@ -41,10 +42,6 @@ function formatDistanceToNow(date: Date, options?: { addSuffix?: boolean }): str
   else if (absDay < 30) label = absDay === 1 ? '1 day' : `${absDay} days`;
   else label = 'over a month ago';
   return options?.addSuffix !== false ? (diffMs >= 0 ? `${label} ago` : `in ${label}`) : label;
-}
-
-function isUuid(value: string): boolean {
-  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
 }
 
 function isHexColor(value: string): boolean {

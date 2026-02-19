@@ -5,16 +5,13 @@
 
 import React from 'react';
 import { Box } from 'lucide-react';
+import { validate as isUuid } from 'uuid';
 import type { InspectorEntity } from '@/utils/entity-adapter';
 import { formatComponentName, formatPropertyLabel, formatPropertyValue } from '@/utils/inspector-format-utils';
 import { LongStringOrObjectProperty } from '../long-string-or-object-property';
 import { ViewerInspectorPanelComponentSection } from './viewer-inspector-panel-component-section';
 import { ViewerInspectorPanelComponentProperty } from './viewer-inspector-panel-component-property';
 import styles from './right-sidebar.module.css';
-
-function isUuid(value: string): boolean {
-  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
-}
 
 function isReferenceOnlyComponent(entries: [string, unknown][]): boolean {
   if (entries.length !== 1) return false;
