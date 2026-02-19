@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useReducer, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useReducer, useState } from 'react';
 import classNames from 'classnames';
 import type { DragPayload, LeafNode, PanelId, SplitNode, SplitPath, WorkspaceNode } from './workspace-types';
 import { createInitialWorkspaceState, workspaceReducer, type TileSide } from './workspace-reducer';
@@ -328,6 +328,11 @@ export function PanelWorkspace() {
   const totalTabs = useMemo(() => countTabs(state.root), [state.root]);
   const [isAnyDragActive, setIsAnyDragActive] = useState(false);
   const clearViewportOptions = useViewOptionsStore((s) => s.clearViewportOptions);
+  const setActiveViewportTabId = useViewOptionsStore((s) => s.setActiveViewportTabId);
+
+  useEffect(() => {
+    setActiveViewportTabId(state.activeViewportTabId);
+  }, [state.activeViewportTabId, setActiveViewportTabId]);
 
   const onAddTab = useCallback((panelId: PanelId) => {
     dispatch({ type: 'ADD_TAB', panelId, panelType: 'viewport' });
