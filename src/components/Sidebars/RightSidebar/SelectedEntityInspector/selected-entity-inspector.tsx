@@ -173,5 +173,3 @@ export function SelectedEntityInspector() {
     </div>
   );
 }
-
-

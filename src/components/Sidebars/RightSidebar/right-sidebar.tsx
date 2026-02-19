@@ -11,7 +11,7 @@
  */
 
 import React, { useMemo, useState } from 'react';
-import { ViewerInspectorPanel } from '@/components/Inspectors/ViewerInspector';
+import { ViewerInspectorPanel } from './ViewerInspector';
 import { sidebarTheme } from '@/components/Sidebars/Shared/sidebar-styles';
 
 type RightTab = 'inspector' | 'insights';
