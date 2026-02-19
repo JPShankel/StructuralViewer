@@ -5,7 +5,7 @@
 
 import React, { useState } from 'react';
 import { ChevronDown, ChevronRight } from 'lucide-react';
-import { sidebarTheme } from '@/components/Sidebars/Shared/sidebar-styles';
+import styles from './right-sidebar.module.css';
 
 interface ViewerInspectorPanelComponentSectionProps {
   title: string;
@@ -15,8 +15,6 @@ interface ViewerInspectorPanelComponentSectionProps {
   actions?: React.ReactNode;
   meta?: React.ReactNode;
 }
-
-const borderStyle = `1px solid ${sidebarTheme.borderSubtle}`;
 
 export function ViewerInspectorPanelComponentSection({
   title,
@@ -29,83 +27,21 @@ export function ViewerInspectorPanelComponentSection({
   const [isOpen, setIsOpen] = useState(defaultOpen);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column' }}>
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 8,
-          height: 32,
-          padding: '0 8px',
-          borderBottom: borderStyle,
-          cursor: 'pointer',
-        }}
-      >
-        <button
-          type="button"
-          onClick={() => setIsOpen((v) => !v)}
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 8,
-            flex: 1,
-            minWidth: 0,
-            textAlign: 'left',
-            background: 'none',
-            border: 'none',
-            color: 'inherit',
-            font: 'inherit',
-            cursor: 'pointer',
-          }}
-        >
-          {isOpen ? (
-            <ChevronDown style={{ width: 14, height: 14, color: sidebarTheme.mutedForeground, flexShrink: 0 }} />
-          ) : (
-            <ChevronRight style={{ width: 14, height: 14, color: sidebarTheme.mutedForeground, flexShrink: 0 }} />
-          )}
-          <span style={{ flexShrink: 0 }}>{icon}</span>
-          <span
-            style={{
-              flex: 1,
-              minWidth: 0,
-              fontSize: 11,
-              fontWeight: 500,
-              color: sidebarTheme.foreground,
-              overflow: 'hidden',
-              textOverflow: 'ellipsis',
-              whiteSpace: 'nowrap',
-            }}
-          >
-            {title}
-          </span>
+    <div className={styles.sectionRoot}>
+      <div className={styles.sectionHeader}>
+        <button type="button" className={styles.sectionTrigger} onClick={() => setIsOpen((v) => !v)}>
+          {isOpen ? <ChevronDown className={styles.chevron} /> : <ChevronRight className={styles.chevron} />}
+          <span className={styles.sectionIconWrap}>{icon}</span>
+          <span className={styles.sectionTitleText}>{title}</span>
         </button>
-        {meta != null && (
-          <div
-            style={{
-              minWidth: 0,
-              maxWidth: '45%',
-              fontSize: 10,
-              fontFamily: 'ui-monospace, monospace',
-              color: sidebarTheme.mutedForeground,
-              overflow: 'hidden',
-              textOverflow: 'ellipsis',
-              whiteSpace: 'nowrap',
-            }}
-          >
-            {meta}
-          </div>
-        )}
+        {meta != null && <div className={styles.sectionMeta}>{meta}</div>}
         {actions != null && (
-          <div style={{ display: 'flex', gap: 4 }} onClick={(e) => e.stopPropagation()}>
+          <div className={styles.sectionActions} onClick={(e) => e.stopPropagation()}>
             {actions}
           </div>
         )}
       </div>
-      {isOpen && (
-        <div style={{ paddingLeft: 16, paddingRight: 4, paddingTop: 4, paddingBottom: 4 }}>
-          {children}
-        </div>
-      )}
+      {isOpen && <div className={styles.sectionBody}>{children}</div>}
     </div>
   );
 }

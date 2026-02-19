@@ -1,7 +1,8 @@
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 
 import { useEcsStore } from '@/contexts/ECSContext';
 import { useSelectionStore } from '@/stores/selection-store';
+import styles from './right-sidebar.module.css';
 
 function safeJsonPretty(raw: string): { pretty: string; parsed: unknown; success: boolean } {
   try {
@@ -24,6 +25,7 @@ function CopyButton({
   return (
     <button
       type="button"
+      className={copied ? `${styles.seiCopyButton} ${styles.seiCopyButtonCopied}` : styles.seiCopyButton}
       onClick={async () => {
         try {
           await navigator.clipboard.writeText(value);
@@ -34,16 +36,6 @@ function CopyButton({
         }
       }}
       title={copied ? 'Copied' : `Copy ${label}`}
-      style={{
-        height: 26,
-        padding: '0 10px',
-        borderRadius: 8,
-        border: '1px solid rgba(255,255,255,0.10)',
-        background: copied ? 'rgba(123,223,242,0.10)' : 'rgba(255,255,255,0.06)',
-        color: 'rgba(231,234,243,0.85)',
-        cursor: 'pointer',
-        fontSize: 12,
-      }}
     >
       {copied ? 'Copied' : 'Copy'}
     </button>
@@ -52,20 +44,9 @@ function CopyButton({
 
 function Row({ label, value }: { label: string; value: React.ReactNode }) {
   return (
-    <div
-      style={{
-        display: 'grid',
-        gridTemplateColumns: '120px 1fr',
-        gap: 10,
-        padding: '6px 8px',
-        borderBottom: '1px solid rgba(255,255,255,0.06)',
-        alignItems: 'center',
-      }}
-    >
-      <div style={{ fontSize: 12, color: 'rgba(231,234,243,0.72)' }}>{label}</div>
-      <div style={{ fontSize: 12, color: '#e7eaf3', fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-        {value}
-      </div>
+    <div className={styles.seiRow}>
+      <div className={styles.seiRowLabel}>{label}</div>
+      <div className={styles.seiRowValue}>{value}</div>
     </div>
   );
 }
@@ -77,75 +58,42 @@ export function SelectedEntityInspector() {
 
   const entityRow = selected ? entitiesByApplicationId[selected.applicationId] : null;
 
-  const json = useMemo(() => {
+  const json = React.useMemo(() => {
     if (!entityRow) return null;
     return safeJsonPretty(entityRow.jsonData);
   }, [entityRow]);
 
-  const styles = useMemo(() => {
-    const border = '1px solid rgba(255,255,255,0.08)';
-    return {
-      empty: { padding: 12, borderRadius: 10, border, background: 'rgba(255,255,255,0.04)', color: 'rgba(231,234,243,0.75)', fontSize: 12, lineHeight: 1.5 } as React.CSSProperties,
-      section: { border, borderRadius: 10, overflow: 'hidden', background: 'rgba(255,255,255,0.03)' } as React.CSSProperties,
-      sectionHeader: { padding: '10px 10px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, borderBottom: '1px solid rgba(255,255,255,0.06)' } as React.CSSProperties,
-      sectionTitle: { fontSize: 12, fontWeight: 650, color: '#e7eaf3' } as React.CSSProperties,
-      sectionBody: { padding: 0 } as React.CSSProperties,
-      monoBlock: {
-        padding: 10,
-        fontSize: 11,
-        lineHeight: 1.45,
-        color: 'rgba(231,234,243,0.88)',
-        background: 'rgba(0,0,0,0.25)',
-        fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace',
-        overflow: 'auto',
-        maxHeight: 260,
-        whiteSpace: 'pre',
-      } as React.CSSProperties,
-      pill: {
-        display: 'inline-flex',
-        alignItems: 'center',
-        gap: 8,
-        padding: '3px 8px',
-        borderRadius: 999,
-        border,
-        background: 'rgba(255,255,255,0.05)',
-        color: 'rgba(231,234,243,0.78)',
-        fontSize: 12,
-      } as React.CSSProperties,
-    };
-  }, []);
-
   if (!selected) {
-    return <div style={styles.empty}>No selection. Click an entity in the viewport to see its data here.</div>;
+    return <div className={styles.seiEmpty}>No selection. Click an entity in the viewport to see its data here.</div>;
   }
 
   if (ecsStatus !== 'ready') {
-    return <div style={styles.empty}>ECS is not ready yet ({ecsStatus}). Once loaded, selection details will appear here.</div>;
+    return <div className={styles.seiEmpty}>ECS is not ready yet ({ecsStatus}). Once loaded, selection details will appear here.</div>;
   }
 
   if (!entityRow) {
     return (
-      <div style={styles.empty}>
+      <div className={styles.seiEmpty}>
         Selected entity not found in ECS.
-        <div style={{ marginTop: 10, display: 'flex', gap: 10, alignItems: 'center' }}>
-          <div style={styles.pill}>applicationId: {selected.applicationId}</div>
-          <div style={styles.pill}>meshKey: {selected.meshKey}</div>
+        <div className={styles.seiEmptyRow}>
+          <div className={styles.seiPill}>applicationId: {selected.applicationId}</div>
+          <div className={styles.seiPill}>meshKey: {selected.meshKey}</div>
         </div>
       </div>
     );
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 12, minHeight: 0 }}>
-      <div style={styles.section}>
-        <div style={styles.sectionHeader}>
-          <div style={styles.sectionTitle}>Entity</div>
-          <div style={{ display: 'flex', gap: 8 }}>
+    <div className={styles.seiRoot}>
+      <div className={styles.seiSection}>
+        <div className={styles.seiSectionHeader}>
+          <div className={styles.seiSectionTitle}>Entity</div>
+          <div className={styles.seiSectionActions}>
             <CopyButton value={entityRow.applicationId} label="applicationId" />
             <CopyButton value={entityRow.jsonData} label="JSON" />
           </div>
         </div>
-        <div style={styles.sectionBody}>
+        <div className={styles.seiSectionBody}>
           <Row label="applicationId" value={entityRow.applicationId} />
           <Row label="type" value={entityRow.type ?? '—'} />
           <Row label="id" value={entityRow.id} />
@@ -155,20 +103,12 @@ export function SelectedEntityInspector() {
         </div>
       </div>
 
-      <details style={styles.section} open>
-        <summary
-          style={{
-            ...styles.sectionHeader,
-            cursor: 'pointer',
-            listStyle: 'none',
-          }}
-        >
-          <div style={styles.sectionTitle}>JSON</div>
-          <div style={{ fontSize: 12, color: 'rgba(231,234,243,0.72)' }}>
-            {json?.success ? 'parsed' : 'raw'}
-          </div>
+      <details className={styles.seiSection} open>
+        <summary className={styles.seiDetailsSummary}>
+          <div className={styles.seiSectionTitle}>JSON</div>
+          <div className={styles.seiMonoLabel}>{json?.success ? 'parsed' : 'raw'}</div>
         </summary>
-        <div style={styles.monoBlock}>{json?.pretty ?? ''}</div>
+        <div className={styles.seiMonoBlock}>{json?.pretty ?? ''}</div>
       </details>
     </div>
   );

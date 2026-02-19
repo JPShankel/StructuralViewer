@@ -8,9 +8,7 @@ import { Box, Copy, Check } from 'lucide-react';
 import type { InspectorEntity } from '@/utils/entity-adapter';
 import { ViewerInspectorPanelComponentSection } from './viewer-inspector-panel-component-section';
 import { ViewerInspectorPanelComponentProperty } from './viewer-inspector-panel-component-property';
-import { sidebarTheme } from '@/components/Sidebars/Shared/sidebar-styles';
-
-const borderStyle = `1px solid ${sidebarTheme.borderSubtle}`;
+import styles from './right-sidebar.module.css';
 
 export function formatComponentName(componentName: string): string {
   // Use short type name (e.g. BeamComponent) when given a full .NET path
@@ -88,47 +86,19 @@ function LongStringOrObjectProperty({
 
   if (isLongString || isObject) {
     return (
-      <div style={{ paddingTop: 2, paddingBottom: 2 }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
-          <div style={{ fontSize: 10, color: sidebarTheme.mutedForeground }}>{label}</div>
+      <div className={styles.longStringWrap}>
+        <div className={styles.longStringHeader}>
+          <div className={styles.longStringLabel}>{label}</div>
           <button
             type="button"
             onClick={handleCopy}
-            style={{
-              height: 16,
-              width: 16,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              borderRadius: 4,
-              border: 'none',
-              background: 'transparent',
-              cursor: 'pointer',
-              color: copied ? sidebarTheme.primary : sidebarTheme.mutedForeground,
-            }}
+            className={`${styles.copyButtonSmall} ${copied ? styles.copyButtonSmallCopied : ''}`.trim()}
             title={copied ? 'Copied!' : 'Copy value'}
           >
-            {copied ? <Check style={{ width: 10, height: 10 }} /> : <Copy style={{ width: 10, height: 10 }} />}
+            {copied ? <Check className={styles.icon10} /> : <Copy className={styles.icon10} />}
           </button>
         </div>
-        <div
-          style={{
-            fontSize: 10,
-            fontFamily: 'ui-monospace, monospace',
-            color: sidebarTheme.foreground,
-            background: sidebarTheme.accentSoft,
-            border: borderStyle,
-            borderRadius: 6,
-            padding: 8,
-            maxHeight: 128,
-            minHeight: 32,
-            overflowY: 'auto',
-            whiteSpace: 'pre-wrap',
-            wordBreak: 'break-word',
-          }}
-        >
-          {displayString || '(empty)'}
-        </div>
+        <div className={styles.longStringBlock}>{displayString || '(empty)'}</div>
       </div>
     );
   }
@@ -149,7 +119,7 @@ function isReferenceOnlyComponent(entries: [string, unknown][]): boolean {
   return isUuid(value);
 }
 
-const BoxIcon = <Box style={{ width: 12, height: 12 }} />;
+const BoxIcon = <Box className={styles.iconSm} />;
 
 export function renderDefaultComponent(
   entity: InspectorEntity,
@@ -174,7 +144,7 @@ export function renderDefaultComponent(
           defaultOpen={false}
           meta={refId}
         >
-          <div style={{ fontSize: 10, color: sidebarTheme.mutedForeground, padding: '4px 0' }}>Referenced entity is self</div>
+          <div className={styles.mutedText}>Referenced entity is self</div>
         </ViewerInspectorPanelComponentSection>
       );
     }
@@ -190,9 +160,9 @@ export function renderDefaultComponent(
         meta={refId}
       >
         {!referenced ? (
-          <div style={{ fontSize: 10, color: sidebarTheme.mutedForeground, padding: '4px 0' }}>Referenced entity not found in ECS</div>
+          <div className={styles.mutedText}>Referenced entity not found in ECS</div>
         ) : referencedNames.length === 0 ? (
-          <div style={{ fontSize: 10, color: sidebarTheme.mutedForeground, padding: '4px 0' }}>Referenced entity has no components</div>
+          <div className={styles.mutedText}>Referenced entity has no components</div>
         ) : (
           referencedNames.map((childName) => {
             const renderer = getComponentRenderer(childName);
@@ -207,7 +177,7 @@ export function renderDefaultComponent(
   if (entries.length === 0) {
     return (
       <ViewerInspectorPanelComponentSection title={formatComponentName(componentName)} icon={BoxIcon} defaultOpen={false}>
-        <div style={{ fontSize: 10, color: sidebarTheme.mutedForeground, padding: '4px 0' }}>No properties</div>
+        <div className={styles.mutedText}>No properties</div>
       </ViewerInspectorPanelComponentSection>
     );
   }
@@ -220,7 +190,7 @@ export function renderDefaultComponent(
 
   if (isComponentSet) {
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+      <div className={styles.componentSetColumn}>
         {entries.map(([index, value]) => {
           const indexedComponent = value as Record<string, unknown>;
           const indexedEntries = Object.entries(indexedComponent).filter(([key]) => !key.startsWith('$'));
@@ -233,7 +203,7 @@ export function renderDefaultComponent(
                 icon={BoxIcon}
                 defaultOpen={false}
               >
-                <div style={{ fontSize: 10, color: sidebarTheme.mutedForeground, padding: '4px 0' }}>No properties</div>
+                <div className={styles.mutedText}>No properties</div>
               </ViewerInspectorPanelComponentSection>
             );
           }

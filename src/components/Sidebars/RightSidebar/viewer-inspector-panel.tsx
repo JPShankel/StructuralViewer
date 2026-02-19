@@ -11,10 +11,9 @@ import { rowToInspectorEntity, type InspectorEntity } from '@/utils/entity-adapt
 import { getComponentRenderer } from './viewer-inspector-panel-component';
 import { ViewerInspectorDesignProperties } from './viewer-inspector-design-properties';
 import { InspectorProvider, useInspectorContext } from './InspectorContext';
-import { sidebarTheme } from '@/components/Sidebars/Shared/sidebar-styles';
+import styles from './right-sidebar.module.css';
 
 const MAX_HISTORY_SIZE = 100;
-const borderStyle = `1px solid ${sidebarTheme.borderSubtle}`;
 
 interface EntitySearchResult {
   applicationId: string;
@@ -137,107 +136,45 @@ function ViewerInspectorPanelInner() {
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden' }}>
-      <div style={{ padding: '6px 6px 0', flexShrink: 0 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+    <div className={styles.inspectorRoot}>
+      <div className={styles.inspectorToolbar}>
+        <div className={styles.inspectorNavRow}>
           <button
             type="button"
+            className={styles.navButton}
             onClick={handleBack}
             disabled={backStack.length === 0}
-            style={{
-              height: 24,
-              width: 24,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              borderRadius: 6,
-              border: borderStyle,
-              background: sidebarTheme.accentSoft,
-              cursor: backStack.length === 0 ? 'not-allowed' : 'pointer',
-              opacity: backStack.length === 0 ? 0.5 : 1,
-              color: sidebarTheme.mutedForeground,
-            }}
             title={backStack.length === 0 ? 'No back history' : 'Go back to previous entity'}
           >
-            <ArrowLeft style={{ width: 12, height: 12 }} />
+            <ArrowLeft className={styles.iconSm} />
           </button>
-          <div style={{ position: 'relative', flex: 1 }}>
-            <div style={{ display: 'flex', alignItems: 'center', borderRadius: 6, border: borderStyle, background: sidebarTheme.accentSoft, overflow: 'hidden' }}>
-              <Search style={{ position: 'absolute', left: 8, width: 12, height: 12, color: sidebarTheme.mutedForeground, pointerEvents: 'none' }} />
+          <div className={styles.searchWrap}>
+            <div className={styles.searchBox}>
+              <Search className={styles.searchIcon} />
               <input
                 type="text"
                 placeholder="Search entities..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                style={{
-                  width: '100%',
-                  height: 24,
-                  paddingLeft: 28,
-                  paddingRight: 28,
-                  background: 'transparent',
-                  border: 'none',
-                  fontSize: 9,
-                  color: sidebarTheme.foreground,
-                  outline: 'none',
-                }}
+                className={styles.searchInput}
               />
               {searchQuery && (
-                <button
-                  type="button"
-                  onClick={() => setSearchQuery('')}
-                  style={{
-                    position: 'absolute',
-                    right: 6,
-                    width: 12,
-                    height: 12,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    border: 'none',
-                    background: 'transparent',
-                    cursor: 'pointer',
-                    color: sidebarTheme.mutedForeground,
-                  }}
-                >
-                  <X style={{ width: 10, height: 10 }} />
+                <button type="button" className={styles.searchClear} onClick={() => setSearchQuery('')}>
+                  <X className={styles.icon10} />
                 </button>
               )}
             </div>
             {searchQuery && filteredEntities.length > 0 && (
-              <div
-                style={{
-                  position: 'absolute',
-                  zIndex: 50,
-                  marginTop: 2,
-                  left: 0,
-                  right: 0,
-                  background: sidebarTheme.background,
-                  border: borderStyle,
-                  borderRadius: 6,
-                  boxShadow: '0 4px 12px rgba(0,0,0,0.3)',
-                  maxHeight: 192,
-                  overflowY: 'auto',
-                }}
-              >
+              <div className={styles.dropdown}>
                 {filteredEntities.map((entity) => (
                   <button
                     key={entity.applicationId}
                     type="button"
+                    className={styles.dropdownItem}
                     onClick={() => handleEntitySelect(entity.applicationId)}
-                    style={{
-                      width: '100%',
-                      padding: '6px 8px',
-                      textAlign: 'left',
-                      border: 'none',
-                      borderBottom: borderStyle,
-                      background: 'transparent',
-                      cursor: 'pointer',
-                      color: sidebarTheme.foreground,
-                      fontSize: 9,
-                    }}
                   >
-                    <div style={{ fontFamily: 'ui-monospace, monospace' }}>{entity.applicationId.substring(0, 8)}...</div>
-                    <div style={{ fontSize: 9, color: sidebarTheme.mutedForeground, marginTop: 2 }}>
+                    <div className={styles.dropdownItemId}>{entity.applicationId.substring(0, 8)}...</div>
+                    <div className={styles.dropdownItemMeta}>
                       {entity.collectionName} • {entity.componentNames.length} components
                     </div>
                   </button>
@@ -247,113 +184,59 @@ function ViewerInspectorPanelInner() {
           </div>
           <button
             type="button"
+            className={styles.navButton}
             onClick={handleForward}
             disabled={forwardStack.length === 0}
-            style={{
-              height: 24,
-              width: 24,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              borderRadius: 6,
-              border: borderStyle,
-              background: sidebarTheme.accentSoft,
-              cursor: forwardStack.length === 0 ? 'not-allowed' : 'pointer',
-              opacity: forwardStack.length === 0 ? 0.5 : 1,
-              color: sidebarTheme.mutedForeground,
-            }}
             title={forwardStack.length === 0 ? 'No forward history' : 'Go forward to next entity'}
           >
-            <ArrowRight style={{ width: 12, height: 12 }} />
+            <ArrowRight className={styles.iconSm} />
           </button>
         </div>
 
         {selectedEntity && (
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 8,
-              padding: '6px 8px',
-              marginTop: 4,
-              borderRadius: 6,
-              background: sidebarTheme.accentSoft,
-            }}
-          >
-            <span style={{ fontSize: 9, color: sidebarTheme.mutedForeground, textTransform: 'uppercase', letterSpacing: '0.05em' }}>selected entity:</span>
-            <span style={{ fontSize: 9, fontFamily: 'ui-monospace, monospace', color: sidebarTheme.mutedForeground, flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-              {selectedEntity.applicationId}
-            </span>
-            <button type="button" onClick={handleCopyEntityData} style={{ background: 'none', border: 'none', cursor: 'pointer', color: sidebarTheme.mutedForeground }} title="Copy entity data">
-              {copied ? <Check style={{ width: 12, height: 12, color: '#22c55e' }} /> : <Copy style={{ width: 12, height: 12 }} />}
+          <div className={styles.selectedBar}>
+            <span className={styles.selectedLabel}>selected entity:</span>
+            <span className={styles.selectedId}>{selectedEntity.applicationId}</span>
+            <button type="button" className={styles.iconButton} onClick={handleCopyEntityData} title="Copy entity data">
+              {copied ? <Check className={`${styles.iconSm} ${styles.iconButtonSuccess}`} /> : <Copy className={styles.iconSm} />}
             </button>
-            <button type="button" onClick={handleClearSelection} style={{ background: 'none', border: 'none', cursor: 'pointer', color: sidebarTheme.mutedForeground }}>
-              <X style={{ width: 12, height: 12 }} />
+            <button type="button" className={styles.iconButton} onClick={handleClearSelection}>
+              <X className={styles.iconSm} />
             </button>
           </div>
         )}
       </div>
 
-      <div style={{ display: 'flex', gap: 6, padding: '6px 6px 0', flexShrink: 0 }}>
+      <div className={styles.innerTabs}>
         <button
           type="button"
+          className={`${styles.innerTab} ${innerTab === 'components' ? styles.innerTabActive : ''}`.trim()}
           onClick={() => setInnerTab('components')}
-          style={{
-            flex: 1,
-            height: 28,
-            fontSize: 9,
-            textTransform: 'uppercase',
-            letterSpacing: '0.05em',
-            border: borderStyle,
-            borderRadius: 6,
-            background: innerTab === 'components' ? sidebarTheme.accentSoft : sidebarTheme.background,
-            color: innerTab === 'components' ? sidebarTheme.foreground : sidebarTheme.mutedForeground,
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: 6,
-          }}
         >
-          <Settings2 style={{ width: 12, height: 12 }} /> Components
+          <Settings2 className={styles.iconSm} /> Components
         </button>
         <button
           type="button"
+          className={`${styles.innerTab} ${innerTab === 'design' ? styles.innerTabActive : ''}`.trim()}
           onClick={() => setInnerTab('design')}
-          style={{
-            flex: 1,
-            height: 28,
-            fontSize: 9,
-            textTransform: 'uppercase',
-            letterSpacing: '0.05em',
-            border: borderStyle,
-            borderRadius: 6,
-            background: innerTab === 'design' ? sidebarTheme.accentSoft : sidebarTheme.background,
-            color: innerTab === 'design' ? sidebarTheme.foreground : sidebarTheme.mutedForeground,
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: 6,
-          }}
         >
-          <Activity style={{ width: 12, height: 12 }} /> Design
+          <Activity className={styles.iconSm} /> Design
         </button>
       </div>
 
-      <div style={{ flex: 1, minHeight: 0, overflow: 'hidden', marginTop: 4 }}>
+      <div className={styles.tabContent}>
         {innerTab === 'components' && (
-          <div style={{ height: '100%', overflowY: 'auto', padding: '8px 6px' }}>
+          <div className={styles.tabScroll}>
             {ecsStatus !== 'ready' ? (
-              <div style={{ padding: 12, fontSize: 12, color: sidebarTheme.mutedForeground }}>
+              <div className={styles.ecsNotReady}>
                 ECS is not ready yet ({ecsStatus}). Load a project to see entities.
               </div>
             ) : selectedEntity ? (
               componentNames.length === 0 ? (
-                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: 24, textAlign: 'center' }}>
-                  <Box style={{ width: 32, height: 32, color: sidebarTheme.mutedForeground, marginBottom: 8 }} />
-                  <div style={{ fontSize: 12, color: sidebarTheme.mutedForeground }}>No components</div>
-                  <div style={{ fontSize: 10, color: sidebarTheme.mutedForeground, marginTop: 4 }}>This entity has no components</div>
+                <div className={styles.emptyState}>
+                  <Box className={styles.emptyIcon} />
+                  <div className={styles.emptyTitle}>No components</div>
+                  <div className={styles.emptySub}>This entity has no components</div>
                 </div>
               ) : (
                 componentNames.map((componentName) => {
@@ -363,18 +246,18 @@ function ViewerInspectorPanelInner() {
                 })
               )
             ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: 24, textAlign: 'center' }}>
-                <div style={{ padding: 24, borderRadius: 6, background: sidebarTheme.accentSoft, border: borderStyle }}>
-                  <Box style={{ width: 32, height: 32, color: sidebarTheme.mutedForeground, marginBottom: 8, margin: '0 auto' }} />
-                  <div style={{ fontSize: 12, color: sidebarTheme.mutedForeground }}>No selection</div>
-                  <div style={{ fontSize: 10, color: sidebarTheme.mutedForeground, marginTop: 4 }}>Search for an entity or click one in the viewport</div>
+              <div className={styles.emptyState}>
+                <div className={styles.emptyCard}>
+                  <Box className={styles.emptyCardIcon} />
+                  <div className={styles.emptyTitle}>No selection</div>
+                  <div className={styles.emptySub}>Search for an entity or click one in the viewport</div>
                 </div>
               </div>
             )}
           </div>
         )}
         {innerTab === 'design' && (
-          <div style={{ height: '100%', overflowY: 'auto', padding: '8px 6px' }}>
+          <div className={styles.tabScroll}>
             <ViewerInspectorDesignProperties />
           </div>
         )}

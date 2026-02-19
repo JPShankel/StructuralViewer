@@ -8,7 +8,7 @@ import { formatDistanceToNow } from 'date-fns';
 import { ChevronDown, ChevronRight, Copy, Check } from 'lucide-react';
 import { useInspectorContext } from './InspectorContext';
 import { getComponentRenderer } from './viewer-inspector-panel-component';
-import { sidebarTheme } from '@/components/Sidebars/Shared/sidebar-styles';
+import styles from './right-sidebar.module.css';
 
 interface ViewerInspectorPanelComponentPropertyProps {
   label: string;
@@ -33,40 +33,18 @@ function isHexColor(value: string): boolean {
   return /^#[0-9a-f]{3}$|^#[0-9a-f]{6}$/i.test(value);
 }
 
-const borderStyle = `1px solid ${sidebarTheme.borderSubtle}`;
-
 function PropertyRow({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: 8,
-        padding: '4px 8px',
-        borderBottom: borderStyle,
-        fontSize: 10,
-        color: sidebarTheme.mutedForeground,
-      }}
-    >
-      <div style={{ flex: '0 0 auto', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{label}</div>
-      <div style={{ marginLeft: 'auto', minWidth: 0, flex: 1, display: 'flex', justifyContent: 'flex-end' }}>{children}</div>
+    <div className={styles.propertyRow}>
+      <div className={styles.propertyLabel}>{label}</div>
+      <div className={styles.propertyValue}>{children}</div>
     </div>
   );
 }
 
 function ValueText({ children, mono = true, title }: { children: React.ReactNode; mono?: boolean; title?: string }) {
   return (
-    <div
-      style={{
-        fontFamily: mono ? 'ui-monospace, monospace' : 'inherit',
-        fontSize: 10,
-        color: sidebarTheme.foreground,
-        overflow: 'hidden',
-        textOverflow: 'ellipsis',
-        whiteSpace: 'nowrap',
-      }}
-      title={title}
-    >
+    <div className={mono ? styles.valueText : styles.valueTextInherit} title={title}>
       {children}
     </div>
   );
@@ -77,22 +55,10 @@ function CopyButton({ copied, onClick }: { copied: boolean; onClick: (e: React.M
     <button
       type="button"
       onClick={onClick}
-      style={{
-        marginLeft: 'auto',
-        height: 20,
-        width: 20,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        borderRadius: 4,
-        border: 'none',
-        background: 'transparent',
-        cursor: 'pointer',
-        color: copied ? sidebarTheme.primary : sidebarTheme.mutedForeground,
-      }}
+      className={copied ? `${styles.copyButtonMedium} ${styles.copyButtonMediumCopied}` : styles.copyButtonMedium}
       title={copied ? 'Copied!' : 'Copy value'}
     >
-      {copied ? <Check style={{ width: 12, height: 12 }} /> : <Copy style={{ width: 12, height: 12 }} />}
+      {copied ? <Check className={styles.icon12} /> : <Copy className={styles.icon12} />}
     </button>
   );
 }
@@ -126,7 +92,7 @@ function UuidInlineEntityRow({
   const content = useMemo(() => {
     if ((!autoExpand && !open) || !entity) return null;
     return (
-      <div style={{ paddingLeft: 16, paddingRight: 4, paddingTop: 4, paddingBottom: 4 }}>
+      <div className={styles.inlineExpandBody}>
         {componentNames.map((componentName) => {
           const renderer = getComponentRenderer(componentName);
           const rendered = renderer(entity, componentName, undefined, getEntityByApplicationId);
@@ -140,8 +106,8 @@ function UuidInlineEntityRow({
     return (
       <PropertyRow label={label}>
         <ValueText title={`Entity ${applicationId}`}>
-          <span style={{ color: sidebarTheme.mutedForeground }}>{applicationId}</span>
-          {unit && <span style={{ fontSize: 10, color: sidebarTheme.mutedForeground, marginLeft: 4 }}>{unit}</span>}
+          <span className={styles.mutedSpan}>{applicationId}</span>
+          {unit && <span className={styles.unitSpan}>{unit}</span>}
         </ValueText>
       </PropertyRow>
     );
@@ -152,7 +118,7 @@ function UuidInlineEntityRow({
       <PropertyRow label={label}>
         <ValueText title={applicationId}>
           {applicationId}
-          {unit && <span style={{ fontSize: 10, color: sidebarTheme.mutedForeground, marginLeft: 4 }}>{unit}</span>}
+          {unit && <span className={styles.unitSpan}>{unit}</span>}
         </ValueText>
       </PropertyRow>
     );
@@ -160,11 +126,11 @@ function UuidInlineEntityRow({
 
   if (autoExpand) {
     return (
-      <div style={{ borderBottom: borderStyle }}>
+      <div className={styles.uuidRowBorder}>
         <PropertyRow label={label}>
           <ValueText title={applicationId}>
             {applicationId}
-            {unit && <span style={{ fontSize: 10, color: sidebarTheme.mutedForeground, marginLeft: 4 }}>{unit}</span>}
+            {unit && <span className={styles.unitSpan}>{unit}</span>}
           </ValueText>
         </PropertyRow>
         {content}
@@ -173,22 +139,18 @@ function UuidInlineEntityRow({
   }
 
   return (
-    <div style={{ borderBottom: borderStyle }}>
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: 8, padding: '4px 8px' }}>
-        <div style={{ fontSize: 10, color: sidebarTheme.mutedForeground, overflow: 'hidden', textOverflow: 'ellipsis' }}>{label}</div>
+    <div className={styles.uuidRowBorder}>
+      <div className={styles.uuidExpandRow}>
+        <div className={styles.uuidExpandLabel}>{label}</div>
         <button
           type="button"
+          className={styles.uuidExpandTrigger}
           onClick={() => setOpen((v) => !v)}
-          style={{ minWidth: 0, display: 'flex', alignItems: 'center', gap: 4, textAlign: 'left', background: 'none', border: 'none', color: 'inherit', font: 'inherit', cursor: 'pointer' }}
           title={open ? 'Collapse' : 'Expand'}
         >
-          {open ? (
-            <ChevronDown style={{ width: 14, height: 14, color: sidebarTheme.mutedForeground, flexShrink: 0 }} />
-          ) : (
-            <ChevronRight style={{ width: 14, height: 14, color: sidebarTheme.mutedForeground, flexShrink: 0 }} />
-          )}
+          {open ? <ChevronDown className={styles.chevron} /> : <ChevronRight className={styles.chevron} />}
           <ValueText title={applicationId}>{applicationId}</ValueText>
-          {unit && <span style={{ fontSize: 10, color: sidebarTheme.mutedForeground, flexShrink: 0 }}>{unit}</span>}
+          {unit && <span className={styles.unitSpanShrink}>{unit}</span>}
         </button>
       </div>
       {open && content}
@@ -234,22 +196,11 @@ export function ViewerInspectorPanelComponentProperty({
     };
     return (
       <PropertyRow label={label}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
-          <div
-            style={{
-              width: 14,
-              height: 14,
-              borderRadius: 2,
-              border: borderStyle,
-              background: sidebarTheme.background,
-              flexShrink: 0,
-              backgroundColor: valueString,
-            }}
-            title={`Color: ${valueString}`}
-          />
+        <div className={styles.colorRow}>
+          <div className={styles.colorSwatch} style={{ backgroundColor: valueString }} title={`Color: ${valueString}`} />
           <ValueText title={valueString}>{valueString}</ValueText>
           <CopyButton copied={copied} onClick={handleCopy} />
-          {unit && <span style={{ fontSize: 10, color: sidebarTheme.mutedForeground, flexShrink: 0 }}>{unit}</span>}
+          {unit && <span className={styles.unitSpanShrink}>{unit}</span>}
         </div>
       </PropertyRow>
     );
@@ -263,7 +214,7 @@ export function ViewerInspectorPanelComponentProperty({
     <PropertyRow label={label}>
       <ValueText mono={!isFormattedDate} title={valueString}>
         {displayValue}
-        {unit && <span style={{ fontSize: 10, color: sidebarTheme.mutedForeground, marginLeft: 4 }}>{unit}</span>}
+        {unit && <span className={styles.unitSpan}>{unit}</span>}
       </ValueText>
     </PropertyRow>
   );
