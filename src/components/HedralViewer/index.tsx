@@ -2,16 +2,16 @@
  * HedralViewer - Root component
  */
 import React from 'react';
+import * as THREE from 'three';
 import { StandaloneShell } from './standalone-shell';
 import { EmbeddedShell } from './embedded-shell';
 import { BridgeConnector } from './bridge-connector';
 import { EcsProvider } from '@/contexts/ECSContext';
 import { ViewOptionsProvider } from '@/contexts/ViewOptionsContext';
 import type { HedralViewerBridge } from '@/bridge/host-bridge';
-import { configureThreeGlobals } from '@/runtime/three/configure-three-globals';
 
-// One-time global Three.js setup for this runtime.
-configureThreeGlobals();
+// One-time: Hedral uses Z-up across all scenes.
+THREE.Object3D.DEFAULT_UP.set(0, 0, 1);
 
 export interface HedralViewerProps {
   mode: 'standalone' | 'embedded';

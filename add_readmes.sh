@@ -9,9 +9,6 @@ React UI components for the Hedral Viewer"
 readmes["src/core/README.md"]="# Core
 Engine-agnostic logic layer"
 
-readmes["src/runtime/README.md"]="# Runtime
-Three.js runtime implementation"
-
 readmes["src/visualizers/README.md"]="# Visualizers
 ECS to Three.js object generators"
 
