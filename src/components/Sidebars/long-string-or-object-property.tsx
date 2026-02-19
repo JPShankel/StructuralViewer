@@ -1,4 +1,3 @@
-import React from 'react';
 import { CopyButton } from './copy-button';
 import { ViewerInspectorPanelComponentProperty } from './RightSidebar/viewer-inspector-panel-component-property';
 import styles from './RightSidebar/right-sidebar.module.css';
