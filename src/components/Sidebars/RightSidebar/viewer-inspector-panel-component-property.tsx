@@ -3,19 +3,16 @@
  * Handles special cases: ISO dates (relative time), UUIDs (expand inline), and hex colors (color box with copy)
  */
 
-import React, { useMemo, useState } from 'react';
-import { ChevronDown, ChevronRight } from 'lucide-react';
+import React from 'react';
 import { validate as isUuid } from 'uuid';
 import {
   formatDistanceToNow,
   isHexColor,
   isIsoDateString,
-  shouldAutoExpandUuid,
 } from '@/utils/ecs-component-property-utils';
 import { CopyButton } from '../copy-button';
 import { Text } from '../value-text';
-import { useInspectorContext } from './inspector-context';
-import { renderDefaultComponent } from './viewer-inspector-panel-component';
+import { UuidInlineEntityRow } from './uuid-inline-entity-row';
 import styles from './viewer-inspector-panel-component-property.module.css';
 
 interface ViewerInspectorPanelComponentPropertyProps {
@@ -30,90 +27,6 @@ function PropertyRow({ label, children }: { label: string; children: React.React
     <div className={styles.propertyRow}>
       <div className={styles.propertyLabel}>{label}</div>
       <div className={styles.propertyValue}>{children}</div>
-    </div>
-  );
-}
-
-function UuidInlineEntityRow({
-  label,
-  applicationId,
-  unit,
-}: {
-  label: string;
-  applicationId: string;
-  unit?: string;
-}) {
-  const { getEntityByApplicationId } = useInspectorContext();
-  const autoExpand = shouldAutoExpandUuid(label);
-  const [open, setOpen] = useState(autoExpand);
-  const entity = useMemo(() => getEntityByApplicationId(applicationId), [applicationId, getEntityByApplicationId]);
-  const componentNames = entity?.componentNames ?? [];
-  const isExpandable = componentNames.length > 0;
-
-  const content = useMemo(() => {
-    if ((!autoExpand && !open) || !entity) return null;
-    return (
-      <div className={styles.inlineExpandBody}>
-        {componentNames.map((componentName) => {
-          const rendered = renderDefaultComponent(entity, componentName, undefined, getEntityByApplicationId);
-          return rendered ? <div key={componentName}>{rendered}</div> : null;
-        })}
-      </div>
-    );
-  }, [autoExpand, open, entity, componentNames, getEntityByApplicationId]);
-
-  if (!entity) {
-    return (
-      <PropertyRow label={label}>
-        <Text title={`Entity ${applicationId}`}>
-          <span className={styles.mutedSpan}>{applicationId}</span>
-          {unit && <span className={styles.unitSpan}>{unit}</span>}
-        </Text>
-      </PropertyRow>
-    );
-  }
-
-  if (!isExpandable) {
-    return (
-      <PropertyRow label={label}>
-        <Text title={applicationId}>
-          {applicationId}
-          {unit && <span className={styles.unitSpan}>{unit}</span>}
-        </Text>
-      </PropertyRow>
-    );
-  }
-
-  if (autoExpand) {
-    return (
-      <div className={styles.uuidRowBorder}>
-        <PropertyRow label={label}>
-          <Text title={applicationId}>
-            {applicationId}
-            {unit && <span className={styles.unitSpan}>{unit}</span>}
-          </Text>
-        </PropertyRow>
-        {content}
-      </div>
-    );
-  }
-
-  return (
-    <div className={styles.uuidRowBorder}>
-      <div className={styles.uuidExpandRow}>
-        <div className={styles.uuidExpandLabel}>{label}</div>
-        <button
-          type="button"
-          className={styles.uuidExpandTrigger}
-          onClick={() => setOpen((v) => !v)}
-          title={open ? 'Collapse' : 'Expand'}
-        >
-          {open ? <ChevronDown className={styles.chevron} /> : <ChevronRight className={styles.chevron} />}
-          <Text title={applicationId}>{applicationId}</Text>
-          {unit && <span className={styles.unitSpanShrink}>{unit}</span>}
-        </button>
-      </div>
-      {open && content}
     </div>
   );
 }
@@ -155,7 +68,16 @@ export function ViewerInspectorPanelComponentProperty({
   }
 
   if (isUuidValue) {
-    return <UuidInlineEntityRow label={label} applicationId={valueString} unit={unit} />;
+    return (
+      <UuidInlineEntityRow
+        label={label}
+        applicationId={valueString}
+        unit={unit}
+        renderPropertyRow={(rowLabel, rowChildren) => (
+          <PropertyRow label={rowLabel}>{rowChildren}</PropertyRow>
+        )}
+      />
+    );
   }
 
   return (
