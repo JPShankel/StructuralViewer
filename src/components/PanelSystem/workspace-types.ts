@@ -33,6 +33,8 @@ export interface WorkspaceState {
   root: WorkspaceNode;
   nextTabNum: number;
   nextPanelNum: number;
+  /** Tab id of the single viewport panel considered "active" (highlighted). */
+  activeViewportTabId: TabId;
 }
 
 export type DragPayload =

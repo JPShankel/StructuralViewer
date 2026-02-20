@@ -15,6 +15,7 @@ export type TileSide = 'left' | 'right' | 'top' | 'bottom';
 export type WorkspaceAction =
   | { type: 'ADD_TAB'; panelId: PanelId; panelType: PanelTab['type'] }
   | { type: 'ACTIVATE_TAB'; panelId: PanelId; tabId: TabId }
+  | { type: 'SET_ACTIVE_VIEWPORT_TAB'; tabId: TabId }
   | { type: 'CLOSE_TAB'; panelId: PanelId; tabId: TabId }
   | { type: 'MOVE_TAB'; tabId: TabId; fromPanelId: PanelId; toPanelId: PanelId }
   | { type: 'MERGE_PANEL'; fromPanelId: PanelId; toPanelId: PanelId }
@@ -43,6 +44,22 @@ function walk(node: WorkspaceNode, fn: (node: WorkspaceNode) => void) {
     walk(node.a, fn);
     walk(node.b, fn);
   }
+}
+
+function getViewportTabIds(node: WorkspaceNode): TabId[] {
+  if (isLeaf(node)) {
+    return node.tabs.filter((t) => t.type === 'viewport').map((t) => t.id);
+  }
+  return [...getViewportTabIds(node.a), ...getViewportTabIds(node.b)];
+}
+
+function firstViewportTabId(root: WorkspaceNode): TabId | null {
+  const ids = getViewportTabIds(root);
+  return ids[0] ?? null;
+}
+
+function hasViewportTab(root: WorkspaceNode, tabId: TabId): boolean {
+  return getViewportTabIds(root).includes(tabId);
 }
 
 function findLeaf(node: WorkspaceNode, panelId: PanelId): LeafNode | null {
@@ -165,6 +182,7 @@ export function createInitialWorkspaceState(): WorkspaceState {
     },
     nextTabNum: 2,
     nextPanelNum: 2,
+    activeViewportTabId: 't1',
   };
   return initial;
 }
@@ -174,16 +192,32 @@ export function workspaceReducer(state: WorkspaceState, action: WorkspaceAction)
     case 'ADD_TAB': {
       const { tab, nextTabNum } = genTab(state, action.panelType);
       const root = updateLeaf(state.root, action.panelId, (leaf) => addTabToLeaf(leaf, tab));
-      return { ...state, root, nextTabNum };
+      const activeViewportTabId =
+        tab.type === 'viewport' ? tab.id : state.activeViewportTabId;
+      return { ...state, root, nextTabNum, activeViewportTabId };
     }
     case 'ACTIVATE_TAB': {
-      const root = updateLeaf(state.root, action.panelId, (leaf) => ({ ...leaf, activeTabId: action.tabId }));
-      return { ...state, root };
+      const leaf = findLeaf(state.root, action.panelId);
+      const tab = leaf?.tabs.find((t) => t.id === action.tabId);
+      const activeViewportTabId =
+        tab?.type === 'viewport' ? action.tabId : state.activeViewportTabId;
+      const root = updateLeaf(state.root, action.panelId, (l) => ({ ...l, activeTabId: action.tabId }));
+      return { ...state, root, activeViewportTabId };
+    }
+    case 'SET_ACTIVE_VIEWPORT_TAB': {
+      if (!hasViewportTab(state.root, action.tabId)) return state;
+      return { ...state, activeViewportTabId: action.tabId };
     }
     case 'CLOSE_TAB': {
       const root = updateLeaf(state.root, action.panelId, (leaf) => removeTabFromLeaf(leaf, action.tabId).leaf);
       const pruned = removeEmptyLeaves(root) ?? state.root;
-      return { ...state, root: pruned };
+      const activeViewportTabId =
+        state.activeViewportTabId === action.tabId
+          ? firstViewportTabId(pruned) ?? state.activeViewportTabId
+          : hasViewportTab(pruned, state.activeViewportTabId)
+            ? state.activeViewportTabId
+            : firstViewportTabId(pruned) ?? state.activeViewportTabId;
+      return { ...state, root: pruned, activeViewportTabId };
     }
     case 'MOVE_TAB': {
       const from = findLeaf(state.root, action.fromPanelId);
@@ -197,7 +231,10 @@ export function workspaceReducer(state: WorkspaceState, action: WorkspaceAction)
       let root = replaceLeaf(state.root, action.fromPanelId, fromUpdated);
       root = replaceLeaf(root, action.toPanelId, toUpdated);
       root = removeEmptyLeaves(root) ?? root;
-      return { ...state, root };
+      const activeViewportTabId = hasViewportTab(root, state.activeViewportTabId)
+        ? state.activeViewportTabId
+        : firstViewportTabId(root) ?? state.activeViewportTabId;
+      return { ...state, root, activeViewportTabId };
     }
     case 'MERGE_PANEL': {
       const from = findLeaf(state.root, action.fromPanelId);
@@ -214,7 +251,10 @@ export function workspaceReducer(state: WorkspaceState, action: WorkspaceAction)
       // empty out source leaf -> pruning will remove it
       root = replaceLeaf(root, action.fromPanelId, { ...from, tabs: [], activeTabId: from.activeTabId });
       root = removeEmptyLeaves(root) ?? root;
-      return { ...state, root };
+      const activeViewportTabId = hasViewportTab(root, state.activeViewportTabId)
+        ? state.activeViewportTabId
+        : firstViewportTabId(root) ?? state.activeViewportTabId;
+      return { ...state, root, activeViewportTabId };
     }
     case 'TILE_DROP': {
       // Clone to simplify multi-step updates.
@@ -238,6 +278,9 @@ export function workspaceReducer(state: WorkspaceState, action: WorkspaceAction)
         next.root = replaceLeaf(next.root, fromPanelId, fromUpdated);
         next.root = removeEmptyLeaves(next.root) ?? next.root;
         next.root = splitLeafWithNewLeaf(next.root, action.targetPanelId, action.side, newLeaf);
+        next.activeViewportTabId = hasViewportTab(next.root, next.activeViewportTabId)
+          ? next.activeViewportTabId
+          : firstViewportTabId(next.root) ?? next.activeViewportTabId;
         return next;
       }
 
@@ -252,6 +295,9 @@ export function workspaceReducer(state: WorkspaceState, action: WorkspaceAction)
       next.root = removeEmptyLeaves(next.root) ?? next.root;
       next.root = splitLeafWithNewLeaf(next.root, action.targetPanelId, action.side, newLeaf);
       next.root = removeEmptyLeaves(next.root) ?? next.root;
+      next.activeViewportTabId = hasViewportTab(next.root, next.activeViewportTabId)
+        ? next.activeViewportTabId
+        : firstViewportTabId(next.root) ?? next.activeViewportTabId;
       return next;
     }
     case 'RESIZE_SPLIT': {
