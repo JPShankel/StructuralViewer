@@ -1,3 +1,4 @@
+import classNames from 'classnames';
 import React, { useState } from 'react';
 import { Check, Copy } from 'lucide-react';
 import styles from './copy-button.module.css';
@@ -27,18 +28,14 @@ export function CopyButton({ value, label = 'value', variant = 'icon' }: CopyBut
   const isIcon = variant === 'icon' || variant === 'iconSmall';
   const isSmall = variant === 'iconSmall';
 
-  const buttonClass =
-    variant === 'text'
-      ? copied
-        ? `${styles.copyButtonText} ${styles.copyButtonTextCopied}`
-        : styles.copyButtonText
-      : isSmall
-        ? copied
-          ? `${styles.copyButtonIconSmall} ${styles.copyButtonIconSmallCopied}`
-          : styles.copyButtonIconSmall
-        : copied
-          ? `${styles.copyButtonIcon} ${styles.copyButtonIconCopied}`
-          : styles.copyButtonIcon;
+  const buttonClass = classNames({
+    [styles.copyButtonText]: variant === 'text',
+    [styles.copyButtonTextCopied]: variant === 'text' && copied,
+    [styles.copyButtonIconSmall]: variant === 'iconSmall',
+    [styles.copyButtonIconSmallCopied]: variant === 'iconSmall' && copied,
+    [styles.copyButtonIcon]: variant === 'icon',
+    [styles.copyButtonIconCopied]: variant === 'icon' && copied,
+  });
 
   const iconClass = isSmall ? styles.copyIconSmall : styles.copyIcon;
 

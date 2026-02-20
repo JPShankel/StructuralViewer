@@ -53,6 +53,7 @@
     "three": ">=0.170.0"
   },
   "devDependencies": {
+    "@types/classnames": "^2.3.1",
     "@types/react": "^19.2.10",
     "@types/react-dom": "^19.2.3",
     "@types/sql.js": "^1.4.9",
