@@ -29,7 +29,8 @@ function useStableEdgesGeometry() {
 export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
   type AxisKey = 'x' | 'y' | 'z';
   type FaceKey = 'px' | 'nx' | 'py' | 'ny' | 'pz' | 'nz';
-  type HandleKey = AxisKey | FaceKey;
+  type TransformHandleKey = 'tx' | 'ty' | 'tz' | 'rx' | 'ry' | 'rz';
+  type HandleKey = TransformHandleKey | FaceKey;
   type EulerTuple = [number, number, number];
 
   const initViewportBox = useClippingBoxStore((s) => s.initViewportBox);
@@ -218,14 +219,18 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
     return new THREE.Vector3(0, 0, -1);
   };
 
-  const beginCustomDrag = (e: ThreeEvent<PointerEvent>, axisKey: AxisKey) => {
+  const beginCustomDrag = (
+    e: ThreeEvent<PointerEvent>,
+    axisKey: AxisKey,
+    highlightKey: TransformHandleKey
+  ) => {
     if (!box?.enabled) return;
     e.stopPropagation();
     const g = groupRef.current;
     if (!g) return;
     setAxisByKey(axisKey);
-    setActiveAxis(axisKey);
-    setHoveredAxis(axisKey);
+    setActiveAxis(highlightKey);
+    setHoveredAxis(highlightKey);
     isDraggingRef.current = true;
     dragStartGroupPosRef.current.copy(g.position);
     const cameraForward = new THREE.Vector3();
@@ -267,14 +272,18 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
     invalidate();
   };
 
-  const beginRotateDrag = (e: ThreeEvent<PointerEvent>, axisKey: AxisKey) => {
+  const beginRotateDrag = (
+    e: ThreeEvent<PointerEvent>,
+    axisKey: AxisKey,
+    highlightKey: TransformHandleKey
+  ) => {
     if (!box?.enabled) return;
     e.stopPropagation();
     const g = groupRef.current;
     if (!g) return;
     setAxisByKey(axisKey);
-    setActiveAxis(axisKey);
-    setHoveredAxis(axisKey);
+    setActiveAxis(highlightKey);
+    setHoveredAxis(highlightKey);
     activeRotateAxisKeyRef.current = axisKey;
     isDraggingRef.current = true;
     rotateStartEulerRef.current.set(g.rotation.x, g.rotation.y, g.rotation.z);
@@ -441,7 +450,13 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
   };
 
   const axisOpacity = (axisKey: HandleKey) => {
-    const isFaceHandle = axisKey.length === 2;
+    const isFaceHandle =
+      axisKey === 'px' ||
+      axisKey === 'nx' ||
+      axisKey === 'py' ||
+      axisKey === 'ny' ||
+      axisKey === 'pz' ||
+      axisKey === 'nz';
     if (transformMode === 'scale' && isFaceHandle) {
       return 0;
     }
@@ -542,24 +557,24 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
             </mesh>
 
             <group
-              onPointerDown={(e) => beginCustomDrag(e, 'x')}
+              onPointerDown={(e) => beginCustomDrag(e, 'x', 'tx')}
               onPointerMove={moveCustomDrag}
               onPointerUp={endCustomDrag}
               onPointerCancel={endCustomDrag}
               onPointerOut={endCustomDrag}
-              onPointerOver={handleAxisPointerOver('x')}
+              onPointerOver={handleAxisPointerOver('tx')}
             >
               <mesh
                 position={[AXIS_LENGTH * 0.5, 0, 0]}
                 rotation={[0, 0, -Math.PI / 2]}
-                scale={axisScale('x')}
+                scale={axisScale('tx')}
                 renderOrder={10000}
               >
                 <cylinderGeometry args={[AXIS_SHAFT_RADIUS, AXIS_SHAFT_RADIUS, AXIS_LENGTH, 12]} />
                 <meshBasicMaterial
                   color={styles.xHandleColor}
                   transparent
-                  opacity={axisOpacity('x')}
+                  opacity={axisOpacity('tx')}
                   depthTest={false}
                   clippingPlanes={[]}
                 />
@@ -567,14 +582,14 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
               <mesh
                 position={[AXIS_LENGTH + AXIS_HEAD_HEIGHT * 0.5, 0, 0]}
                 rotation={[0, 0, -Math.PI / 2]}
-                scale={axisScale('x')}
+                scale={axisScale('tx')}
                 renderOrder={10001}
               >
                 <coneGeometry args={[AXIS_HEAD_RADIUS, AXIS_HEAD_HEIGHT, 16]} />
                 <meshBasicMaterial
                   color={styles.xHandleColor}
                   transparent
-                  opacity={axisOpacity('x')}
+                  opacity={axisOpacity('tx')}
                   depthTest={false}
                   clippingPlanes={[]}
                 />
@@ -582,15 +597,15 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
               <mesh
                 position={[AXIS_HIT_LENGTH * 0.5, 0, 0]}
                 rotation={[0, 0, -Math.PI / 2]}
-                onPointerDown={(e) => beginCustomDrag(e, 'x')}
+                onPointerDown={(e) => beginCustomDrag(e, 'x', 'tx')}
                 onPointerMove={moveCustomDrag}
                 onPointerUp={endCustomDrag}
                 onPointerCancel={endCustomDrag}
                 onPointerOut={(e) => {
-                  handleAxisPointerOut('x')(e);
+                  handleAxisPointerOut('tx')(e);
                   endCustomDrag(e);
                 }}
-                onPointerOver={handleAxisPointerOver('x')}
+                onPointerOver={handleAxisPointerOver('tx')}
                 renderOrder={10002}
               >
                 <cylinderGeometry args={[AXIS_HIT_RADIUS, AXIS_HIT_RADIUS, AXIS_HIT_LENGTH, 12]} />
@@ -599,44 +614,44 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
             </group>
 
             <group
-              onPointerDown={(e) => beginCustomDrag(e, 'y')}
+              onPointerDown={(e) => beginCustomDrag(e, 'y', 'ty')}
               onPointerMove={moveCustomDrag}
               onPointerUp={endCustomDrag}
               onPointerCancel={endCustomDrag}
               onPointerOut={endCustomDrag}
-              onPointerOver={handleAxisPointerOver('y')}
+              onPointerOver={handleAxisPointerOver('ty')}
             >
-              <mesh position={[0, AXIS_LENGTH * 0.5, 0]} scale={axisScale('y')} renderOrder={10000}>
+              <mesh position={[0, AXIS_LENGTH * 0.5, 0]} scale={axisScale('ty')} renderOrder={10000}>
                 <cylinderGeometry args={[AXIS_SHAFT_RADIUS, AXIS_SHAFT_RADIUS, AXIS_LENGTH, 12]} />
                 <meshBasicMaterial
                   color={styles.yHandleColor}
                   transparent
-                  opacity={axisOpacity('y')}
+                  opacity={axisOpacity('ty')}
                   depthTest={false}
                   clippingPlanes={[]}
                 />
               </mesh>
-              <mesh position={[0, AXIS_LENGTH + AXIS_HEAD_HEIGHT * 0.5, 0]} scale={axisScale('y')} renderOrder={10001}>
+              <mesh position={[0, AXIS_LENGTH + AXIS_HEAD_HEIGHT * 0.5, 0]} scale={axisScale('ty')} renderOrder={10001}>
                 <coneGeometry args={[AXIS_HEAD_RADIUS, AXIS_HEAD_HEIGHT, 16]} />
                 <meshBasicMaterial
                   color={styles.yHandleColor}
                   transparent
-                  opacity={axisOpacity('y')}
+                  opacity={axisOpacity('ty')}
                   depthTest={false}
                   clippingPlanes={[]}
                 />
               </mesh>
               <mesh
                 position={[0, AXIS_HIT_LENGTH * 0.5, 0]}
-                onPointerDown={(e) => beginCustomDrag(e, 'y')}
+                onPointerDown={(e) => beginCustomDrag(e, 'y', 'ty')}
                 onPointerMove={moveCustomDrag}
                 onPointerUp={endCustomDrag}
                 onPointerCancel={endCustomDrag}
                 onPointerOut={(e) => {
-                  handleAxisPointerOut('y')(e);
+                  handleAxisPointerOut('ty')(e);
                   endCustomDrag(e);
                 }}
-                onPointerOver={handleAxisPointerOver('y')}
+                onPointerOver={handleAxisPointerOver('ty')}
                 renderOrder={10002}
               >
                 <cylinderGeometry args={[AXIS_HIT_RADIUS, AXIS_HIT_RADIUS, AXIS_HIT_LENGTH, 12]} />
@@ -645,24 +660,24 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
             </group>
 
             <group
-              onPointerDown={(e) => beginCustomDrag(e, 'z')}
+              onPointerDown={(e) => beginCustomDrag(e, 'z', 'tz')}
               onPointerMove={moveCustomDrag}
               onPointerUp={endCustomDrag}
               onPointerCancel={endCustomDrag}
               onPointerOut={endCustomDrag}
-              onPointerOver={handleAxisPointerOver('z')}
+              onPointerOver={handleAxisPointerOver('tz')}
             >
               <mesh
                 position={[0, 0, AXIS_LENGTH * 0.5]}
                 rotation={[Math.PI / 2, 0, 0]}
-                scale={axisScale('z')}
+                scale={axisScale('tz')}
                 renderOrder={10000}
               >
                 <cylinderGeometry args={[AXIS_SHAFT_RADIUS, AXIS_SHAFT_RADIUS, AXIS_LENGTH, 12]} />
                 <meshBasicMaterial
                   color={styles.zHandleColor}
                   transparent
-                  opacity={axisOpacity('z')}
+                  opacity={axisOpacity('tz')}
                   depthTest={false}
                   clippingPlanes={[]}
                 />
@@ -670,14 +685,14 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
               <mesh
                 position={[0, 0, AXIS_LENGTH + AXIS_HEAD_HEIGHT * 0.5]}
                 rotation={[Math.PI / 2, 0, 0]}
-                scale={axisScale('z')}
+                scale={axisScale('tz')}
                 renderOrder={10001}
               >
                 <coneGeometry args={[AXIS_HEAD_RADIUS, AXIS_HEAD_HEIGHT, 16]} />
                 <meshBasicMaterial
                   color={styles.zHandleColor}
                   transparent
-                  opacity={axisOpacity('z')}
+                  opacity={axisOpacity('tz')}
                   depthTest={false}
                   clippingPlanes={[]}
                 />
@@ -685,15 +700,15 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
               <mesh
                 position={[0, 0, AXIS_HIT_LENGTH * 0.5]}
                 rotation={[Math.PI / 2, 0, 0]}
-                onPointerDown={(e) => beginCustomDrag(e, 'z')}
+                onPointerDown={(e) => beginCustomDrag(e, 'z', 'tz')}
                 onPointerMove={moveCustomDrag}
                 onPointerUp={endCustomDrag}
                 onPointerCancel={endCustomDrag}
                 onPointerOut={(e) => {
-                  handleAxisPointerOut('z')(e);
+                  handleAxisPointerOut('tz')(e);
                   endCustomDrag(e);
                 }}
-                onPointerOver={handleAxisPointerOver('z')}
+                onPointerOver={handleAxisPointerOver('tz')}
                 renderOrder={10002}
               >
                 <cylinderGeometry args={[AXIS_HIT_RADIUS, AXIS_HIT_RADIUS, AXIS_HIT_LENGTH, 12]} />
@@ -705,34 +720,34 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
         {showTransformHandles && (
           <group scale={[1 / box.size[0], 1 / box.size[1], 1 / box.size[2]]}>
             <group
-              onPointerDown={(e) => beginRotateDrag(e, 'x')}
+              onPointerDown={(e) => beginRotateDrag(e, 'x', 'rx')}
               onPointerMove={moveRotateDrag}
               onPointerUp={endCustomDrag}
               onPointerCancel={endCustomDrag}
               onPointerOut={endCustomDrag}
-              onPointerOver={handleAxisPointerOver('x')}
+              onPointerOver={handleAxisPointerOver('rx')}
             >
-              <mesh rotation={[0, Math.PI / 2, 0]} scale={axisScale('x')} renderOrder={10000}>
+              <mesh rotation={[0, Math.PI / 2, 0]} scale={axisScale('rx')} renderOrder={10000}>
                 <torusGeometry args={[ROTATE_RING_RADIUS, ROTATE_RING_TUBE, 24, 96]} />
                 <meshBasicMaterial
                   color={styles.xHandleColor}
                   transparent
-                  opacity={axisOpacity('x')}
+                  opacity={axisOpacity('rx')}
                   depthTest={false}
                   clippingPlanes={[]}
                 />
               </mesh>
               <mesh
                 rotation={[0, Math.PI / 2, 0]}
-                onPointerDown={(e) => beginRotateDrag(e, 'x')}
+                onPointerDown={(e) => beginRotateDrag(e, 'x', 'rx')}
                 onPointerMove={moveRotateDrag}
                 onPointerUp={endCustomDrag}
                 onPointerCancel={endCustomDrag}
                 onPointerOut={(e) => {
-                  handleAxisPointerOut('x')(e);
+                  handleAxisPointerOut('rx')(e);
                   endCustomDrag(e);
                 }}
-                onPointerOver={handleAxisPointerOver('x')}
+                onPointerOver={handleAxisPointerOver('rx')}
                 renderOrder={10002}
               >
                 <torusGeometry args={[ROTATE_RING_RADIUS, ROTATE_HIT_TUBE, 18, 72]} />
@@ -741,34 +756,34 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
             </group>
 
             <group
-              onPointerDown={(e) => beginRotateDrag(e, 'y')}
+              onPointerDown={(e) => beginRotateDrag(e, 'y', 'ry')}
               onPointerMove={moveRotateDrag}
               onPointerUp={endCustomDrag}
               onPointerCancel={endCustomDrag}
               onPointerOut={endCustomDrag}
-              onPointerOver={handleAxisPointerOver('y')}
+              onPointerOver={handleAxisPointerOver('ry')}
             >
-              <mesh rotation={[Math.PI / 2, 0, 0]} scale={axisScale('y')} renderOrder={10000}>
+              <mesh rotation={[Math.PI / 2, 0, 0]} scale={axisScale('ry')} renderOrder={10000}>
                 <torusGeometry args={[ROTATE_RING_RADIUS, ROTATE_RING_TUBE, 24, 96]} />
                 <meshBasicMaterial
                   color={styles.yHandleColor}
                   transparent
-                  opacity={axisOpacity('y')}
+                  opacity={axisOpacity('ry')}
                   depthTest={false}
                   clippingPlanes={[]}
                 />
               </mesh>
               <mesh
                 rotation={[Math.PI / 2, 0, 0]}
-                onPointerDown={(e) => beginRotateDrag(e, 'y')}
+                onPointerDown={(e) => beginRotateDrag(e, 'y', 'ry')}
                 onPointerMove={moveRotateDrag}
                 onPointerUp={endCustomDrag}
                 onPointerCancel={endCustomDrag}
                 onPointerOut={(e) => {
-                  handleAxisPointerOut('y')(e);
+                  handleAxisPointerOut('ry')(e);
                   endCustomDrag(e);
                 }}
-                onPointerOver={handleAxisPointerOver('y')}
+                onPointerOver={handleAxisPointerOver('ry')}
                 renderOrder={10002}
               >
                 <torusGeometry args={[ROTATE_RING_RADIUS, ROTATE_HIT_TUBE, 18, 72]} />
@@ -777,33 +792,33 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
             </group>
 
             <group
-              onPointerDown={(e) => beginRotateDrag(e, 'z')}
+              onPointerDown={(e) => beginRotateDrag(e, 'z', 'rz')}
               onPointerMove={moveRotateDrag}
               onPointerUp={endCustomDrag}
               onPointerCancel={endCustomDrag}
               onPointerOut={endCustomDrag}
-              onPointerOver={handleAxisPointerOver('z')}
+              onPointerOver={handleAxisPointerOver('rz')}
             >
-              <mesh scale={axisScale('z')} renderOrder={10000}>
+              <mesh scale={axisScale('rz')} renderOrder={10000}>
                 <torusGeometry args={[ROTATE_RING_RADIUS, ROTATE_RING_TUBE, 24, 96]} />
                 <meshBasicMaterial
                   color={styles.zHandleColor}
                   transparent
-                  opacity={axisOpacity('z')}
+                  opacity={axisOpacity('rz')}
                   depthTest={false}
                   clippingPlanes={[]}
                 />
               </mesh>
               <mesh
-                onPointerDown={(e) => beginRotateDrag(e, 'z')}
+                onPointerDown={(e) => beginRotateDrag(e, 'z', 'rz')}
                 onPointerMove={moveRotateDrag}
                 onPointerUp={endCustomDrag}
                 onPointerCancel={endCustomDrag}
                 onPointerOut={(e) => {
-                  handleAxisPointerOut('z')(e);
+                  handleAxisPointerOut('rz')(e);
                   endCustomDrag(e);
                 }}
-                onPointerOver={handleAxisPointerOver('z')}
+                onPointerOver={handleAxisPointerOver('rz')}
                 renderOrder={10002}
               >
                 <torusGeometry args={[ROTATE_RING_RADIUS, ROTATE_HIT_TUBE, 18, 72]} />
