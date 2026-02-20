@@ -1,3 +1,7 @@
+/**
+ * Viewport panel: full-size container for the 3D viewer.
+ * Styling: inline styles via useMemo for controls and layout; root uses position relative for overlay.
+ */
 import React, { useMemo } from 'react';
 
 import ViewportScene from '@/components/3d/ViewportScene';

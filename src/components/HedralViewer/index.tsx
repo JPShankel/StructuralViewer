@@ -38,7 +38,7 @@ export const HedralViewer: React.FC<HedralViewerProps> = ({
   );
 
   if (skipProviders) {
-    return <ViewOptionsProvider>{content}</ViewOptionsProvider>;
+    return <>{content}</>;
   }
 
   return (

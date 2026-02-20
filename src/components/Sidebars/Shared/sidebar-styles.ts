@@ -4,7 +4,30 @@
  */
 
 import type { CSSProperties } from 'react';
-import { sidebarTheme } from './sidebar-theme';
+
+/** Hex for Three.js scene background; matches app --background (oklch(0.2223 0.0060 271.1393)). */
+export const VIEWPORT_BACKGROUND_HEX = '#0b0f17';
+
+export const sidebarTheme = {
+  background: 'oklch(0.2011 0.0039 286.0396)',
+  foreground: 'oklch(0.9551 0 0)',
+  mutedForeground: 'oklch(0.9551 0 0 / 0.7)',
+  border: 'oklch(0.3289 0.0092 268.3843)',
+  borderSubtle: 'oklch(0.3289 0.0092 268.3843 / 0.2)',
+  borderStrong: 'oklch(0.3289 0.0092 268.3843 / 0.5)',
+  accent: 'oklch(0.2940 0.0130 272.9312)',
+  accentSoft: 'oklch(0.3251 0.0214 296.6456 / 0.3)',
+  accentHover: 'oklch(0.3251 0.0214 296.6456 / 0.5)',
+  primary: 'oklch(0.702 0.183 293.541)',
+  destructive: 'oklch(0.577 0.245 27.325)',
+  appBackground: 'oklch(0.2223 0.0060 271.1393)',
+  /** Viewport/canvas background; matches app so viewport blends with rest of UI. */
+  viewportBackground: 'oklch(0.2223 0.0060 271.1393)',
+  fontFamily:
+    'Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji"',
+  radius: 10,
+  padding: 8,
+};
 
 export const leftSidebarBorder = `1px solid ${sidebarTheme.borderSubtle}`;
 export const leftSidebarBorderStrong = `1px solid ${sidebarTheme.borderStrong}`;
@@ -270,41 +293,6 @@ export const leftSidebarEmptyState: CSSProperties = {
   color: sidebarTheme.mutedForeground,
   textAlign: 'center',
   padding: '24px 12px',
-};
-
-/** Modal overlay (fixed, dimmed background) */
-export const leftSidebarDialogOverlay: CSSProperties = {
-  position: 'fixed',
-  inset: 0,
-  background: 'rgba(0,0,0,0.4)',
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  zIndex: 1000,
-};
-
-/** Modal panel (dialog box) */
-export const leftSidebarDialog: CSSProperties = {
-  background: sidebarTheme.appBackground,
-  border: leftSidebarBorder,
-  borderRadius: 10,
-  padding: 16,
-  minWidth: 260,
-  boxShadow: '0 8px 24px rgba(0,0,0,0.25)',
-};
-
-/** Dialog title text */
-export const leftSidebarDialogTitle: CSSProperties = {
-  fontSize: 12,
-  fontWeight: 600,
-  color: sidebarTheme.foreground,
-};
-
-/** Row of actions at bottom of dialog */
-export const leftSidebarDialogButtonRow: CSSProperties = {
-  display: 'flex',
-  justifyContent: 'flex-end',
-  gap: 8,
 };
 
 /** Header row with optional spacer and trailing action (e.g. section with add button) */

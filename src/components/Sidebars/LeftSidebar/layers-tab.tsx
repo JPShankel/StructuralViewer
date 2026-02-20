@@ -1,11 +1,13 @@
-import React, { useEffect, useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Settings } from 'lucide-react';
 
 import { useEcsStore } from '@/contexts/ECSContext';
 import { buildLayersIndex } from '@/runtime/ecs/layers-index';
 import { useLayersVisibilityStore, type LayersTreeArrangement } from '@/stores/layers-visibility-store';
+import { useViewOptionsStore } from '@/contexts/ViewOptionsContext';
+import styles from '../Shared/sidebar.module.css';
 
-import { sidebarTheme } from '../Shared/sidebar-theme';
-import { leftSidebarBorder } from '../Shared/left-sidebar-styles';
+const DEFAULT_VIEWPORT_ID = 'default';
 
 function EyeIcon({ off }: { off: boolean }) {
   // Minimal inline icon (no external deps).
@@ -41,22 +43,8 @@ function IconButton({
   disabled?: boolean;
   children: React.ReactNode;
 }) {
-  const btnStyle: React.CSSProperties = {
-    width: 24,
-    height: 24,
-    borderRadius: 4,
-    border: leftSidebarBorder,
-    background: sidebarTheme.accentSoft,
-    display: 'grid',
-    placeItems: 'center',
-    color: sidebarTheme.foreground,
-    cursor: disabled ? 'not-allowed' : 'pointer',
-    opacity: disabled ? 0.5 : 1,
-    flex: '0 0 auto',
-  };
-
   return (
-    <button type="button" title={title} onClick={onClick} disabled={disabled} style={btnStyle}>
+    <button type="button" title={title} onClick={onClick} disabled={disabled} className={styles.layersIconButton}>
       {children}
     </button>
   );
@@ -75,32 +63,16 @@ function Row({
   onClickLabel?: () => void;
   muted?: boolean;
 }) {
-  const rootStyle: React.CSSProperties = {
-    display: 'flex',
-    alignItems: 'center',
-    gap: 8,
-    padding: '6px 8px',
-    paddingLeft: 8 + indent * 14,
-    borderRadius: 4,
-  };
-  const labelStyle: React.CSSProperties = {
-    flex: '1 1 auto',
-    minWidth: 0,
-    fontSize: 12,
-    color: muted ? sidebarTheme.mutedForeground : sidebarTheme.foreground,
-    overflow: 'hidden',
-    textOverflow: 'ellipsis',
-    whiteSpace: 'nowrap',
-    cursor: onClickLabel ? 'pointer' : 'default',
-    userSelect: 'none',
-  };
-
   return (
-    <div style={rootStyle}>
-      <div style={labelStyle} onClick={onClickLabel} title={label}>
+    <div className={styles.layersRowRoot} style={{ paddingLeft: 8 + indent * 14 }}>
+      <div
+        className={`${styles.layersRowLabel} ${muted ? styles.layersRowLabelMuted : ''} ${onClickLabel ? styles.layersRowLabelClickable : ''}`.trim()}
+        onClick={onClickLabel}
+        title={label}
+      >
         {label}
       </div>
-      {right ? <div style={{ display: 'flex', alignItems: 'center', gap: 6, flex: '0 0 auto' }}>{right}</div> : null}
+      {right ? <div className={styles.layersRowRight}>{right}</div> : null}
     </div>
   );
 }
@@ -116,6 +88,36 @@ function GroupChevron({ open }: { open: boolean }) {
         strokeLinejoin="round"
       />
     </svg>
+  );
+}
+
+function ViewOptionsGroup({
+  children,
+  defaultOpen = true,
+}: {
+  children: React.ReactNode;
+  defaultOpen?: boolean;
+}) {
+  const [open, setOpen] = useState(defaultOpen);
+
+  return (
+    <div>
+      <button
+        type="button"
+        className={styles.layersViewOptionsTrigger}
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+      >
+        {open ? (
+          <GroupChevron open={true} />
+        ) : (
+          <GroupChevron open={false} />
+        )}
+        <Settings size={14} style={{ flexShrink: 0 }} />
+        <span>View Options</span>
+      </button>
+      {open ? <div className={styles.layersViewOptionsContent}>{children}</div> : null}
+    </div>
   );
 }
 
@@ -145,65 +147,13 @@ export function LayersTab() {
     syncEntities(index.entities.map((e) => e.applicationId));
   }, [index, syncEntities]);
 
-  const styles = useMemo(() => ({
-    root: {
-      display: 'flex',
-      flexDirection: 'column',
-      height: '100%',
-      minHeight: 0,
-    } as React.CSSProperties,
-    topSection: {
-      flexShrink: 0,
-    } as React.CSSProperties,
-    optionsTreeLabel: {
-      padding: '4px 8px',
-      fontSize: 12,
-      fontWeight: 600,
-      color: sidebarTheme.mutedForeground,
-    } as React.CSSProperties,
-    selectWrap: {
-      padding: '8px 8px',
-    } as React.CSSProperties,
-    select: {
-      height: 28,
-      borderRadius: 6,
-      border: leftSidebarBorder,
-      background: sidebarTheme.accentSoft,
-      color: sidebarTheme.foreground,
-      padding: '0 8px',
-      fontSize: 12,
-      outline: 'none',
-      width: '100%',
-    } as React.CSSProperties,
-    treeScroll: {
-      flex: 1,
-      minHeight: 0,
-      overflowY: 'auto' as const,
-    } as React.CSSProperties,
-    treeInner: { marginTop: 4 } as React.CSSProperties,
-    tree: { display: 'flex', flexDirection: 'column', gap: 2 } as React.CSSProperties,
-    empty: { fontSize: 12, color: sidebarTheme.mutedForeground, padding: '8px 0' } as React.CSSProperties,
-    bottomSection: {
-      flexShrink: 0,
-      borderTop: leftSidebarBorder,
-      padding: '8px 8px',
-    } as React.CSSProperties,
-    showAllBtn: {
-      width: '100%',
-      height: 32,
-      borderRadius: 6,
-      border: leftSidebarBorder,
-      background: sidebarTheme.accentSoft,
-      color: sidebarTheme.foreground,
-      fontSize: 12,
-      cursor: 'pointer',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: 8,
-    } as React.CSSProperties,
-    help: { fontSize: 12, color: sidebarTheme.mutedForeground, lineHeight: 1.45 } as React.CSSProperties,
-  }), []);
+  const viewportOptions = useViewOptionsStore(
+    (s) => s.optionsByViewportId[DEFAULT_VIEWPORT_ID] ?? { physical: true, analytical: false }
+  );
+  const setPhysicalForViewport = useViewOptionsStore((s) => s.setPhysicalForViewport);
+  const setAnalyticalForViewport = useViewOptionsStore((s) => s.setAnalyticalForViewport);
+  const physical = viewportOptions.physical;
+  const analytical = viewportOptions.analytical;
 
   // Memoize expensive unassigned entity filtering and grouping
   const { unassignedIds, unassignedByType } = useMemo(() => {
@@ -233,22 +183,66 @@ export function LayersTab() {
 
   if (ecsStatus !== 'ready') {
     return (
-      <div style={styles.root}>
-        <div style={styles.topSection}>
-          <div style={styles.optionsTreeLabel}>Options Tree</div>
+      <div className={styles.layersRoot}>
+        <div className={styles.layersTopSection}>
+          <ViewOptionsGroup>
+            <div className={styles.checkboxGroup}>
+              <label className={styles.checkboxRow}>
+                <input
+                  type="checkbox"
+                  className={styles.checkboxInput}
+                  checked={physical}
+                  onChange={(e) => setPhysicalForViewport(DEFAULT_VIEWPORT_ID, e.target.checked)}
+                />
+                <span>Physical</span>
+              </label>
+              <label className={styles.checkboxRow}>
+                <input
+                  type="checkbox"
+                  className={styles.checkboxInput}
+                  checked={analytical}
+                  onChange={(e) => setAnalyticalForViewport(DEFAULT_VIEWPORT_ID, e.target.checked)}
+                />
+                <span>Analytical</span>
+              </label>
+            </div>
+          </ViewOptionsGroup>
+          <div className={styles.layersOptionsTreeLabel}>Options Tree</div>
         </div>
-        <div style={{ padding: 8, ...styles.help }}>Load a project to see levels and entity visibility.</div>
+        <div className={styles.layersHelpBlock}>Load a project to see levels and entity visibility.</div>
       </div>
     );
   }
 
   if (!index) {
     return (
-      <div style={styles.root}>
-        <div style={styles.topSection}>
-          <div style={styles.optionsTreeLabel}>Options Tree</div>
+      <div className={styles.layersRoot}>
+        <div className={styles.layersTopSection}>
+          <ViewOptionsGroup>
+            <div className={styles.checkboxGroup}>
+              <label className={styles.checkboxRow}>
+                <input
+                  type="checkbox"
+                  className={styles.checkboxInput}
+                  checked={physical}
+                  onChange={(e) => setPhysicalForViewport(DEFAULT_VIEWPORT_ID, e.target.checked)}
+                />
+                <span>Physical</span>
+              </label>
+              <label className={styles.checkboxRow}>
+                <input
+                  type="checkbox"
+                  className={styles.checkboxInput}
+                  checked={analytical}
+                  onChange={(e) => setAnalyticalForViewport(DEFAULT_VIEWPORT_ID, e.target.checked)}
+                />
+                <span>Analytical</span>
+              </label>
+            </div>
+          </ViewOptionsGroup>
+          <div className={styles.layersOptionsTreeLabel}>Options Tree</div>
         </div>
-        <div style={{ padding: 8, ...styles.help }}>No ECS index available.</div>
+        <div className={styles.layersHelpBlock}>No ECS index available.</div>
       </div>
     );
   }
@@ -315,7 +309,7 @@ export function LayersTab() {
     }
 
     return (
-      <div style={styles.tree}>
+      <div className={styles.layersTree}>
         {index.levels.map((lvl) => {
           const levelEntityIds = index.byLevel[lvl.applicationId] ?? [];
           const levelKey = `level:${lvl.applicationId}`;
@@ -372,9 +366,9 @@ export function LayersTab() {
   };
 
   const renderByEntityType = () => {
-    if (index.typeIds.length === 0) return <div style={styles.empty}>No entities.</div>;
+    if (index.typeIds.length === 0) return <div className={styles.layersEmpty}>No entities.</div>;
     return (
-      <div style={styles.tree}>
+      <div className={styles.layersTree}>
         {index.typeIds.map((typeId) => {
           const ids = index.byType[typeId] ?? [];
           const typeKey = `type:${typeId}`;
@@ -390,27 +384,54 @@ export function LayersTab() {
     );
   };
 
+  const viewOptionsBlock = (
+    <ViewOptionsGroup>
+      <div className={styles.checkboxGroup}>
+        <label className={styles.checkboxRow}>
+          <input
+            type="checkbox"
+            className={styles.checkboxInput}
+            checked={physical}
+            onChange={(e) => setPhysicalForViewport(DEFAULT_VIEWPORT_ID, e.target.checked)}
+          />
+          <span>Physical</span>
+        </label>
+        <label className={styles.checkboxRow}>
+          <input
+            type="checkbox"
+            className={styles.checkboxInput}
+            checked={analytical}
+            onChange={(e) => setAnalyticalForViewport(DEFAULT_VIEWPORT_ID, e.target.checked)}
+          />
+          <span>Analytical</span>
+        </label>
+      </div>
+    </ViewOptionsGroup>
+  );
+
   return (
-    <div style={styles.root}>
-      <div style={styles.topSection}>
-        <div style={styles.optionsTreeLabel}>Options Tree</div>
-        <div style={styles.selectWrap}>
+    <div className={styles.layersRoot}>
+      <div className={styles.layersTopSection}>
+        {viewOptionsBlock}
+        <div className={styles.layersOptionsTreeLabel}>Options Tree</div>
+        <div className={styles.selectWrap}>
           <select
-            style={styles.select}
+            className={styles.select}
             value={arrangement}
             onChange={(e) => setArrangement(e.target.value as LayersTreeArrangement)}
             aria-label="Layers tree arrangement"
           >
             <option value="by-level">By Level</option>
             <option value="by-entity-type">By Entity Type</option>
+            <option value="by-category">By Category</option>
           </select>
         </div>
       </div>
 
-      <div style={styles.treeScroll}>
-        <div style={styles.treeInner}>
+      <div className={styles.layersTreeScroll}>
+        <div className={styles.layersTreeInner}>
           {index.entities.length === 0 ? (
-            <div style={styles.empty}>No entities found in the active project.</div>
+            <div className={styles.layersEmpty}>No entities found in the active project.</div>
           ) : arrangement === 'by-level' ? (
             renderByLevel()
           ) : (
@@ -419,16 +440,12 @@ export function LayersTab() {
         </div>
       </div>
 
-      <div style={styles.bottomSection}>
+      <div className={styles.layersBottomSection}>
         <button
           type="button"
           onClick={() => showAll()}
           disabled={index.entities.length === 0}
-          style={{
-            ...styles.showAllBtn,
-            cursor: index.entities.length === 0 ? 'not-allowed' : 'pointer',
-            opacity: index.entities.length === 0 ? 0.6 : 1,
-          }}
+          className={styles.buttonPrimary}
           title="Show all entities"
         >
           <EyeIcon off={false} /> Show All
