@@ -7,6 +7,7 @@ export type ClippingTransformSnapshot = {
   size: [number, number, number];
 };
 
+// Toggle clipping enablement for one viewport.
 export class SetClippingEnabledCommand implements Command {
   readonly type = 'clipping/set-enabled';
 
@@ -26,6 +27,7 @@ export class SetClippingEnabledCommand implements Command {
   }
 }
 
+// Switch clipping mode (inside/outside) for one viewport.
 export class SetClippingModeCommand implements Command {
   readonly type = 'clipping/set-mode';
 
@@ -45,6 +47,7 @@ export class SetClippingModeCommand implements Command {
   }
 }
 
+// Switch global gizmo tool mode (translate/rotate/scale).
 export class SetGizmoToolModeCommand implements Command {
   readonly type = 'clipping/set-gizmo-tool-mode';
 
@@ -63,6 +66,8 @@ export class SetGizmoToolModeCommand implements Command {
   }
 }
 
+// Persist a box transform snapshot (after drag commit / auto-fit).
+// Live per-frame drag preview remains in clipping-live-transform.
 export class SetClippingTransformCommand implements Command {
   readonly type = 'clipping/set-transform';
 

@@ -90,6 +90,7 @@ export function ViewportPanel({ viewportId }: { viewportId: string }) {
             style={styles.checkbox}
             checked={clippingEnabled}
             onChange={(e) => {
+              // Clip toggle is routed via command bus so UI toggles participate in undo/redo.
               dispatchClippingCommand(
                 new SetClippingEnabledCommand(viewportId, clippingEnabled, e.target.checked, setClippingEnabled)
               );

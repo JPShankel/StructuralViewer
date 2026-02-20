@@ -122,6 +122,7 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
   const scaleFaceNormalWorldRef = useRef(new THREE.Vector3());
   const activeScaleAxisIndexRef = useRef<0 | 1 | 2>(0);
   const scaleDeltaRef = useRef(new THREE.Vector3());
+  // Snapshot captured at drag start; used as command "before" state on commit.
   const dragStartTransformRef = useRef<ClippingTransformSnapshot | null>(null);
 
   useLayoutEffect(() => {
@@ -239,6 +240,7 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
     );
     const initial = readTransform();
     if (initial) {
+      // Begin live preview and keep pre-drag snapshot for undoable commit.
       dragStartTransformRef.current = initial;
       beginLiveClippingDrag(viewportId, initial);
       setLiveClippingDragObject(viewportId, g);
@@ -289,6 +291,7 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
 
     const initial = readTransform();
     if (initial) {
+      // Begin live preview and keep pre-drag snapshot for undoable commit.
       dragStartTransformRef.current = initial;
       beginLiveClippingDrag(viewportId, initial);
       setLiveClippingDragObject(viewportId, g);
@@ -352,6 +355,7 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
 
     const initial = readTransform();
     if (initial) {
+      // Begin live preview and keep pre-drag snapshot for undoable commit.
       dragStartTransformRef.current = initial;
       beginLiveClippingDrag(viewportId, initial);
       setLiveClippingDragObject(viewportId, g);
@@ -402,6 +406,7 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
     const finalTransform = readTransform();
     const beforeTransform = dragStartTransformRef.current;
     if (beforeTransform && finalTransform) {
+      // Commit final transform through command bus so drag result is undoable.
       dispatchClippingCommand(
         new SetClippingTransformCommand(viewportId, beforeTransform, finalTransform, setTransform)
       );

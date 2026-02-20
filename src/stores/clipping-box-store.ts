@@ -192,6 +192,7 @@ export function useGizmoKeyboardShortcuts() {
                   ? 'translate'
                   : null;
         if (!next || next === current) return;
+        // Keyboard tool switches are command-dispatched to keep undo/redo history consistent.
         dispatchClippingCommand(new SetGizmoToolModeCommand(current, next, setMode));
       };
       window.addEventListener('keydown', gizmoKeyboardHandler);

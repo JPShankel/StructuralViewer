@@ -12,6 +12,8 @@ type LiveClippingState = {
   dragObject: THREE.Object3D | null;
 };
 
+// Ephemeral per-viewport drag state used for live clipping preview.
+// Persisted transform remains in the clipping store/command history.
 const liveByViewportId = new Map<string, LiveClippingState>();
 
 function cloneTransform(t: LiveClippingTransform): LiveClippingTransform {
@@ -47,6 +49,7 @@ export function setLiveClippingDragObject(viewportId: string, object: THREE.Obje
   if (!viewportId) return;
   const current = liveByViewportId.get(viewportId);
   if (!current?.dragging) return;
+  // Reading world transform from the dragged object avoids store sync lag while dragging.
   current.dragObject = object;
 }
 

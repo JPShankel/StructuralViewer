@@ -8,11 +8,26 @@ export type ClippingBoxTransform = {
   size: [number, number, number]; // full extents
 };
 
+/**
+ * Builds 6 world-space clipping planes from a box transform.
+ *
+ * Math model:
+ * - Plane equation is n·x + c = 0.
+ * - Signed distance is d = n·x + c.
+ * - Three.js clips fragments when d < 0.
+ *
+ * Construction:
+ * 1) Create 6 local axis-aligned planes at +/- half-extents.
+ * 2) Flip plane normals based on mode so interior maps to the intended sign.
+ * 3) Transform planes into world space using the box transform matrix.
+ */
 export function makeClippingPlanesFromBox(
   box: ClippingBoxTransform,
   mode: ClippingBoxMode
 ): { planes: THREE.Plane[]; clipIntersection: boolean } {
   const [sx, sy, sz] = box.size;
+  // Half-extents define local face positions.
+  // Epsilon avoids degenerate planes for near-zero sizes.
   const hx = Math.max(0.0005, sx * 0.5);
   const hy = Math.max(0.0005, sy * 0.5);
   const hz = Math.max(0.0005, sz * 0.5);
@@ -60,8 +75,10 @@ export function makeClippingPlanesFromBox(
     ),
   ];
 
+  // Move local planes to world space with the same rigid transform as the clipping gizmo.
   for (const p of planes) p.applyMatrix4(mat);
 
+  // inside -> union behavior, outside -> intersection behavior.
   return { planes, clipIntersection: !inside };
 }
 

@@ -77,6 +77,7 @@ function Clipper({ viewportId }: { viewportId: string }) {
             const nextPosition: [number, number, number] = [center.x, center.y, center.z];
             const nextRotation: [number, number, number] = [0, 0, 0];
             const nextSize: [number, number, number] = [size.x * padding, size.y * padding, size.z * padding];
+            // Route auto-fit through command bus so first-fit transform is undoable.
             dispatchClippingCommand(
               new SetClippingTransformCommand(
                 viewportId,
@@ -96,6 +97,8 @@ function Clipper({ viewportId }: { viewportId: string }) {
     let clipIntersection = false;
     if (enabled) {
       const live = getLiveClippingTransform(viewportId);
+      // Prefer live drag transform/object for per-frame clipping updates.
+      // Fall back to persisted store transform when not dragging.
       const activeTransform =
         live?.dragging && live.dragObject
           ? {
@@ -114,9 +117,11 @@ function Clipper({ viewportId }: { viewportId: string }) {
           : live?.dragging && live.transform
             ? live.transform
             : { position: boxPosition, rotation: boxRotation, size: boxSize };
+      // Convert current box transform into 6 world clipping planes.
       const next = makeClippingPlanesFromBox(activeTransform, boxMode);
       clipIntersection = next.clipIntersection;
       clippingPlanes = clipPlanes;
+      // Reuse stable Plane objects and only copy coefficients each frame.
       for (let i = 0; i < clipPlanes.length; i++) {
         const targetPlane = clipPlanes[i];
         const srcPlane = next.planes[i];
@@ -133,6 +138,8 @@ function Clipper({ viewportId }: { viewportId: string }) {
       const planesChanged = materialWithClipping.clippingPlanes !== clippingPlanes;
       const intersectionChanged = materialWithClipping.clipIntersection !== clipIntersection;
       if (!planesChanged && !intersectionChanged) return;
+      // Materials clip fragments where plane distance is negative;
+      // clipIntersection controls union vs intersection of the 6 half-spaces.
       materialWithClipping.clippingPlanes = clippingPlanes;
       materialWithClipping.clipIntersection = clipIntersection;
       materialWithClipping.needsUpdate = true;
