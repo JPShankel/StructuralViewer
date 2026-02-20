@@ -1,7 +1,6 @@
 /**
  * Viewport panel: full-size container for the 3D viewer.
  */
-import React from 'react';
 
 import ViewportScene from '@/components/3d/ViewportScene';
 
