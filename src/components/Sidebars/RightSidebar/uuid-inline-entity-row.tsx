@@ -2,7 +2,7 @@
  * UUID property row that can expand inline to show the referenced entity's components.
  */
 
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { shouldAutoExpandUuid } from '@/utils/ecs-component-property-utils';
 import { Text } from '../value-text';
@@ -14,6 +14,7 @@ interface UuidInlineEntityRowProps {
   label: string;
   applicationId: string;
   unit?: string;
+  onEntitySelect?: (applicationId: string) => void;
   renderPropertyRow: (label: string, children: React.ReactNode) => React.ReactNode;
 }
 
@@ -21,6 +22,7 @@ export function UuidInlineEntityRow({
   label,
   applicationId,
   unit,
+  onEntitySelect,
   renderPropertyRow,
 }: UuidInlineEntityRowProps) {
   const { getEntityByApplicationId } = useInspectorContext();
@@ -30,17 +32,29 @@ export function UuidInlineEntityRow({
   const componentNames = entity?.componentNames ?? [];
   const isExpandable = componentNames.length > 0;
 
+  const handleEntitySelect = useCallback(() => {
+    onEntitySelect?.(applicationId);
+  }, [onEntitySelect, applicationId]);
+
+  const idNode = onEntitySelect ? (
+    <button type="button" className={styles.entityLink} onClick={handleEntitySelect} title={`Select entity ${applicationId}`}>
+      {applicationId}
+    </button>
+  ) : (
+    applicationId
+  );
+
   const content = useMemo(() => {
     if ((!autoExpand && !open) || !entity) return null;
     return (
       <div className={styles.inlineExpandBody}>
         {componentNames.map((componentName) => {
-          const rendered = renderDefaultComponent(entity, componentName, undefined, getEntityByApplicationId);
+          const rendered = renderDefaultComponent(entity, componentName, onEntitySelect, getEntityByApplicationId);
           return rendered ? <div key={componentName}>{rendered}</div> : null;
         })}
       </div>
     );
-  }, [autoExpand, open, entity, componentNames, getEntityByApplicationId]);
+  }, [autoExpand, open, entity, componentNames, onEntitySelect, getEntityByApplicationId]);
 
   if (!entity) {
     return renderPropertyRow(
@@ -56,7 +70,7 @@ export function UuidInlineEntityRow({
     return renderPropertyRow(
       label,
       <Text title={applicationId}>
-        {applicationId}
+        {idNode}
         {unit && <span className={styles.unitSpan}>{unit}</span>}
       </Text>
     );
@@ -68,7 +82,7 @@ export function UuidInlineEntityRow({
         {renderPropertyRow(
           label,
           <Text title={applicationId}>
-            {applicationId}
+            {idNode}
             {unit && <span className={styles.unitSpan}>{unit}</span>}
           </Text>
         )}
