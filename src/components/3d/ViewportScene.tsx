@@ -13,6 +13,7 @@ import Setup from './Setup/Setup';
 function Clipper({ viewportId }: { viewportId: string }) {
   const gl = useThree((s) => s.gl);
   const initViewportBox = useClippingBoxStore((s) => s.initViewportBox);
+  const setTransform = useClippingBoxStore((s) => s.setTransform);
   const enabled = useClippingBoxStore((s) => s.boxesByViewportId[viewportId]?.enabled ?? false);
   const boxPosition = useClippingBoxStore((s) => s.boxesByViewportId[viewportId]?.position ?? ([0, 0, 0] as [number, number, number]));
   const boxRotation = useClippingBoxStore((s) => s.boxesByViewportId[viewportId]?.rotation ?? ([0, 0, 0] as [number, number, number]));
@@ -28,6 +29,12 @@ function Clipper({ viewportId }: { viewportId: string }) {
     []
   );
   const modelRootRef = useRef<THREE.Group | null>(null);
+  const prevEnabledRef = useRef(false);
+  const pendingFitRef = useRef(false);
+  const fitRetryFramesRef = useRef(0);
+  const modelBoundsRef = useRef(new THREE.Box3());
+  const boundsSizeRef = useRef(new THREE.Vector3());
+  const boundsCenterRef = useRef(new THREE.Vector3());
 
   useEffect(() => {
     initViewportBox(viewportId);
@@ -39,9 +46,44 @@ function Clipper({ viewportId }: { viewportId: string }) {
     }
   }, [enabled, gl]);
 
+  useEffect(() => {
+    // Auto-fit once when clipping is enabled so box scale matches current model bounds.
+    if (enabled && !prevEnabledRef.current) {
+      pendingFitRef.current = true;
+      fitRetryFramesRef.current = 90;
+    }
+    if (!enabled) {
+      pendingFitRef.current = false;
+      fitRetryFramesRef.current = 0;
+    }
+    prevEnabledRef.current = enabled;
+  }, [enabled]);
+
   useFrame(() => {
     if (!(gl instanceof THREE.WebGLRenderer)) return;
     gl.localClippingEnabled = enabled;
+
+    if (enabled && pendingFitRef.current && fitRetryFramesRef.current > 0) {
+      fitRetryFramesRef.current -= 1;
+      const root = modelRootRef.current;
+      if (root) {
+        const bounds = modelBoundsRef.current.setFromObject(root);
+        if (!bounds.isEmpty()) {
+          const size = bounds.getSize(boundsSizeRef.current);
+          if (size.lengthSq() > 1e-8) {
+            const center = bounds.getCenter(boundsCenterRef.current);
+            const padding = 1.1;
+            setTransform(viewportId, {
+              position: [center.x, center.y, center.z],
+              rotation: [0, 0, 0],
+              size: [size.x * padding, size.y * padding, size.z * padding],
+            });
+            pendingFitRef.current = false;
+            fitRetryFramesRef.current = 0;
+          }
+        }
+      }
+    }
 
     let clippingPlanes: THREE.Plane[] = [];
     let clipIntersection = false;
