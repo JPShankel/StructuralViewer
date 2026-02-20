@@ -101,6 +101,7 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
   const SCALE_DRAG_HIT_LENGTH = AXIS_HIT_LENGTH;
   const SCALE_MIN_SIZE = 0.01;
   const transformMode = gizmoToolMode;
+  const showTransformHandles = transformMode !== 'scale';
   const dragPlaneRef = useRef(new THREE.Plane());
   const dragStartPointRef = useRef(new THREE.Vector3());
   const dragCurrentPointRef = useRef(new THREE.Vector3());
@@ -527,7 +528,7 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
             clippingPlanes={[]}
           />
         </lineSegments>
-        {transformMode === 'translate' && (
+        {showTransformHandles && (
           <group scale={[1 / box.size[0], 1 / box.size[1], 1 / box.size[2]]}>
             <mesh renderOrder={10000}>
               <boxGeometry args={[CENTER_SIZE, CENTER_SIZE, CENTER_SIZE]} />
@@ -701,19 +702,8 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
             </group>
           </group>
         )}
-        {transformMode === 'rotate' && (
+        {showTransformHandles && (
           <group scale={[1 / box.size[0], 1 / box.size[1], 1 / box.size[2]]}>
-            <mesh renderOrder={10000}>
-              <boxGeometry args={[CENTER_SIZE, CENTER_SIZE, CENTER_SIZE]} />
-              <meshBasicMaterial
-                color={styles.centerColor}
-                transparent
-                opacity={0.9}
-                depthTest={false}
-                clippingPlanes={[]}
-              />
-            </mesh>
-
             <group
               onPointerDown={(e) => beginRotateDrag(e, 'x')}
               onPointerMove={moveRotateDrag}
