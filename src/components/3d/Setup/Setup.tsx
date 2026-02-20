@@ -6,7 +6,7 @@ import Grid from './Grid';
 
 import { VIEWPORT_BACKGROUND_HEX } from '@/components/Sidebars/Shared/sidebar-theme';
 
-export default function Setup() {
+export default function Setup({ viewportId }: { viewportId: string }) {
   return (
     <>
       <color attach="background" args={[VIEWPORT_BACKGROUND_HEX]} />
@@ -16,7 +16,7 @@ export default function Setup() {
       {/* <ShadowCatcher /> */}
 
       <ViewportCamera />
-      <Controls />
+      <Controls viewportId={viewportId} />
     </>
   );
 }

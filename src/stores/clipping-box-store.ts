@@ -46,6 +46,8 @@ function clampSize(v: [number, number, number]): [number, number, number] {
 
 export interface ClippingBoxStore {
   boxesByViewportId: Record<string, ClippingBoxState | undefined>;
+  /** Tracks whether gizmo drag is active per viewport for control gating */
+  isGizmoDraggingByViewportId: Record<string, boolean | undefined>;
 
   /** Global gizmo tool mode shared across all viewports */
   gizmoToolMode: GizmoToolMode;
@@ -57,6 +59,7 @@ export interface ClippingBoxStore {
   toggleEnabled: (viewportId: string) => void;
   setMode: (viewportId: string, mode: ClippingBoxMode) => void;
   setGizmoToolMode: (mode: GizmoToolMode) => void;
+  setGizmoDragging: (viewportId: string, dragging: boolean) => void;
   setTransform: (
     viewportId: string,
     next: Partial<Pick<ClippingBoxState, 'position' | 'rotation' | 'size'>>
@@ -65,6 +68,7 @@ export interface ClippingBoxStore {
 
 export const useClippingBoxStore = create<ClippingBoxStore>((set, get) => ({
   boxesByViewportId: {},
+  isGizmoDraggingByViewportId: {},
   gizmoToolMode: 'translate',
 
   initViewportBox: (viewportId) => {
@@ -79,10 +83,14 @@ export const useClippingBoxStore = create<ClippingBoxStore>((set, get) => ({
   deleteViewportBox: (viewportId) => {
     if (!viewportId) return;
     set((s) => {
-      if (!s.boxesByViewportId[viewportId]) return s;
+      const hasBox = !!s.boxesByViewportId[viewportId];
+      const hasDragState = viewportId in s.isGizmoDraggingByViewportId;
+      if (!hasBox && !hasDragState) return s;
       const next = { ...s.boxesByViewportId };
+      const nextDrag = { ...s.isGizmoDraggingByViewportId };
       delete next[viewportId];
-      return { boxesByViewportId: next };
+      delete nextDrag[viewportId];
+      return { boxesByViewportId: next, isGizmoDraggingByViewportId: nextDrag };
     });
   },
 
@@ -118,6 +126,16 @@ export const useClippingBoxStore = create<ClippingBoxStore>((set, get) => ({
 
   setGizmoToolMode: (mode) => {
     set({ gizmoToolMode: mode });
+  },
+
+  setGizmoDragging: (viewportId, dragging) => {
+    if (!viewportId) return;
+    set((s) => ({
+      isGizmoDraggingByViewportId: {
+        ...s.isGizmoDraggingByViewportId,
+        [viewportId]: dragging,
+      },
+    }));
   },
 
   setTransform: (viewportId, next) => {

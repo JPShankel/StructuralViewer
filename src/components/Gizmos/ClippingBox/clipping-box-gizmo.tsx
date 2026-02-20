@@ -25,10 +25,12 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
   type AxisKey = 'x' | 'y' | 'z';
   type FaceKey = 'px' | 'nx' | 'py' | 'ny' | 'pz' | 'nz';
   type HandleKey = AxisKey | FaceKey;
+  type EulerTuple = [number, number, number];
 
   const initViewportBox = useClippingBoxStore((s) => s.initViewportBox);
   const setTransform = useClippingBoxStore((s) => s.setTransform);
   const gizmoToolMode = useClippingBoxStore((s) => s.gizmoToolMode);
+  const setGizmoDragging = useClippingBoxStore((s) => s.setGizmoDragging);
 
   const box = useClippingBoxStore((s) => s.boxesByViewportId[viewportId]);
 
@@ -42,6 +44,9 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
   const edges = useStableEdgesGeometry();
   const [hoveredAxis, setHoveredAxis] = useState<HandleKey | null>(null);
   const [activeAxis, setActiveAxis] = useState<HandleKey | null>(null);
+  // Scale mode uses explicit face arming: click face first, then drag the dedicated handle.
+  const [armedScaleFace, setArmedScaleFace] = useState<FaceKey | null>(null);
+  const invalidate = useThree((s) => s.invalidate);
 
   // Register global keyboard shortcuts (uses reference counting to prevent duplicates)
   useGizmoKeyboardShortcuts();
@@ -52,13 +57,12 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
         cancelAnimationFrame(dragInvalidateRafRef.current);
         dragInvalidateRafRef.current = null;
       }
+      // Ensure controls are re-enabled if this gizmo unmounts mid-drag.
+      setGizmoDragging(viewportId, false);
       endLiveClippingDrag(viewportId);
       edges.dispose();
     };
-  }, [edges, viewportId]);
-
-  const controls = useThree((s) => s.controls as any | undefined);
-  const invalidate = useThree((s) => s.invalidate);
+  }, [edges, setGizmoDragging, viewportId]);
 
   const styles = useMemo(() => {
     return {
@@ -83,6 +87,12 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
   const SCALE_FACE_SIZE = 0.92;
   const SCALE_FACE_HIT_SIZE = 1.08;
   const SCALE_FACE_HIT_THICKNESS = 0.06;
+  const SCALE_DRAG_SHAFT_RADIUS = 0.055;
+  const SCALE_DRAG_SHAFT_LENGTH = 0.38;
+  const SCALE_DRAG_HEAD_RADIUS = 0.12;
+  const SCALE_DRAG_HEAD_LENGTH = 0.24;
+  const SCALE_DRAG_HIT_RADIUS = 0.18;
+  const SCALE_DRAG_HIT_LENGTH = 0.82;
   const SCALE_MIN_SIZE = 0.01;
   const transformMode = gizmoToolMode;
   const dragPlaneRef = useRef(new THREE.Plane());
@@ -165,6 +175,12 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
     };
   }, [activeAxis, hoveredAxis]);
 
+  useEffect(() => {
+    if (!box?.enabled || transformMode !== 'scale') {
+      setArmedScaleFace(null);
+    }
+  }, [box?.enabled, transformMode]);
+
   const setAxisByKey = (axisKey: AxisKey) => {
     const axis = activeAxisRef.current;
     if (axisKey === 'x') {
@@ -221,13 +237,8 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
     }
     startDragInvalidateLoop();
     invalidate();
-    if (controls && typeof controls === 'object' && 'enabled' in controls) {
-      controls.enabled = false;
-    }
-    const target = e.target as HTMLElement;
-    if (target?.setPointerCapture) {
-      target.setPointerCapture(e.pointerId);
-    }
+    setGizmoDragging(viewportId, true);
+    (e.target as { setPointerCapture?: (pointerId: number) => void })?.setPointerCapture?.(e.pointerId);
   };
 
   const moveCustomDrag = (e: ThreeEvent<PointerEvent>) => {
@@ -275,13 +286,8 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
     }
     startDragInvalidateLoop();
     invalidate();
-    if (controls && typeof controls === 'object' && 'enabled' in controls) {
-      controls.enabled = false;
-    }
-    const target = e.target as HTMLElement;
-    if (target?.setPointerCapture) {
-      target.setPointerCapture(e.pointerId);
-    }
+    setGizmoDragging(viewportId, true);
+    (e.target as { setPointerCapture?: (pointerId: number) => void })?.setPointerCapture?.(e.pointerId);
   };
 
   const moveRotateDrag = (e: ThreeEvent<PointerEvent>) => {
@@ -319,6 +325,7 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
     if (!g) return;
     const axisKey = getFaceAxisKey(faceKey);
     const localNormal = getFaceLocalNormal(faceKey);
+    setArmedScaleFace(faceKey);
     setActiveAxis(faceKey);
     setHoveredAxis(faceKey);
     isDraggingRef.current = true;
@@ -341,13 +348,8 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
     }
     startDragInvalidateLoop();
     invalidate();
-    if (controls && typeof controls === 'object' && 'enabled' in controls) {
-      controls.enabled = false;
-    }
-    const target = e.target as HTMLElement;
-    if (target?.setPointerCapture) {
-      target.setPointerCapture(e.pointerId);
-    }
+    setGizmoDragging(viewportId, true);
+    (e.target as { setPointerCapture?: (pointerId: number) => void })?.setPointerCapture?.(e.pointerId);
   };
 
   const moveScaleDrag = (e: ThreeEvent<PointerEvent>) => {
@@ -391,14 +393,15 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
     if (finalTransform) setTransform(viewportId, finalTransform);
     setLiveClippingDragObject(viewportId, null);
     endLiveClippingDrag(viewportId);
+    setGizmoDragging(viewportId, false);
     invalidate();
-    if (controls && typeof controls === 'object' && 'enabled' in controls) {
-      controls.enabled = true;
-    }
-    const target = e.target as HTMLElement;
-    if (target?.releasePointerCapture) {
-      target.releasePointerCapture(e.pointerId);
-    }
+    (e.target as { releasePointerCapture?: (pointerId: number) => void })?.releasePointerCapture?.(e.pointerId);
+  };
+
+  const selectScaleFace = (e: ThreeEvent<PointerEvent>, faceKey: FaceKey) => {
+    if (!box?.enabled || isDraggingRef.current) return;
+    e.stopPropagation();
+    setArmedScaleFace(faceKey);
   };
 
   const handleAxisPointerOver = (axisKey: HandleKey) => (e: ThreeEvent<PointerEvent>) => {
@@ -416,8 +419,6 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
   const axisOpacity = (axisKey: HandleKey) => {
     const isFaceHandle = axisKey.length === 2;
     if (transformMode === 'scale' && isFaceHandle) {
-      if (activeAxis === axisKey) return 0.35;
-      if (hoveredAxis === axisKey) return 0.2;
       return 0;
     }
     if (activeAxis === axisKey) return 1;
@@ -433,6 +434,63 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
   };
 
   if (!box?.enabled) return null;
+
+  const scaleFaceConfigs: Array<{
+    key: FaceKey;
+    position: [number, number, number];
+    planeRotation?: EulerTuple;
+    hitArgs: [number, number, number];
+    dragRotation: EulerTuple;
+    color: string;
+  }> = [
+    {
+      key: 'px',
+      position: [SCALE_FACE_OFFSET, 0, 0],
+      hitArgs: [SCALE_FACE_HIT_THICKNESS, SCALE_FACE_HIT_SIZE, SCALE_FACE_HIT_SIZE],
+      dragRotation: [0, 0, -Math.PI / 2],
+      color: styles.xHandleColor,
+    },
+    {
+      key: 'nx',
+      position: [-SCALE_FACE_OFFSET, 0, 0],
+      planeRotation: [0, Math.PI, 0],
+      hitArgs: [SCALE_FACE_HIT_THICKNESS, SCALE_FACE_HIT_SIZE, SCALE_FACE_HIT_SIZE],
+      dragRotation: [0, 0, Math.PI / 2],
+      color: styles.xHandleColor,
+    },
+    {
+      key: 'py',
+      position: [0, SCALE_FACE_OFFSET, 0],
+      planeRotation: [-Math.PI / 2, 0, 0],
+      hitArgs: [SCALE_FACE_HIT_SIZE, SCALE_FACE_HIT_THICKNESS, SCALE_FACE_HIT_SIZE],
+      dragRotation: [0, 0, 0],
+      color: styles.yHandleColor,
+    },
+    {
+      key: 'ny',
+      position: [0, -SCALE_FACE_OFFSET, 0],
+      planeRotation: [Math.PI / 2, 0, 0],
+      hitArgs: [SCALE_FACE_HIT_SIZE, SCALE_FACE_HIT_THICKNESS, SCALE_FACE_HIT_SIZE],
+      dragRotation: [0, 0, Math.PI],
+      color: styles.yHandleColor,
+    },
+    {
+      key: 'pz',
+      position: [0, 0, SCALE_FACE_OFFSET],
+      hitArgs: [SCALE_FACE_HIT_SIZE, SCALE_FACE_HIT_SIZE, SCALE_FACE_HIT_THICKNESS],
+      dragRotation: [Math.PI / 2, 0, 0],
+      color: styles.zHandleColor,
+    },
+    {
+      key: 'nz',
+      position: [0, 0, -SCALE_FACE_OFFSET],
+      planeRotation: [0, Math.PI, 0],
+      hitArgs: [SCALE_FACE_HIT_SIZE, SCALE_FACE_HIT_SIZE, SCALE_FACE_HIT_THICKNESS],
+      dragRotation: [-Math.PI / 2, 0, 0],
+      color: styles.zHandleColor,
+    },
+  ];
+  const armedScaleConfig = scaleFaceConfigs.find((cfg) => cfg.key === armedScaleFace) ?? null;
 
   return (
     <group name="custom-clipping-controls">
@@ -743,221 +801,66 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
         )}
         {transformMode === 'scale' && (
           <group>
-            <group
-              position={[SCALE_FACE_OFFSET, 0, 0]}
-              onPointerDown={(e) => beginScaleDrag(e, 'px')}
-              onPointerMove={moveScaleDrag}
-              onPointerUp={endCustomDrag}
-              onPointerCancel={endCustomDrag}
-              onPointerOut={endCustomDrag}
-              onPointerOver={handleAxisPointerOver('px')}
-            >
-              <mesh scale={axisScale('px')} renderOrder={10000}>
-                <planeGeometry args={[SCALE_FACE_SIZE, SCALE_FACE_SIZE]} />
-                <meshBasicMaterial
-                  color={styles.xHandleColor}
-                  transparent
-                  opacity={axisOpacity('px')}
-                  depthTest={true}
-                  clippingPlanes={[]}
-                />
-              </mesh>
-              <mesh
-                onPointerDown={(e) => beginScaleDrag(e, 'px')}
-                onPointerMove={moveScaleDrag}
-                onPointerUp={endCustomDrag}
-                onPointerCancel={endCustomDrag}
-                onPointerOut={(e) => {
-                  handleAxisPointerOut('px')(e);
-                  endCustomDrag(e);
-                }}
-                onPointerOver={handleAxisPointerOver('px')}
-                renderOrder={10002}
+            {scaleFaceConfigs.map((cfg) => (
+              <group
+                key={cfg.key}
+                position={cfg.position}
+                onPointerDown={(e) => selectScaleFace(e, cfg.key)}
               >
-                <boxGeometry args={[SCALE_FACE_HIT_THICKNESS, SCALE_FACE_HIT_SIZE, SCALE_FACE_HIT_SIZE]} />
-                <meshBasicMaterial transparent opacity={0} depthWrite={false} depthTest={false} clippingPlanes={[]} />
-              </mesh>
-            </group>
+                <mesh rotation={cfg.planeRotation} scale={axisScale(cfg.key)} renderOrder={10000}>
+                  <planeGeometry args={[SCALE_FACE_SIZE, SCALE_FACE_SIZE]} />
+                  <meshBasicMaterial
+                    color={cfg.color}
+                    transparent
+                    opacity={axisOpacity(cfg.key)}
+                    depthTest={true}
+                    clippingPlanes={[]}
+                  />
+                </mesh>
+                <mesh
+                  onPointerDown={(e) => selectScaleFace(e, cfg.key)}
+                  renderOrder={10002}
+                >
+                  <boxGeometry args={cfg.hitArgs} />
+                  <meshBasicMaterial transparent opacity={0} depthWrite={false} depthTest={false} clippingPlanes={[]} />
+                </mesh>
+              </group>
+            ))}
 
-            <group
-              position={[-SCALE_FACE_OFFSET, 0, 0]}
-              onPointerDown={(e) => beginScaleDrag(e, 'nx')}
-              onPointerMove={moveScaleDrag}
-              onPointerUp={endCustomDrag}
-              onPointerCancel={endCustomDrag}
-              onPointerOut={endCustomDrag}
-              onPointerOver={handleAxisPointerOver('nx')}
-            >
-              <mesh rotation={[0, Math.PI, 0]} scale={axisScale('nx')} renderOrder={10000}>
-                <planeGeometry args={[SCALE_FACE_SIZE, SCALE_FACE_SIZE]} />
-                <meshBasicMaterial
-                  color={styles.xHandleColor}
-                  transparent
-                  opacity={axisOpacity('nx')}
-                  depthTest={true}
-                  clippingPlanes={[]}
-                />
-              </mesh>
-              <mesh
-                onPointerDown={(e) => beginScaleDrag(e, 'nx')}
-                onPointerMove={moveScaleDrag}
-                onPointerUp={endCustomDrag}
-                onPointerCancel={endCustomDrag}
-                onPointerOut={(e) => {
-                  handleAxisPointerOut('nx')(e);
-                  endCustomDrag(e);
-                }}
-                onPointerOver={handleAxisPointerOver('nx')}
-                renderOrder={10002}
-              >
-                <boxGeometry args={[SCALE_FACE_HIT_THICKNESS, SCALE_FACE_HIT_SIZE, SCALE_FACE_HIT_SIZE]} />
-                <meshBasicMaterial transparent opacity={0} depthWrite={false} depthTest={false} clippingPlanes={[]} />
-              </mesh>
-            </group>
-
-            <group
-              position={[0, SCALE_FACE_OFFSET, 0]}
-              onPointerDown={(e) => beginScaleDrag(e, 'py')}
-              onPointerMove={moveScaleDrag}
-              onPointerUp={endCustomDrag}
-              onPointerCancel={endCustomDrag}
-              onPointerOut={endCustomDrag}
-              onPointerOver={handleAxisPointerOver('py')}
-            >
-              <mesh rotation={[-Math.PI / 2, 0, 0]} scale={axisScale('py')} renderOrder={10000}>
-                <planeGeometry args={[SCALE_FACE_SIZE, SCALE_FACE_SIZE]} />
-                <meshBasicMaterial
-                  color={styles.yHandleColor}
-                  transparent
-                  opacity={axisOpacity('py')}
-                  depthTest={true}
-                  clippingPlanes={[]}
-                />
-              </mesh>
-              <mesh
-                onPointerDown={(e) => beginScaleDrag(e, 'py')}
-                onPointerMove={moveScaleDrag}
-                onPointerUp={endCustomDrag}
-                onPointerCancel={endCustomDrag}
-                onPointerOut={(e) => {
-                  handleAxisPointerOut('py')(e);
-                  endCustomDrag(e);
-                }}
-                onPointerOver={handleAxisPointerOver('py')}
-                renderOrder={10002}
-              >
-                <boxGeometry args={[SCALE_FACE_HIT_SIZE, SCALE_FACE_HIT_THICKNESS, SCALE_FACE_HIT_SIZE]} />
-                <meshBasicMaterial transparent opacity={0} depthWrite={false} depthTest={false} clippingPlanes={[]} />
-              </mesh>
-            </group>
-
-            <group
-              position={[0, -SCALE_FACE_OFFSET, 0]}
-              onPointerDown={(e) => beginScaleDrag(e, 'ny')}
-              onPointerMove={moveScaleDrag}
-              onPointerUp={endCustomDrag}
-              onPointerCancel={endCustomDrag}
-              onPointerOut={endCustomDrag}
-              onPointerOver={handleAxisPointerOver('ny')}
-            >
-              <mesh rotation={[Math.PI / 2, 0, 0]} scale={axisScale('ny')} renderOrder={10000}>
-                <planeGeometry args={[SCALE_FACE_SIZE, SCALE_FACE_SIZE]} />
-                <meshBasicMaterial
-                  color={styles.yHandleColor}
-                  transparent
-                  opacity={axisOpacity('ny')}
-                  depthTest={true}
-                  clippingPlanes={[]}
-                />
-              </mesh>
-              <mesh
-                onPointerDown={(e) => beginScaleDrag(e, 'ny')}
-                onPointerMove={moveScaleDrag}
-                onPointerUp={endCustomDrag}
-                onPointerCancel={endCustomDrag}
-                onPointerOut={(e) => {
-                  handleAxisPointerOut('ny')(e);
-                  endCustomDrag(e);
-                }}
-                onPointerOver={handleAxisPointerOver('ny')}
-                renderOrder={10002}
-              >
-                <boxGeometry args={[SCALE_FACE_HIT_SIZE, SCALE_FACE_HIT_THICKNESS, SCALE_FACE_HIT_SIZE]} />
-                <meshBasicMaterial transparent opacity={0} depthWrite={false} depthTest={false} clippingPlanes={[]} />
-              </mesh>
-            </group>
-
-            <group
-              position={[0, 0, SCALE_FACE_OFFSET]}
-              onPointerDown={(e) => beginScaleDrag(e, 'pz')}
-              onPointerMove={moveScaleDrag}
-              onPointerUp={endCustomDrag}
-              onPointerCancel={endCustomDrag}
-              onPointerOut={endCustomDrag}
-              onPointerOver={handleAxisPointerOver('pz')}
-            >
-              <mesh scale={axisScale('pz')} renderOrder={10000}>
-                <planeGeometry args={[SCALE_FACE_SIZE, SCALE_FACE_SIZE]} />
-                <meshBasicMaterial
-                  color={styles.zHandleColor}
-                  transparent
-                  opacity={axisOpacity('pz')}
-                  depthTest={true}
-                  clippingPlanes={[]}
-                />
-              </mesh>
-              <mesh
-                onPointerDown={(e) => beginScaleDrag(e, 'pz')}
-                onPointerMove={moveScaleDrag}
-                onPointerUp={endCustomDrag}
-                onPointerCancel={endCustomDrag}
-                onPointerOut={(e) => {
-                  handleAxisPointerOut('pz')(e);
-                  endCustomDrag(e);
-                }}
-                onPointerOver={handleAxisPointerOver('pz')}
-                renderOrder={10002}
-              >
-                <boxGeometry args={[SCALE_FACE_HIT_SIZE, SCALE_FACE_HIT_SIZE, SCALE_FACE_HIT_THICKNESS]} />
-                <meshBasicMaterial transparent opacity={0} depthWrite={false} depthTest={false} clippingPlanes={[]} />
-              </mesh>
-            </group>
-
-            <group
-              position={[0, 0, -SCALE_FACE_OFFSET]}
-              onPointerDown={(e) => beginScaleDrag(e, 'nz')}
-              onPointerMove={moveScaleDrag}
-              onPointerUp={endCustomDrag}
-              onPointerCancel={endCustomDrag}
-              onPointerOut={endCustomDrag}
-              onPointerOver={handleAxisPointerOver('nz')}
-            >
-              <mesh rotation={[0, Math.PI, 0]} scale={axisScale('nz')} renderOrder={10000}>
-                <planeGeometry args={[SCALE_FACE_SIZE, SCALE_FACE_SIZE]} />
-                <meshBasicMaterial
-                  color={styles.zHandleColor}
-                  transparent
-                  opacity={axisOpacity('nz')}
-                  depthTest={true}
-                  clippingPlanes={[]}
-                />
-              </mesh>
-              <mesh
-                onPointerDown={(e) => beginScaleDrag(e, 'nz')}
-                onPointerMove={moveScaleDrag}
-                onPointerUp={endCustomDrag}
-                onPointerCancel={endCustomDrag}
-                onPointerOut={(e) => {
-                  handleAxisPointerOut('nz')(e);
-                  endCustomDrag(e);
-                }}
-                onPointerOver={handleAxisPointerOver('nz')}
-                renderOrder={10002}
-              >
-                <boxGeometry args={[SCALE_FACE_HIT_SIZE, SCALE_FACE_HIT_SIZE, SCALE_FACE_HIT_THICKNESS]} />
-                <meshBasicMaterial transparent opacity={0} depthWrite={false} depthTest={false} clippingPlanes={[]} />
-              </mesh>
-            </group>
+            {armedScaleConfig && (
+              <group position={armedScaleConfig.position}>
+                <group
+                  rotation={armedScaleConfig.dragRotation}
+                  onPointerOver={handleAxisPointerOver(armedScaleConfig.key)}
+                  onPointerOut={handleAxisPointerOut(armedScaleConfig.key)}
+                >
+                  <mesh position={[0, SCALE_DRAG_SHAFT_LENGTH * 0.5, 0]} renderOrder={10003}>
+                    <cylinderGeometry args={[SCALE_DRAG_SHAFT_RADIUS, SCALE_DRAG_SHAFT_RADIUS, SCALE_DRAG_SHAFT_LENGTH, 12]} />
+                    <meshBasicMaterial color={armedScaleConfig.color} transparent opacity={0.95} depthTest={false} clippingPlanes={[]} />
+                  </mesh>
+                  <mesh position={[0, SCALE_DRAG_SHAFT_LENGTH + SCALE_DRAG_HEAD_LENGTH * 0.5, 0]} renderOrder={10004}>
+                    <coneGeometry args={[SCALE_DRAG_HEAD_RADIUS, SCALE_DRAG_HEAD_LENGTH, 14]} />
+                    <meshBasicMaterial color={armedScaleConfig.color} transparent opacity={1} depthTest={false} clippingPlanes={[]} />
+                  </mesh>
+                  <mesh
+                    position={[0, SCALE_DRAG_HIT_LENGTH * 0.5, 0]}
+                    onPointerDown={(e) => beginScaleDrag(e, armedScaleConfig.key)}
+                    onPointerMove={moveScaleDrag}
+                    onPointerUp={endCustomDrag}
+                    onPointerCancel={endCustomDrag}
+                    onPointerOut={(e) => {
+                      handleAxisPointerOut(armedScaleConfig.key)(e);
+                      endCustomDrag(e);
+                    }}
+                    onPointerOver={handleAxisPointerOver(armedScaleConfig.key)}
+                    renderOrder={10005}
+                  >
+                    <cylinderGeometry args={[SCALE_DRAG_HIT_RADIUS, SCALE_DRAG_HIT_RADIUS, SCALE_DRAG_HIT_LENGTH, 12]} />
+                    <meshBasicMaterial transparent opacity={0} depthWrite={false} depthTest={false} clippingPlanes={[]} />
+                  </mesh>
+                </group>
+              </group>
+            )}
           </group>
         )}
       </group>

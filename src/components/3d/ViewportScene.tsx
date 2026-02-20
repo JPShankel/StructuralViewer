@@ -122,7 +122,7 @@ export default function ViewportScene({ viewportId }: { viewportId: string }) {
       // Used to distinguish real viewport views from other elements (e.g. #viewport-container).
       data-viewport-view="true"
     >
-      <Setup />
+      <Setup viewportId={viewportId} />
       <ClippingBoxGizmo viewportId={viewportId} />
       <Clipper viewportId={viewportId} />
     </View>

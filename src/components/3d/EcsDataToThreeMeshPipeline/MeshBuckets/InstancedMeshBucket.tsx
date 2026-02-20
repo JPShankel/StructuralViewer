@@ -5,12 +5,14 @@ import type { Bucket, Pick, PickTarget } from '../utils/types';
 
 export function InstancedMeshBucket({
   bucket,
+  disablePicking,
   entityVisibility,
   onPick,
   onHover,
   onClearHover,
 }: {
   bucket: Bucket;
+  disablePicking: boolean;
   entityVisibility: Record<string, boolean>;
   onPick: (pick: Pick) => void;
   onHover: (target: PickTarget) => void;
@@ -48,6 +50,8 @@ export function InstancedMeshBucket({
       frustumCulled={false}
       name={`instanced:${bucket.bucketKey}`}
       onPointerMove={(e) => {
+        // Clipping gizmo interactions intentionally suppress scene mesh interactivity.
+        if (disablePicking) return;
         e.stopPropagation();
         const mesh = ref.current;
         const instanceId = (e as any)?.instanceId;
@@ -57,10 +61,13 @@ export function InstancedMeshBucket({
         onHover(target);
       }}
       onPointerOut={(e) => {
+        if (disablePicking) return;
         e.stopPropagation();
         onClearHover();
       }}
       onPointerDown={(e) => {
+        // Ignore mesh picking while gizmo is enabled to avoid pointer competition.
+        if (disablePicking) return;
         e.stopPropagation();
         const mesh = ref.current;
         const instanceId = (e as any)?.instanceId;

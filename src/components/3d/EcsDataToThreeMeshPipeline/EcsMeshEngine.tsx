@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { useEcsStore } from '@/contexts/ECSContext';
 import { useViewOptionsStore } from '@/contexts/ViewOptionsContext';
+import { useClippingBoxStore } from '@/stores/clipping-box-store';
 import { useLayersVisibilityStore } from '@/stores/layers-visibility-store';
 import { useSelectionStore } from '@/stores/selection-store';
 
@@ -76,6 +77,8 @@ export function EcsMeshEngine({ viewportId }: { viewportId: string }) {
   const physicalEnabled = viewportOptions.physical;
   const analyticalEnabled = viewportOptions.analytical;
   const entityVisibility = useLayersVisibilityStore((s) => s.entityVisibility);
+  // While clipping gizmo is active, mesh picking must be disabled so gizmo handles win pointer intent.
+  const disablePicking = useClippingBoxStore((s) => s.boxesByViewportId[viewportId]?.enabled ?? false);
 
   const setSelected = useSelectionStore((s) => s.setSelected);
   const setHovered = useSelectionStore((s) => s.setHovered);
@@ -136,6 +139,12 @@ export function EcsMeshEngine({ viewportId }: { viewportId: string }) {
     }
   }, [analyticalEnabled, entitiesByApplicationId, physicalEnabled, status]);
 
+  useEffect(() => {
+    if (disablePicking) {
+      setHovered(null);
+    }
+  }, [disablePicking, setHovered]);
+
   // Global hover/selection is the source of truth for "which mesh is hovered/selected" (ids only).
   const hoveredTarget = useSelectionStore((s) => s.hovered);
   const selectedTarget = useSelectionStore((s) => s.selected);
@@ -189,6 +198,7 @@ export function EcsMeshEngine({ viewportId }: { viewportId: string }) {
             <InstancedMeshBucket
               key={b.bucketKey}
               bucket={b}
+              disablePicking={disablePicking}
               entityVisibility={entityVisibility}
               onHover={(target) => setHovered(target)}
               onClearHover={() => setHovered(null)}
@@ -201,6 +211,7 @@ export function EcsMeshEngine({ viewportId }: { viewportId: string }) {
             <UniqueMeshBucket
               key={`${b.bucketKey}:unique`}
               bucket={b}
+              disablePicking={disablePicking}
               materialMode={uniqueMeshesMaterial as 'original' | 'red'}
               entityVisibility={entityVisibility}
               onHover={(target) => setHovered(target)}
