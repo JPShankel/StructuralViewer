@@ -114,3 +114,18 @@
 .mutedSpan {
   color: var(--ls-muted-fg);
 }
+
+.entityLink {
+  background: none;
+  border: none;
+  color: var(--ls-accent, #5b9bd5);
+  font: inherit;
+  cursor: pointer;
+  padding: 0;
+  text-decoration: underline;
+  text-decoration-style: dotted;
+}
+
+.entityLink:hover {
+  text-decoration-style: solid;
+}

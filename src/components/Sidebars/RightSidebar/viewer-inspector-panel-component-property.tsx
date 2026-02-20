@@ -35,6 +35,7 @@ export function ViewerInspectorPanelComponentProperty({
   label,
   value,
   unit,
+  onEntitySelect,
 }: ViewerInspectorPanelComponentPropertyProps) {
   const valueString = String(value);
   const isIsoDate = typeof value === 'string' && isIsoDateString(valueString);
@@ -73,6 +74,7 @@ export function ViewerInspectorPanelComponentProperty({
         label={label}
         applicationId={valueString}
         unit={unit}
+        onEntitySelect={onEntitySelect}
         renderPropertyRow={(rowLabel, rowChildren) => (
           <PropertyRow label={rowLabel}>{rowChildren}</PropertyRow>
         )}
