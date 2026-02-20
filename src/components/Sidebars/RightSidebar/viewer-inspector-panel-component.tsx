@@ -17,7 +17,8 @@ export function renderDefaultComponent(
   entity: InspectorEntity,
   componentName: string,
   onEntitySelect: ((applicationId: string) => void) | undefined,
-  getEntityByApplicationId: (applicationId: string) => InspectorEntity | null
+  getEntityByApplicationId: (applicationId: string) => InspectorEntity | null,
+  visited?: Set<string>
 ): React.ReactNode {
   const component = entity.getComponent(componentName);
   if (!component) return null;
@@ -28,6 +29,10 @@ export function renderDefaultComponent(
     const [, rawId] = entries[0];
     const refId = String(rawId);
 
+    // Track visited entity IDs to detect cycles (A → B → A, etc.)
+    const visitedSet = visited ?? new Set<string>();
+    visitedSet.add(entity.applicationId);
+
     if (refId === entity.applicationId) {
       return (
         <ViewerInspectorPanelComponentSection
@@ -37,6 +42,19 @@ export function renderDefaultComponent(
           meta={refId}
         >
           <div className={styles.mutedText}>Referenced entity is self</div>
+        </ViewerInspectorPanelComponentSection>
+      );
+    }
+
+    if (visitedSet.has(refId)) {
+      return (
+        <ViewerInspectorPanelComponentSection
+          title={formatComponentName(componentName)}
+          icon={<Box className={styles.iconSm} />}
+          defaultOpen={false}
+          meta={refId}
+        >
+          <div className={styles.mutedText}>Circular reference detected</div>
         </ViewerInspectorPanelComponentSection>
       );
     }
@@ -57,7 +75,7 @@ export function renderDefaultComponent(
           <div className={styles.mutedText}>Referenced entity has no components</div>
         ) : (
           referencedNames.map((childName) => {
-            const rendered = renderDefaultComponent(referenced, childName, onEntitySelect, getEntityByApplicationId);
+            const rendered = renderDefaultComponent(referenced, childName, onEntitySelect, getEntityByApplicationId, visitedSet);
             return rendered ? <div key={childName}>{rendered}</div> : null;
           })
         )}
