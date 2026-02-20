@@ -141,12 +141,24 @@ export function LayersTab() {
   const indexByModel = useMemo(() => {
     if (ecsStatus !== 'ready' || models.length === 0) return null;
     const out: Record<string, LayersIndex> = {};
+    const orphanedEntities: typeof entitiesByApplicationId = {};
     for (const model of models) {
       const filtered: Record<string, typeof entitiesByApplicationId[string]> = {};
       for (const [appId, row] of Object.entries(entitiesByApplicationId)) {
         if (row.modelId === model.id) filtered[appId] = row;
       }
       out[model.id] = buildLayersIndex(filtered);
+    }
+    // Collect orphaned entities
+    const modelIds = new Set(models.map(m => m.id));
+    for (const [appId, row] of Object.entries(entitiesByApplicationId)) {
+      if (!modelIds.has(row.modelId)) {
+        orphanedEntities[appId] = row;
+      }
+    }
+    // Add orphaned entities to a special section or default model
+    if (Object.keys(orphanedEntities).length > 0) {
+      out['__orphaned__'] = buildLayersIndex(orphanedEntities);
     }
     return out;
   }, [ecsStatus, entitiesByApplicationId, models]);
