@@ -10,6 +10,11 @@ import {
   setLiveClippingDragObject,
   updateLiveClippingTransform,
 } from '@/core/clipping/clipping-live-transform';
+import {
+  SetClippingTransformCommand,
+  type ClippingTransformSnapshot,
+  dispatchClippingCommand,
+} from '@/core/clipping/commands';
 
 function useStableEdgesGeometry() {
   return useMemo(() => {
@@ -59,6 +64,7 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
       }
       // Ensure controls are re-enabled if this gizmo unmounts mid-drag.
       setGizmoDragging(viewportId, false);
+      dragStartTransformRef.current = null;
       endLiveClippingDrag(viewportId);
       edges.dispose();
     };
@@ -116,6 +122,7 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
   const scaleFaceNormalWorldRef = useRef(new THREE.Vector3());
   const activeScaleAxisIndexRef = useRef<0 | 1 | 2>(0);
   const scaleDeltaRef = useRef(new THREE.Vector3());
+  const dragStartTransformRef = useRef<ClippingTransformSnapshot | null>(null);
 
   useLayoutEffect(() => {
     if (!box) return;
@@ -232,6 +239,7 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
     );
     const initial = readTransform();
     if (initial) {
+      dragStartTransformRef.current = initial;
       beginLiveClippingDrag(viewportId, initial);
       setLiveClippingDragObject(viewportId, g);
     }
@@ -281,6 +289,7 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
 
     const initial = readTransform();
     if (initial) {
+      dragStartTransformRef.current = initial;
       beginLiveClippingDrag(viewportId, initial);
       setLiveClippingDragObject(viewportId, g);
     }
@@ -343,6 +352,7 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
 
     const initial = readTransform();
     if (initial) {
+      dragStartTransformRef.current = initial;
       beginLiveClippingDrag(viewportId, initial);
       setLiveClippingDragObject(viewportId, g);
     }
@@ -390,7 +400,15 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
       dragInvalidateRafRef.current = null;
     }
     const finalTransform = readTransform();
-    if (finalTransform) setTransform(viewportId, finalTransform);
+    const beforeTransform = dragStartTransformRef.current;
+    if (beforeTransform && finalTransform) {
+      dispatchClippingCommand(
+        new SetClippingTransformCommand(viewportId, beforeTransform, finalTransform, setTransform)
+      );
+    } else if (finalTransform) {
+      setTransform(viewportId, finalTransform);
+    }
+    dragStartTransformRef.current = null;
     setLiveClippingDragObject(viewportId, null);
     endLiveClippingDrag(viewportId);
     setGizmoDragging(viewportId, false);

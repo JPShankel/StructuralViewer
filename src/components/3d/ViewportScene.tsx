@@ -7,6 +7,7 @@ import { ClippingBoxGizmo } from '@/components/Gizmos/ClippingBox';
 import { EcsMeshEngine } from '@/components/3d/EcsDataToThreeMeshPipeline/EcsMeshEngine';
 import { makeClippingPlanesFromBox } from '@/core/clipping/clipping-box-planes';
 import { getLiveClippingTransform } from '@/core/clipping/clipping-live-transform';
+import { SetClippingTransformCommand, dispatchClippingCommand } from '@/core/clipping/commands';
 import { useClippingBoxStore } from '@/stores/clipping-box-store';
 import Setup from './Setup/Setup';
 
@@ -73,11 +74,17 @@ function Clipper({ viewportId }: { viewportId: string }) {
           if (size.lengthSq() > 1e-8) {
             const center = bounds.getCenter(boundsCenterRef.current);
             const padding = 1.1;
-            setTransform(viewportId, {
-              position: [center.x, center.y, center.z],
-              rotation: [0, 0, 0],
-              size: [size.x * padding, size.y * padding, size.z * padding],
-            });
+            const nextPosition: [number, number, number] = [center.x, center.y, center.z];
+            const nextRotation: [number, number, number] = [0, 0, 0];
+            const nextSize: [number, number, number] = [size.x * padding, size.y * padding, size.z * padding];
+            dispatchClippingCommand(
+              new SetClippingTransformCommand(
+                viewportId,
+                { position: boxPosition, rotation: boxRotation, size: boxSize },
+                { position: nextPosition, rotation: nextRotation, size: nextSize },
+                setTransform
+              )
+            );
             pendingFitRef.current = false;
             fitRetryFramesRef.current = 0;
           }

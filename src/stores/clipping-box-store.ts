@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { create } from 'zustand';
+import { SetGizmoToolModeCommand, dispatchClippingCommand } from '@/core/clipping/commands';
 
 export type ClippingBoxMode = 'inside' | 'outside';
 
@@ -177,10 +178,21 @@ export function useGizmoKeyboardShortcuts() {
     if (gizmoKeyboardListenerCount === 1) {
       gizmoKeyboardHandler = (e: KeyboardEvent) => {
         const k = e.key.toLowerCase();
-        if (k === 'g' || k === 't') useClippingBoxStore.getState().setGizmoToolMode('translate');
-        if (k === 'r') useClippingBoxStore.getState().setGizmoToolMode('rotate');
-        if (k === 's') useClippingBoxStore.getState().setGizmoToolMode('scale');
-        if (k === 'escape') useClippingBoxStore.getState().setGizmoToolMode('translate');
+        const state = useClippingBoxStore.getState();
+        const current = state.gizmoToolMode;
+        const setMode = state.setGizmoToolMode;
+        const next =
+          k === 'g' || k === 't'
+            ? 'translate'
+            : k === 'r'
+              ? 'rotate'
+              : k === 's'
+                ? 'scale'
+                : k === 'escape'
+                  ? 'translate'
+                  : null;
+        if (!next || next === current) return;
+        dispatchClippingCommand(new SetGizmoToolModeCommand(current, next, setMode));
       };
       window.addEventListener('keydown', gizmoKeyboardHandler);
     }
