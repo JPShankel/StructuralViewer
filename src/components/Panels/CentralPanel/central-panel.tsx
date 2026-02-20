@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useMemo, useRef } from 'react';
 import { PanelWorkspace } from '@/components/PanelSystem';
 import { WorkspaceCanvasHost } from '@/components/3d/WorkspaceCanvasHost';
 import { sidebarTheme } from '@/components/Sidebars/Shared/sidebar-theme';
@@ -12,7 +12,6 @@ export function CentralPanel({
 }) {
   // Keep the existing central topbar for global actions (e.g. right sidebar toggle).
   // The workspace itself manages panel tabs/splits internally.
-  useState(null);
   const viewportContainerRef = useRef<HTMLDivElement>(null!);
   const viewportEventSourceRef = useRef<HTMLDivElement>(null!);
 

@@ -99,10 +99,7 @@ export const useClippingBoxStore = create<ClippingBoxStore>((set, get) => ({
     set((s) => ({
       boxesByViewportId: {
         ...s.boxesByViewportId,
-        [viewportId]: enabled
-          // Match clipping-mode UX expectation: turning clipping on starts from default box extents.
-          ? { ...(createDefaultBox()), enabled: true }
-          : { ...(s.boxesByViewportId[viewportId] ?? createDefaultBox()), enabled: false },
+        [viewportId]: { ...(s.boxesByViewportId[viewportId] ?? createDefaultBox()), enabled },
       },
     }));
   },
@@ -111,12 +108,10 @@ export const useClippingBoxStore = create<ClippingBoxStore>((set, get) => ({
     get().initViewportBox(viewportId);
     set((s) => {
       const cur = s.boxesByViewportId[viewportId] ?? createDefaultBox();
-      const nextEnabled = !cur.enabled;
       return {
         boxesByViewportId: {
           ...s.boxesByViewportId,
-          // Keep toggle behavior aligned with setEnabled: enabling resets to default transform.
-          [viewportId]: nextEnabled ? { ...(createDefaultBox()), enabled: true } : { ...cur, enabled: false },
+          [viewportId]: { ...cur, enabled: !cur.enabled },
         },
       };
     });
