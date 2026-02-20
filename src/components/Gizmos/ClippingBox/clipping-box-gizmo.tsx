@@ -79,10 +79,10 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
   const ROTATE_RING_RADIUS = 8.5;
   const ROTATE_RING_TUBE = 0.28;
   const ROTATE_HIT_TUBE = 1.1;
-  const SCALE_FACE_OFFSET = 0.54;
-  const SCALE_FACE_SIZE = 2.6;
-  const SCALE_FACE_HIT_SIZE = 4.6;
-  const SCALE_FACE_HIT_THICKNESS = 2.4;
+  const SCALE_FACE_OFFSET = 0.5;
+  const SCALE_FACE_SIZE = 0.92;
+  const SCALE_FACE_HIT_SIZE = 1.08;
+  const SCALE_FACE_HIT_THICKNESS = 0.06;
   const SCALE_MIN_SIZE = 0.01;
   const transformMode = gizmoToolMode;
   const dragPlaneRef = useRef(new THREE.Plane());
@@ -414,6 +414,12 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
   };
 
   const axisOpacity = (axisKey: HandleKey) => {
+    const isFaceHandle = axisKey.length === 2;
+    if (transformMode === 'scale' && isFaceHandle) {
+      if (activeAxis === axisKey) return 0.35;
+      if (hoveredAxis === axisKey) return 0.2;
+      return 0;
+    }
     if (activeAxis === axisKey) return 1;
     if (hoveredAxis === axisKey) return 0.95;
     if (activeAxis || hoveredAxis) return 0.45;
@@ -736,18 +742,7 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
           </group>
         )}
         {transformMode === 'scale' && (
-          <group scale={[1 / box.size[0], 1 / box.size[1], 1 / box.size[2]]}>
-            <mesh renderOrder={10000}>
-              <boxGeometry args={[CENTER_SIZE, CENTER_SIZE, CENTER_SIZE]} />
-              <meshBasicMaterial
-                color={styles.centerColor}
-                transparent
-                opacity={0.9}
-                depthTest={false}
-                clippingPlanes={[]}
-              />
-            </mesh>
-
+          <group>
             <group
               position={[SCALE_FACE_OFFSET, 0, 0]}
               onPointerDown={(e) => beginScaleDrag(e, 'px')}
@@ -763,7 +758,7 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
                   color={styles.xHandleColor}
                   transparent
                   opacity={axisOpacity('px')}
-                  depthTest={false}
+                  depthTest={true}
                   clippingPlanes={[]}
                 />
               </mesh>
@@ -799,7 +794,7 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
                   color={styles.xHandleColor}
                   transparent
                   opacity={axisOpacity('nx')}
-                  depthTest={false}
+                  depthTest={true}
                   clippingPlanes={[]}
                 />
               </mesh>
@@ -835,7 +830,7 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
                   color={styles.yHandleColor}
                   transparent
                   opacity={axisOpacity('py')}
-                  depthTest={false}
+                  depthTest={true}
                   clippingPlanes={[]}
                 />
               </mesh>
@@ -871,7 +866,7 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
                   color={styles.yHandleColor}
                   transparent
                   opacity={axisOpacity('ny')}
-                  depthTest={false}
+                  depthTest={true}
                   clippingPlanes={[]}
                 />
               </mesh>
@@ -907,7 +902,7 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
                   color={styles.zHandleColor}
                   transparent
                   opacity={axisOpacity('pz')}
-                  depthTest={false}
+                  depthTest={true}
                   clippingPlanes={[]}
                 />
               </mesh>
@@ -943,7 +938,7 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
                   color={styles.zHandleColor}
                   transparent
                   opacity={axisOpacity('nz')}
-                  depthTest={false}
+                  depthTest={true}
                   clippingPlanes={[]}
                 />
               </mesh>

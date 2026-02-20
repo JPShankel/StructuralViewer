@@ -4,82 +4,11 @@ import { View } from '@react-three/drei';
 import * as THREE from 'three';
 
 import { ClippingBoxGizmo } from '@/components/Gizmos/ClippingBox';
+import { EcsMeshEngine } from '@/components/3d/EcsDataToThreeMeshPipeline/EcsMeshEngine';
 import { makeClippingPlanesFromBox } from '@/core/clipping/clipping-box-planes';
 import { getLiveClippingTransform } from '@/core/clipping/clipping-live-transform';
 import { useClippingBoxStore } from '@/stores/clipping-box-store';
 import Setup from './Setup/Setup';
-
-const MaterialSettings = {
-  baseMatSettings: {
-    depthWrite: false,
-    depthTest: false,
-    colorWrite: false,
-    stencilWrite: true,
-    stencilFunc: THREE.AlwaysStencilFunc,
-  },
-  mat0: {
-    side: THREE.BackSide,
-    stencilFail: THREE.IncrementWrapStencilOp,
-    stencilZFail: THREE.IncrementWrapStencilOp,
-    stencilZPass: THREE.IncrementWrapStencilOp,
-  },
-  mat1: {
-    side: THREE.FrontSide,
-    stencilFail: THREE.DecrementWrapStencilOp,
-    stencilZFail: THREE.DecrementWrapStencilOp,
-    stencilZPass: THREE.DecrementWrapStencilOp,
-  },
-  mainMaterialA: {
-    color: '#66ccff',
-    metalness: 0.1,
-    roughness: 0.7,
-    clipShadows: true,
-    shadowSide: THREE.DoubleSide,
-  },
-  planeMaterial: {
-    color: '#f5d142',
-    roughness: 0.75,
-    stencilWrite: true,
-    stencilRef: 0,
-    stencilFunc: THREE.NotEqualStencilFunc,
-    stencilFail: THREE.ReplaceStencilOp,
-    stencilZFail: THREE.ReplaceStencilOp,
-    stencilZPass: THREE.ReplaceStencilOp,
-  },
-} as const;
-
-function PlaneStencilGroup({
-  geometry,
-  plane,
-  renderOrder,
-  clipIntersection,
-}: {
-  geometry: THREE.BufferGeometry;
-  plane: THREE.Plane;
-  renderOrder: number;
-  clipIntersection: boolean;
-}) {
-  return (
-    <group dispose={null}>
-      <mesh geometry={geometry} renderOrder={renderOrder}>
-        <meshBasicMaterial
-          {...MaterialSettings.baseMatSettings}
-          {...MaterialSettings.mat0}
-          clippingPlanes={[plane]}
-          clipIntersection={clipIntersection}
-        />
-      </mesh>
-      <mesh geometry={geometry} renderOrder={renderOrder}>
-        <meshBasicMaterial
-          {...MaterialSettings.baseMatSettings}
-          {...MaterialSettings.mat1}
-          clippingPlanes={[plane]}
-          clipIntersection={clipIntersection}
-        />
-      </mesh>
-    </group>
-  );
-}
 
 function Clipper({ viewportId }: { viewportId: string }) {
   const gl = useThree((s) => s.gl);
@@ -91,9 +20,6 @@ function Clipper({ viewportId }: { viewportId: string }) {
     (s) => s.boxesByViewportId[viewportId]?.size ?? ([100, 100, 20] as [number, number, number])
   );
   const boxMode = useClippingBoxStore((s) => s.boxesByViewportId[viewportId]?.mode ?? 'inside');
-
-  const clipGeometry = useMemo(() => new THREE.TorusKnotGeometry(40, 15, 220, 60), []);
-  const capPlaneGeometry = useMemo(() => new THREE.PlaneGeometry(400, 400), []);
   const clipPlanes = useMemo(
     () =>
       Array.from({ length: 6 }, () => {
@@ -101,21 +27,11 @@ function Clipper({ viewportId }: { viewportId: string }) {
       }),
     []
   );
-  const planeMeshesRef = useRef<Array<THREE.Mesh | null>>([]);
-  const tempPoint = useMemo(() => new THREE.Vector3(), []);
-  const tempLookAt = useMemo(() => new THREE.Vector3(), []);
-  const clipIntersectionRef = useRef(false);
+  const modelRootRef = useRef<THREE.Group | null>(null);
 
   useEffect(() => {
     initViewportBox(viewportId);
   }, [initViewportBox, viewportId]);
-
-  useEffect(() => {
-    return () => {
-      capPlaneGeometry.dispose();
-      clipGeometry.dispose();
-    };
-  }, [capPlaneGeometry, clipGeometry]);
 
   useEffect(() => {
     if (gl instanceof THREE.WebGLRenderer) {
@@ -126,85 +42,71 @@ function Clipper({ viewportId }: { viewportId: string }) {
   useFrame(() => {
     if (!(gl instanceof THREE.WebGLRenderer)) return;
     gl.localClippingEnabled = enabled;
-    if (!enabled) return;
 
-    const live = getLiveClippingTransform(viewportId);
-    const activeTransform =
-      live?.dragging && live.dragObject
-        ? {
-            position: [live.dragObject.position.x, live.dragObject.position.y, live.dragObject.position.z] as [
-              number,
-              number,
-              number,
-            ],
-            rotation: [live.dragObject.rotation.x, live.dragObject.rotation.y, live.dragObject.rotation.z] as [
-              number,
-              number,
-              number,
-            ],
-            size: [live.dragObject.scale.x, live.dragObject.scale.y, live.dragObject.scale.z] as [number, number, number],
-          }
-        : live?.dragging && live.transform
-          ? live.transform
-          : { position: boxPosition, rotation: boxRotation, size: boxSize };
-    const { planes, clipIntersection } = makeClippingPlanesFromBox(activeTransform, boxMode);
-    clipIntersectionRef.current = clipIntersection;
-    for (let i = 0; i < clipPlanes.length; i++) {
-      const targetPlane = clipPlanes[i];
-      const srcPlane = planes[i];
-      if (!targetPlane || !srcPlane) continue;
-      targetPlane.copy(srcPlane);
+    let clippingPlanes: THREE.Plane[] = [];
+    let clipIntersection = false;
+    if (enabled) {
+      const live = getLiveClippingTransform(viewportId);
+      const activeTransform =
+        live?.dragging && live.dragObject
+          ? {
+              position: [live.dragObject.position.x, live.dragObject.position.y, live.dragObject.position.z] as [
+                number,
+                number,
+                number,
+              ],
+              rotation: [live.dragObject.rotation.x, live.dragObject.rotation.y, live.dragObject.rotation.z] as [
+                number,
+                number,
+                number,
+              ],
+              size: [live.dragObject.scale.x, live.dragObject.scale.y, live.dragObject.scale.z] as [number, number, number],
+            }
+          : live?.dragging && live.transform
+            ? live.transform
+            : { position: boxPosition, rotation: boxRotation, size: boxSize };
+      const next = makeClippingPlanesFromBox(activeTransform, boxMode);
+      clipIntersection = next.clipIntersection;
+      clippingPlanes = clipPlanes;
+      for (let i = 0; i < clipPlanes.length; i++) {
+        const targetPlane = clipPlanes[i];
+        const srcPlane = next.planes[i];
+        if (!targetPlane || !srcPlane) continue;
+        targetPlane.copy(srcPlane);
+      }
     }
+    const applyMaterialClipping = (material: THREE.Material) => {
+      const materialWithClipping = material as THREE.Material & {
+        clippingPlanes?: THREE.Plane[];
+        clipIntersection?: boolean;
+        needsUpdate?: boolean;
+      };
+      const planesChanged = materialWithClipping.clippingPlanes !== clippingPlanes;
+      const intersectionChanged = materialWithClipping.clipIntersection !== clipIntersection;
+      if (!planesChanged && !intersectionChanged) return;
+      materialWithClipping.clippingPlanes = clippingPlanes;
+      materialWithClipping.clipIntersection = clipIntersection;
+      materialWithClipping.needsUpdate = true;
+    };
 
-    for (let i = 0; i < clipPlanes.length; i++) {
-      const plane = clipPlanes[i];
-      const planeMesh = planeMeshesRef.current[i];
-      if (!plane || !planeMesh) continue;
-      plane.coplanarPoint(tempPoint);
-      planeMesh.position.copy(tempPoint);
-      tempLookAt.copy(tempPoint).sub(plane.normal);
-      planeMesh.lookAt(tempLookAt);
-    }
+    modelRootRef.current?.traverse((object3d) => {
+      const mesh = object3d as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      const { material } = mesh;
+      if (!material) return;
+      if (Array.isArray(material)) {
+        material.forEach(applyMaterialClipping);
+        return;
+      }
+      applyMaterialClipping(material);
+    });
   });
 
   return (
-    <group name="sample-stencil-clipper">
-      {enabled &&
-        clipPlanes.map((plane, index) => {
-          const renderOrder = index + 1;
-          return (
-            <group key={`plane-${index}`}>
-              <PlaneStencilGroup
-                geometry={clipGeometry}
-                plane={plane}
-                renderOrder={renderOrder}
-                clipIntersection={clipIntersectionRef.current}
-              />
-              <mesh
-                geometry={capPlaneGeometry}
-                renderOrder={renderOrder + 0.1}
-                onAfterRender={(renderer: THREE.WebGLRenderer) => renderer.clearStencil()}
-                ref={(el) => {
-                  planeMeshesRef.current[index] = el;
-                }}
-              >
-                <meshStandardMaterial
-                  {...MaterialSettings.planeMaterial}
-                  clippingPlanes={clipPlanes.filter((_p, i) => i !== index)}
-                  clipIntersection={clipIntersectionRef.current}
-                />
-              </mesh>
-            </group>
-          );
-        })}
-
-      <mesh geometry={clipGeometry} castShadow>
-        <meshStandardMaterial
-          clippingPlanes={enabled ? clipPlanes : []}
-          clipIntersection={clipIntersectionRef.current}
-          {...MaterialSettings.mainMaterialA}
-        />
-      </mesh>
+    <group name="ecs-model-clipper">
+      <group ref={modelRootRef}>
+        <EcsMeshEngine viewportId={viewportId} />
+      </group>
     </group>
   );
 }
