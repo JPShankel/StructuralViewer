@@ -1,4 +1,5 @@
 import React, { useCallback, useMemo, useReducer, useState } from 'react';
+import classNames from 'classnames';
 import type { DragPayload, LeafNode, PanelId, SplitNode, SplitPath, WorkspaceNode } from './workspace-types';
 import { createInitialWorkspaceState, workspaceReducer, type TileSide } from './workspace-reducer';
 import { getPanelDefinition } from './panel-registry';
@@ -7,6 +8,15 @@ import { useViewOptionsStore } from '@/contexts/ViewOptionsContext';
 import styles from './panel-workspace.module.css';
 
 const DRAG_MIME = 'application/x-hedral-panel-dnd';
+
+const SIDES: TileSide[] = ['left', 'right', 'top', 'bottom'];
+
+const sideStyles: Record<TileSide, string> = {
+  left: styles.dropZoneLeft,
+  right: styles.dropZoneRight,
+  top: styles.dropZoneTop,
+  bottom: styles.dropZoneBottom,
+};
 
 // ---- HTML5 DnD robustness (extension-friendly) --------------------------------
 // Some extensions interfere with native DnD by:
@@ -96,16 +106,10 @@ function LeafPanel({
 
   const [dragOverSide, setDragOverSide] = useState<TileSide | null>(null);
 
-  const leafRootClass = useMemo(
-    () =>
-      [
-        styles.leafRoot,
-        isActiveViewport && styles.leafRootActiveViewport,
-        isViewportTab && styles.leafRootViewportTab,
-      ]
-        .filter(Boolean)
-        .join(' '),
-    [isActiveViewport, isViewportTab]
+  const leafRootClass = classNames(
+    styles.leafRoot,
+    isActiveViewport && styles.leafRootActiveViewport,
+    isViewportTab && styles.leafRootViewportTab,
   );
 
   const onTabDragStart = useCallback(
@@ -231,31 +235,30 @@ function LeafPanel({
 
       <div
         className={styles.body}
-        onClickCapture={
-          isViewportTab && activeTab
-            ? (e) => {
-                const el = e.target as Node;
-                if (el && 'closest' in el && typeof (el as HTMLElement).closest === 'function') {
-                  if ((el as HTMLElement).closest('input, button, select, textarea, [role="checkbox"]')) return;
-                }
-                onSetActiveViewport(activeTab.id);
-              }
-            : undefined
-        }
+        onClickCapture={(e) => {
+          if (!isViewportTab || !activeTab) return;
+          if (
+            e.target instanceof HTMLElement &&
+            e.target.closest('input, button, select, textarea, [role="checkbox"]')
+          ) return;
+          onSetActiveViewport(activeTab.id);
+        }}
       >
         <div className={styles.content}>{activeTab && def ? def.render(activeTab) : null}</div>
 
         {/* Edge drop zones for tiling */}
-        {(['left', 'right', 'top', 'bottom'] as TileSide[]).map((side) => {
-          const sideClass = { left: styles.dropZoneLeft, right: styles.dropZoneRight, top: styles.dropZoneTop, bottom: styles.dropZoneBottom }[side];
-          return (
-            <div
-              key={side}
-              className={`${styles.dropZone} ${sideClass} ${isAnyDragActive ? styles.dropZoneVisible : ''} ${dragOverSide === side ? styles.dropZoneHover : ''}`}
-              {...makeZoneHandlers(side)}
-            />
-          );
-        })}
+        {SIDES.map((side) => (
+          <div
+            key={side}
+            className={classNames(
+              styles.dropZone,
+              sideStyles[side],
+              isAnyDragActive && styles.dropZoneVisible,
+              dragOverSide === side && styles.dropZoneHover,
+            )}
+            {...makeZoneHandlers(side)}
+          />
+        ))}
 
         <div className={styles.hint}>Drop tab on edges to tile • Drop on header to merge</div>
       </div>
