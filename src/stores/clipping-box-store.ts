@@ -1,6 +1,4 @@
-import { useEffect } from 'react';
 import { create } from 'zustand';
-import { SetGizmoToolModeCommand, dispatchClippingCommand } from '@/core/clipping/commands';
 
 export type ClippingBoxMode = 'inside' | 'outside';
 
@@ -161,49 +159,3 @@ export const useClippingBoxStore = create<ClippingBoxStore>((set, get) => ({
   },
 }));
 
-/** Module-level counter to track active gizmo keyboard listener registrations */
-let gizmoKeyboardListenerCount = 0;
-let gizmoKeyboardHandler: ((e: KeyboardEvent) => void) | null = null;
-
-/**
- * Hook to register global keyboard shortcuts for gizmo tool mode.
- * Uses reference counting so multiple gizmo instances can safely call this hook,
- * but only one listener is registered. The listener is removed when the last
- * component using it unmounts.
- */
-export function useGizmoKeyboardShortcuts() {
-  useEffect(() => {
-    gizmoKeyboardListenerCount++;
-
-    if (gizmoKeyboardListenerCount === 1) {
-      gizmoKeyboardHandler = (e: KeyboardEvent) => {
-        const k = e.key.toLowerCase();
-        const state = useClippingBoxStore.getState();
-        const current = state.gizmoToolMode;
-        const setMode = state.setGizmoToolMode;
-        const next =
-          k === 'g' || k === 't'
-            ? 'translate'
-            : k === 'r'
-              ? 'rotate'
-              : k === 's'
-                ? 'scale'
-                : k === 'escape'
-                  ? 'translate'
-                  : null;
-        if (!next || next === current) return;
-        // Keyboard tool switches are command-dispatched to keep undo/redo history consistent.
-        dispatchClippingCommand(new SetGizmoToolModeCommand(current, next, setMode));
-      };
-      window.addEventListener('keydown', gizmoKeyboardHandler);
-    }
-
-    return () => {
-      gizmoKeyboardListenerCount--;
-      if (gizmoKeyboardListenerCount === 0 && gizmoKeyboardHandler) {
-        window.removeEventListener('keydown', gizmoKeyboardHandler);
-        gizmoKeyboardHandler = null;
-      }
-    };
-  }, []);
-}
