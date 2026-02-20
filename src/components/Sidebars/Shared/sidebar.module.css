@@ -257,6 +257,47 @@
   overflow: auto;
 }
 
+/* Left sidebar scrollbar: Chrome, Firefox, Safari */
+.body,
+.layersTreeScroll,
+.designCollapseContentScroll,
+.rendersListArea {
+  scrollbar-width: thin;
+  scrollbar-gutter: stable;
+  scrollbar-color: color-mix(in oklch, var(--ls-fg) 35%, transparent) color-mix(in oklch, var(--ls-fg) 10%, transparent);
+}
+
+.body::-webkit-scrollbar,
+.layersTreeScroll::-webkit-scrollbar,
+.designCollapseContentScroll::-webkit-scrollbar,
+.rendersListArea::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.body::-webkit-scrollbar-track,
+.layersTreeScroll::-webkit-scrollbar-track,
+.designCollapseContentScroll::-webkit-scrollbar-track,
+.rendersListArea::-webkit-scrollbar-track {
+  background: color-mix(in oklch, var(--ls-fg) 10%, transparent);
+  border-radius: 4px;
+}
+
+.body::-webkit-scrollbar-thumb,
+.layersTreeScroll::-webkit-scrollbar-thumb,
+.designCollapseContentScroll::-webkit-scrollbar-thumb,
+.rendersListArea::-webkit-scrollbar-thumb {
+  background: color-mix(in oklch, var(--ls-fg) 35%, transparent);
+  border-radius: 4px;
+}
+
+.body::-webkit-scrollbar-thumb:hover,
+.layersTreeScroll::-webkit-scrollbar-thumb:hover,
+.designCollapseContentScroll::-webkit-scrollbar-thumb:hover,
+.rendersListArea::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in oklch, var(--ls-fg) 50%, transparent);
+}
+
 .bodyNoPadding {
   padding: 0;
 }
