@@ -137,7 +137,6 @@ export function LayersTab() {
   const syncEntities = useLayersVisibilityStore((s) => s.syncEntities);
   const setEntitiesVisible = useLayersVisibilityStore((s) => s.setEntitiesVisible);
   const toggleEntityVisible = useLayersVisibilityStore((s) => s.toggleEntityVisible);
-  const showAll = useLayersVisibilityStore((s) => s.showAll);
 
   const indexByModel = useMemo(() => {
     if (ecsStatus !== 'ready' || models.length === 0) return null;
