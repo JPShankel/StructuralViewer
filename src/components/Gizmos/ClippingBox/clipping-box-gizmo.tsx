@@ -427,6 +427,7 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
 
   const selectScaleFace = (e: ThreeEvent<PointerEvent>, faceKey: FaceKey) => {
     if (!box?.enabled || isDraggingRef.current) return;
+    if (isTransformHandle(activeAxis) || isTransformHandle(hoveredAxis)) return;
     e.stopPropagation();
     setArmedScaleFace(faceKey);
   };
@@ -441,6 +442,17 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
     e.stopPropagation();
     if (activeAxis === axisKey) return;
     if (hoveredAxis === axisKey) setHoveredAxis(null);
+  };
+
+  const isTransformHandle = (axisKey: HandleKey | null): axisKey is TransformHandleKey => {
+    return (
+      axisKey === 'tx' ||
+      axisKey === 'ty' ||
+      axisKey === 'tz' ||
+      axisKey === 'rx' ||
+      axisKey === 'ry' ||
+      axisKey === 'rz'
+    );
   };
 
   const axisOpacity = (axisKey: HandleKey) => {
