@@ -1,7 +1,7 @@
 import { createStore } from 'zustand/vanilla';
 
 import type { HedralDbEntityRow, HedralDbProjectRow } from '@/types/db';
-import { openSqliteDbFromBytes, openSqliteDbFromUrl, queryEntitiesByProjectId, queryProjects } from '@/core/loaders/ecs-db';
+import { DEFAULT_MODEL_ID, openSqliteDbFromBytes, openSqliteDbFromUrl, queryEntitiesByProjectId, queryProjects } from '@/core/loaders/ecs-db';
 
 export type EcsHydrationStatus = 'idle' | 'loading' | 'ready' | 'error';
 
@@ -116,6 +116,7 @@ function entitiesPayloadToRows(
       id: e.applicationId,
       applicationId: e.applicationId,
       projectId: e.projectId || activeProjectId,
+      modelId: DEFAULT_MODEL_ID,
       type: e.type ?? null,
       jsonData: e.jsonData,
       createdAt: new Date().toISOString(),
