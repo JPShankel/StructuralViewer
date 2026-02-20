@@ -11,7 +11,7 @@ import { rowToInspectorEntity, type InspectorEntity } from '@/utils/entity-adapt
 import { renderDefaultComponent } from './viewer-inspector-panel-component';
 import { ViewerInspectorDesignProperties } from './viewer-inspector-design-properties';
 import { InspectorProvider, useInspectorContext } from './inspector-context';
-import styles from './right-sidebar.module.css';
+import styles from './viewer-inspector-panel.module.css';
 
 const MAX_HISTORY_SIZE = 100;
 

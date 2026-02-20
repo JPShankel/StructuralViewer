@@ -11,7 +11,7 @@ import { formatComponentName, formatPropertyLabel, formatPropertyValue } from '@
 import { LongStringOrObjectProperty } from '../long-string-or-object-property';
 import { ViewerInspectorPanelComponentSection } from './viewer-inspector-panel-component-section';
 import { ViewerInspectorPanelComponentProperty } from './viewer-inspector-panel-component-property';
-import styles from './right-sidebar.module.css';
+import styles from './viewer-inspector-panel-component.module.css';
 
 export function renderDefaultComponent(
   entity: InspectorEntity,

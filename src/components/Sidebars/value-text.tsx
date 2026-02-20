@@ -1,5 +1,5 @@
 import React from 'react';
-import styles from './RightSidebar/right-sidebar.module.css';
+import styles from './RightSidebar/viewer-inspector-panel-component-property.module.css';
 
 export interface TextProps {
   children: React.ReactNode;

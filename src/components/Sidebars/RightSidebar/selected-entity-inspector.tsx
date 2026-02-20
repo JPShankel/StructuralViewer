@@ -4,7 +4,7 @@ import { useEcsStore } from '@/contexts/ECSContext';
 import { useSelectionStore } from '@/stores/selection-store';
 import { safeJsonPretty } from '@/utils/json-utils';
 import { CopyButton } from '../copy-button';
-import styles from './right-sidebar.module.css';
+import styles from './selected-entity-inspector.module.css';
 
 function Row({ label, value }: { label: string; value: React.ReactNode }) {
   return (

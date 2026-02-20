@@ -16,7 +16,7 @@ import { CopyButton } from '../copy-button';
 import { Text } from '../value-text';
 import { useInspectorContext } from './inspector-context';
 import { renderDefaultComponent } from './viewer-inspector-panel-component';
-import styles from './right-sidebar.module.css';
+import styles from './viewer-inspector-panel-component-property.module.css';
 
 interface ViewerInspectorPanelComponentPropertyProps {
   label: string;

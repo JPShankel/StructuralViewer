@@ -5,7 +5,7 @@
 
 import React, { useState } from 'react';
 import { ChevronDown, ChevronRight } from 'lucide-react';
-import styles from './right-sidebar.module.css';
+import styles from './viewer-inspector-panel-component-section.module.css';
 
 interface ViewerInspectorPanelComponentSectionProps {
   title: string;

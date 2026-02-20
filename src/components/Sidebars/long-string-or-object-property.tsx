@@ -1,6 +1,6 @@
 import { CopyButton } from './copy-button';
 import { ViewerInspectorPanelComponentProperty } from './RightSidebar/viewer-inspector-panel-component-property';
-import styles from './RightSidebar/right-sidebar.module.css';
+import styles from './RightSidebar/viewer-inspector-panel-component.module.css';
 
 export interface LongStringOrObjectPropertyProps {
   label: string;

@@ -1,0 +1,119 @@
+/* selected-entity-inspector.tsx */
+
+.seiRoot {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+}
+
+.seiEmpty {
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--ls-muted-fg);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.seiEmptyRow {
+  margin-top: 10px;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.seiSection {
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.seiSectionHeader {
+  padding: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.seiSectionActions {
+  display: flex;
+  gap: 8px;
+}
+
+.seiSectionTitle {
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--ls-fg);
+}
+
+.seiSectionBody {
+  padding: 0;
+}
+
+.seiDetailsSummary {
+  padding: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  cursor: pointer;
+  list-style: none;
+}
+
+.seiMonoLabel {
+  font-size: 12px;
+  color: var(--ls-muted-fg);
+}
+
+.seiMonoBlock {
+  padding: 10px;
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--ls-muted-fg);
+  background: rgba(0, 0, 0, 0.25);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  overflow: auto;
+  max-height: 260px;
+  white-space: pre;
+}
+
+.seiRow {
+  display: grid;
+  grid-template-columns: 120px 1fr;
+  gap: 10px;
+  padding: 6px 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  align-items: center;
+}
+
+.seiRowLabel {
+  font-size: 12px;
+  color: var(--ls-muted-fg);
+}
+
+.seiRowValue {
+  font-size: 12px;
+  color: var(--ls-fg);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.seiPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--ls-muted-fg);
+  font-size: 12px;
+}

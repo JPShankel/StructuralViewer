@@ -4,7 +4,7 @@
  */
 
 import { Activity } from 'lucide-react';
-import styles from './right-sidebar.module.css';
+import styles from './viewer-inspector-design-properties.module.css';
 
 export function ViewerInspectorDesignProperties() {
   return (
