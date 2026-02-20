@@ -33,6 +33,8 @@ export interface HedralHydrationRequest {
 export interface HedralViewerInput {
   ping: (payload: HedralPingPayload) => Promise<HedralPingResponse>;
   hydrate: (request: HedralHydrationRequest) => Promise<void>;
+  /** Set the selected entity in the right sidebar inspector by applicationId. Call from host so the web view shows the selection. */
+  setSelectedEntity?: (applicationId: string) => void;
 }
 
 export interface HedralViewerOutput {

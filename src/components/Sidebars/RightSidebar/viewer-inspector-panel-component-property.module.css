@@ -1,0 +1,131 @@
+/* viewer-inspector-panel-component-property.tsx */
+
+.propertyRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  border-bottom: var(--ls-border);
+  font-size: 10px;
+  color: var(--ls-muted-fg);
+}
+
+.propertyLabel {
+  flex: 0 0 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.propertyValue {
+  margin-left: auto;
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.valueText {
+  font-family: ui-monospace, monospace;
+  font-size: 10px;
+  color: var(--ls-fg);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.valueTextInherit {
+  font-family: inherit;
+}
+
+.unitSpan {
+  font-size: 10px;
+  color: var(--ls-muted-fg);
+  margin-left: 4px;
+}
+
+.unitSpanShrink {
+  font-size: 10px;
+  color: var(--ls-muted-fg);
+  flex-shrink: 0;
+}
+
+.uuidRowBorder {
+  border-bottom: var(--ls-border);
+}
+
+.uuidExpandRow {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 8px;
+  padding: 4px 8px;
+}
+
+.uuidExpandLabel {
+  font-size: 10px;
+  color: var(--ls-muted-fg);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.uuidExpandTrigger {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  text-align: left;
+  background: none;
+  border: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.chevron {
+  width: 14px;
+  height: 14px;
+  color: var(--ls-muted-fg);
+  flex-shrink: 0;
+}
+
+.inlineExpandBody {
+  padding-left: 16px;
+  padding-right: 4px;
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+
+.colorSwatch {
+  width: 14px;
+  height: 14px;
+  border-radius: 2px;
+  border: var(--ls-border);
+  flex-shrink: 0;
+}
+
+.colorRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.mutedSpan {
+  color: var(--ls-muted-fg);
+}
+
+.entityLink {
+  background: none;
+  border: none;
+  color: var(--ls-accent, #5b9bd5);
+  font: inherit;
+  cursor: pointer;
+  padding: 0;
+  text-decoration: underline;
+  text-decoration-style: dotted;
+}
+
+.entityLink:hover {
+  text-decoration-style: solid;
+}

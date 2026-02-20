@@ -1,0 +1,34 @@
+/* viewer-inspector-design-properties.tsx */
+
+.designRoot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  min-height: 120px;
+  background: var(--ls-accent-soft);
+  border-radius: var(--ls-radius);
+  border: var(--ls-border);
+}
+
+.designIcon {
+  width: 32px;
+  height: 32px;
+  color: var(--ls-muted-fg);
+  margin-bottom: 12px;
+}
+
+.designTitle {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ls-fg);
+  margin-bottom: 4px;
+}
+
+.designDesc {
+  font-size: 11px;
+  color: var(--ls-muted-fg);
+  text-align: center;
+  line-height: 1.45;
+}
