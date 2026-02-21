@@ -5,7 +5,6 @@
 import React, { useMemo } from 'react';
 
 import ViewportScene from '@/components/3d/ViewportScene';
-import { SetClippingEnabledCommand, dispatchClippingCommand } from '@/core/clipping/commands';
 import { useViewOptionsStore } from '@/contexts/ViewOptionsContext';
 import { useClippingBoxStore } from '@/stores/clipping-box-store';
 
@@ -93,12 +92,7 @@ export function ViewportPanel({ viewportId }: { viewportId: string }) {
             type="checkbox"
             style={styles.checkbox}
             checked={clippingEnabled}
-            onChange={(e) => {
-              // Clip toggle is routed via command bus so UI toggles participate in undo/redo.
-              dispatchClippingCommand(
-                new SetClippingEnabledCommand(viewportId, clippingEnabled, e.target.checked, setClippingEnabled)
-              );
-            }}
+            onChange={(e) => setClippingEnabled(viewportId, e.target.checked)}
           />
           <span>Clip</span>
         </label>
