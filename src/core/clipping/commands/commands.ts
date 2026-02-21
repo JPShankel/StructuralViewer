@@ -1,4 +1,4 @@
-import type { ClippingBoxMode, GizmoToolMode } from '@/stores/clipping-box-store';
+import type { ClippingBoxMode } from '@/stores/clipping-box-store';
 import type { Command, CommandContext } from './types';
 
 export type ClippingTransformSnapshot = {
@@ -44,25 +44,6 @@ export class SetClippingModeCommand implements Command {
 
   undo(_: CommandContext): void {
     this.setMode(this.viewportId, this.before);
-  }
-}
-
-// Switch global gizmo tool mode (translate/rotate/scale).
-export class SetGizmoToolModeCommand implements Command {
-  readonly type = 'clipping/set-gizmo-tool-mode';
-
-  constructor(
-    private readonly before: GizmoToolMode,
-    private readonly after: GizmoToolMode,
-    private readonly setGizmoToolMode: (mode: GizmoToolMode) => void
-  ) {}
-
-  execute(_: CommandContext): void {
-    this.setGizmoToolMode(this.after);
-  }
-
-  undo(_: CommandContext): void {
-    this.setGizmoToolMode(this.before);
   }
 }
 

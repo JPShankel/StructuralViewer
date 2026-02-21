@@ -2,8 +2,6 @@ import { create } from 'zustand';
 
 export type ClippingBoxMode = 'inside' | 'outside';
 
-export type GizmoToolMode = 'translate' | 'rotate' | 'scale';
-
 export type ClippingBoxState = {
   enabled: boolean;
   mode: ClippingBoxMode;
@@ -48,16 +46,12 @@ export interface ClippingBoxStore {
   /** Tracks whether gizmo drag is active per viewport for control gating */
   isGizmoDraggingByViewportId: Record<string, boolean | undefined>;
 
-  /** Global gizmo tool mode shared across all viewports */
-  gizmoToolMode: GizmoToolMode;
-
   initViewportBox: (viewportId: string) => void;
   deleteViewportBox: (viewportId: string) => void;
 
   setEnabled: (viewportId: string, enabled: boolean) => void;
   toggleEnabled: (viewportId: string) => void;
   setMode: (viewportId: string, mode: ClippingBoxMode) => void;
-  setGizmoToolMode: (mode: GizmoToolMode) => void;
   setGizmoDragging: (viewportId: string, dragging: boolean) => void;
   setTransform: (
     viewportId: string,
@@ -68,7 +62,6 @@ export interface ClippingBoxStore {
 export const useClippingBoxStore = create<ClippingBoxStore>((set, get) => ({
   boxesByViewportId: {},
   isGizmoDraggingByViewportId: {},
-  gizmoToolMode: 'translate',
 
   initViewportBox: (viewportId) => {
     if (!viewportId) return;
@@ -124,10 +117,6 @@ export const useClippingBoxStore = create<ClippingBoxStore>((set, get) => ({
         boxesByViewportId: { ...s.boxesByViewportId, [viewportId]: { ...cur, mode } },
       };
     });
-  },
-
-  setGizmoToolMode: (mode) => {
-    set({ gizmoToolMode: mode });
   },
 
   setGizmoDragging: (viewportId, dragging) => {
