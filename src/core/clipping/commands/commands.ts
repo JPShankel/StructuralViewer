@@ -1,5 +1,5 @@
 import type { ClippingBoxMode } from '@/stores/clipping-box-store';
-import type { Command, CommandContext } from './types';
+import type { Command, CommandContext } from '@/core/commands/types';
 
 export type ClippingTransformSnapshot = {
   position: [number, number, number];

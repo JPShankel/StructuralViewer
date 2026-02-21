@@ -1,6 +1,5 @@
-import { CommandBus } from './CommandBus';
+import { CommandBus } from '@/core/commands/CommandBus';
 
-export * from './types';
 export * from './commands';
 
 // App-level clipping command history singleton.
