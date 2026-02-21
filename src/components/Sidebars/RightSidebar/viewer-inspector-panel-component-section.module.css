@@ -1,0 +1,75 @@
+/* viewer-inspector-panel-component-section.tsx */
+
+.sectionRoot {
+  display: flex;
+  flex-direction: column;
+}
+
+.sectionHeader {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 8px;
+  border-bottom: var(--ls-border);
+  cursor: pointer;
+}
+
+.sectionTrigger {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  background: none;
+  border: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.chevron {
+  width: 14px;
+  height: 14px;
+  color: var(--ls-muted-fg);
+  flex-shrink: 0;
+}
+
+.sectionIconWrap {
+  flex-shrink: 0;
+}
+
+.sectionTitleText {
+  flex: 1;
+  min-width: 0;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--ls-fg);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sectionMeta {
+  min-width: 0;
+  max-width: 45%;
+  font-size: 10px;
+  font-family: ui-monospace, monospace;
+  color: var(--ls-muted-fg);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sectionActions {
+  display: flex;
+  gap: 4px;
+}
+
+.sectionBody {
+  padding-left: 16px;
+  padding-right: 4px;
+  padding-top: 4px;
+  padding-bottom: 4px;
+}

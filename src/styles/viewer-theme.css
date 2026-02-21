@@ -1,0 +1,39 @@
+/**
+ * Viewer / standalone shell theme tokens.
+ * Use these CSS variables in viewer-side CSS modules (LeftSidebar, RightSidebar,
+ * SelectedEntityInspector, ViewsTab, etc.) instead of hardcoded colors/sizes.
+ * Values match sidebar-theme.ts for consistency.
+ *
+ * Where to add new styles:
+ * - New viewer/sidebar components: create a .module.css next to the component
+ *   and use these vars; add hover/focus/active/disabled states for buttons and inputs.
+ * - Global document/body/layout: add to src/styles/base.css (not main.tsx).
+ * - App-wide theme (light/dark): use themes/hedral.css and ThemeProvider.
+ */
+:root {
+  --viewer-sidebar-bg: oklch(0.2011 0.0039 286.0396);
+  --viewer-sidebar-fg: oklch(0.9551 0 0);
+  --viewer-sidebar-muted: oklch(0.9551 0 0 / 0.7);
+  --viewer-sidebar-border: oklch(0.3289 0.0092 268.3843);
+  --viewer-sidebar-border-subtle: oklch(0.3289 0.0092 268.3843 / 0.2);
+  --viewer-sidebar-border-strong: oklch(0.3289 0.0092 268.3843 / 0.5);
+  --viewer-sidebar-accent: oklch(0.2940 0.0130 272.9312);
+  --viewer-sidebar-accent-soft: oklch(0.3251 0.0214 296.6456 / 0.3);
+  --viewer-sidebar-accent-hover: oklch(0.3251 0.0214 296.6456 / 0.5);
+  --viewer-sidebar-primary: oklch(0.702 0.183 293.541);
+  --viewer-sidebar-destructive: oklch(0.577 0.245 27.325);
+  --viewer-sidebar-app-bg: oklch(0.2223 0.0060 271.1393);
+  --viewer-sidebar-radius: 10px;
+  --viewer-sidebar-radius-sm: 6px;
+  --viewer-sidebar-padding: 8px;
+  --viewer-sidebar-font-size-xs: 10px;
+  --viewer-sidebar-font-size-sm: 11px;
+  --viewer-sidebar-font-size-md: 12px;
+  --viewer-sidebar-font-size-lg: 14px;
+  --viewer-sidebar-error: #ff8a8a;
+}
+
+/* Viewer right sidebar (host layout): width is set dynamically in JS; use this class for the container. */
+.viewer-right-sidebar {
+  --viewer-right-sidebar-width: 320px;
+}

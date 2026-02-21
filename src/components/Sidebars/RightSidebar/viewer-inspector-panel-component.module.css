@@ -1,0 +1,55 @@
+/* viewer-inspector-panel-component.tsx */
+
+.longStringWrap {
+  padding-top: 2px;
+  padding-bottom: 2px;
+}
+
+.longStringHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+
+.longStringLabel {
+  font-size: 10px;
+  color: var(--ls-muted-fg);
+}
+
+.longStringBlock {
+  font-size: 10px;
+  font-family: ui-monospace, monospace;
+  color: var(--ls-fg);
+  background: var(--ls-accent-soft);
+  border: var(--ls-border);
+  border-radius: 6px;
+  padding: 8px;
+  max-height: 128px;
+  min-height: 32px;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.iconSm {
+  width: 12px;
+  height: 12px;
+}
+
+.icon10 {
+  width: 10px;
+  height: 10px;
+}
+
+.mutedText {
+  font-size: 10px;
+  color: var(--ls-muted-fg);
+  padding: 4px 0;
+}
+
+.componentSetColumn {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
