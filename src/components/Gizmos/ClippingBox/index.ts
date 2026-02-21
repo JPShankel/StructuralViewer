@@ -1,3 +1,3 @@
-export * from './clipping-box-gizmo';
+export * from './ClippingBoxGizmo';
 
 

@@ -9,7 +9,7 @@ import {
   endLiveClippingDrag,
   setLiveClippingDragObject,
   updateLiveClippingTransform,
-} from '@/core/clipping/clipping-live-transform';
+} from '@/core/clipping/ClippingLiveTransform';
 import {
   SetClippingTransformCommand,
   type ClippingTransformSnapshot,

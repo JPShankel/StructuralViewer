@@ -5,8 +5,8 @@ import * as THREE from 'three';
 
 import { ClippingBoxGizmo } from '@/components/Gizmos/ClippingBox';
 import { EcsMeshEngine } from '@/components/3d/EcsDataToThreeMeshPipeline/EcsMeshEngine';
-import { makeClippingPlanesFromBox } from '@/core/clipping/clipping-box-planes';
-import { getLiveClippingTransform } from '@/core/clipping/clipping-live-transform';
+import { makeClippingPlanesFromBox } from '@/core/clipping/ClippingBoxPlanes';
+import { getLiveClippingTransform } from '@/core/clipping/ClippingLiveTransform';
 import { SetClippingTransformCommand, dispatchClippingCommand } from '@/core/clipping/commands';
 import { useClippingBoxStore } from '@/stores/clipping-box-store';
 import Setup from './Setup/Setup';

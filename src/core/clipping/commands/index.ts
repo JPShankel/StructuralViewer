@@ -1,4 +1,4 @@
-import { CommandBus } from './command-bus';
+import { CommandBus } from './CommandBus';
 
 export * from './types';
 export * from './commands';
