@@ -860,7 +860,7 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
                   raycast={disabledRaycast}
                   renderOrder={10001}
                 >
-                  <planeGeometry args={[1, 1]} />
+                  <planeGeometry args={[SCALE_FACE_SIZE, SCALE_FACE_SIZE]} />
                   <meshBasicMaterial
                     color={SCALE_HIGHLIGHT_COLOR}
                     transparent
