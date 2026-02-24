@@ -166,7 +166,7 @@ export function queryEntitiesByProjectId(db: Database, projectId: string): Hedra
       id: String(r.id),
       applicationId: String(r.applicationId),
       projectId: String(r.projectId),
-      modelId: String(r.modelId),
+      modelId: r.modelId == null ? DEFAULT_MODEL_ID : String(r.modelId),
       type: r.type == null ? null : String(r.type),
       jsonData: String(r.jsonData),
       createdAt: String(r.createdAt),
