@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useVirtualizer } from '@tanstack/react-virtual';
 import { Settings } from 'lucide-react';
 
 import { useEcsStore } from '@/contexts/ECSContext';
@@ -13,6 +14,20 @@ const ORPHANED_MODEL_KEY = '__orphaned__';
 
 /** Number of dummy rows added to the layers scroll area for virtual-scrolling performance testing. */
 const TEST_SCROLL_ITEMS = 1100;
+
+/** Below this many scroll nodes we render the list without virtualization. */
+const VIRTUALIZATION_THRESHOLD = 80;
+
+const ROW_HEIGHT = 32;
+const MODEL_HEADER_HEIGHT = 40;
+const MODEL_BLOCK_ESTIMATE = 400;
+
+type ScrollNode =
+  | { type: 'model-header'; key: string; modelId: string; modelName: string; open: boolean }
+  | { type: 'model-block'; key: string; modelId: string }
+  | { type: 'orphan-header'; key: string; open: boolean }
+  | { type: 'orphan-block'; key: string }
+  | { type: 'test-row'; key: string; index: number };
 
 /** Viewport id used when no active viewport is set (e.g. before workspace has mounted). */
 function useActiveViewportId(): string {
@@ -67,15 +82,27 @@ function Row({
   right,
   onClickLabel,
   muted,
+  tabIndex,
+  'data-layer-key': dataLayerKey,
+  'data-layer-type': dataLayerType,
 }: {
   indent: number;
   label: string;
   right?: React.ReactNode;
   onClickLabel?: () => void;
   muted?: boolean;
+  tabIndex?: number;
+  'data-layer-key'?: string;
+  'data-layer-type'?: string;
 }) {
   return (
-    <div className={styles.layersRowRoot} style={{ paddingLeft: 8 + indent * 14 }}>
+    <div
+      className={styles.layersRowRoot}
+      style={{ paddingLeft: 8 + indent * 14 }}
+      tabIndex={tabIndex}
+      data-layer-key={dataLayerKey}
+      data-layer-type={dataLayerType}
+    >
       <div
         className={`${styles.layersRowLabel} ${muted ? styles.layersRowLabelMuted : ''} ${onClickLabel ? styles.layersRowLabelClickable : ''}`.trim()}
         onClick={onClickLabel}
@@ -215,6 +242,23 @@ export function LayersTab() {
     });
   }, [hasOrphaned]);
 
+  const flatScrollNodes = useMemo((): ScrollNode[] => {
+    const nodes: ScrollNode[] = [];
+    for (const model of models) {
+      const open = modelOpen[model.id] !== false;
+      nodes.push({ type: 'model-header', key: model.id, modelId: model.id, modelName: model.name, open });
+      if (open) nodes.push({ type: 'model-block', key: `block-${model.id}`, modelId: model.id });
+    }
+    if (hasOrphaned) {
+      const open = modelOpen[ORPHANED_MODEL_KEY] !== false;
+      nodes.push({ type: 'orphan-header', key: ORPHANED_MODEL_KEY, open });
+      if (open) nodes.push({ type: 'orphan-block', key: `block-${ORPHANED_MODEL_KEY}` });
+    }
+    for (let i = 0; i < TEST_SCROLL_ITEMS; i++) {
+      nodes.push({ type: 'test-row', key: `test-${i}`, index: i });
+    }
+    return nodes;
+  }, [models, hasOrphaned, modelOpen]);
   const viewportOptions = useViewOptionsStore(
     (s) => s.optionsByViewportId[viewportId] ?? { physical: true, analytical: false }
   );
@@ -530,6 +574,100 @@ export function LayersTab() {
   };
 
   const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const virtualizer = useVirtualizer({
+    count: flatScrollNodes.length,
+    getScrollElement: () => scrollContainerRef.current,
+    estimateSize: (index: number) => {
+      const n = flatScrollNodes[index];
+      if (!n) return ROW_HEIGHT;
+      switch (n.type) {
+        case 'model-header':
+        case 'orphan-header':
+          return MODEL_HEADER_HEIGHT;
+        case 'model-block':
+        case 'orphan-block':
+          return MODEL_BLOCK_ESTIMATE;
+        case 'test-row':
+          return ROW_HEIGHT;
+        default:
+          return ROW_HEIGHT;
+      }
+    },
+    getItemKey: (index: number) => flatScrollNodes[index].key,
+  });
+
+  const renderScrollNode = useCallback(
+    (node: ScrollNode) => {
+      switch (node.type) {
+        case 'model-header':
+          return (
+            <button
+              type="button"
+              className={styles.layersViewOptionsTrigger}
+              onClick={() => setModelOpenById(node.modelId, !node.open)}
+              aria-expanded={node.open}
+              data-layer-key={node.key}
+              data-layer-type="model-header"
+            >
+              {node.open ? <GroupChevron open={true} /> : <GroupChevron open={false} />}
+              <span>{node.modelName}</span>
+            </button>
+          );
+        case 'model-block': {
+          const model = models.find((m) => m.id === node.modelId);
+          if (!model) return null;
+          return (
+            <div className={styles.layersModelBlockWrap} data-layer-key={node.key} data-layer-type="model-block">
+              {renderModelBlock(model)}
+            </div>
+          );
+        }
+        case 'orphan-header':
+          return (
+            <button
+              type="button"
+              className={styles.layersViewOptionsTrigger}
+              onClick={() => setModelOpenById(ORPHANED_MODEL_KEY, !node.open)}
+              aria-expanded={node.open}
+              data-layer-key={node.key}
+              data-layer-type="orphan-header"
+            >
+              {node.open ? <GroupChevron open={true} /> : <GroupChevron open={false} />}
+              <span>Orphaned</span>
+            </button>
+          );
+        case 'orphan-block':
+          return (
+            <div className={styles.layersModelBlockWrap} data-layer-key={node.key} data-layer-type="orphan-block">
+              {renderModelBlockInner(ORPHANED_MODEL_KEY, indexByModel![ORPHANED_MODEL_KEY])}
+            </div>
+          );
+        case 'test-row':
+          return (
+            <Row
+              key={node.key}
+              indent={0}
+              label={`Test layer ${node.index + 1}`}
+              tabIndex={0}
+              data-layer-key={node.key}
+              data-layer-type="test-row"
+            />
+          );
+        default:
+          return null;
+      }
+    },
+    [
+      models,
+      setModelOpenById,
+      renderModelBlock,
+      renderModelBlockInner,
+      indexByModel,
+    ]
+  );
+
+  const useVirtualization = flatScrollNodes.length > VIRTUALIZATION_THRESHOLD;
+
   useEffect(() => {
     const el = scrollContainerRef.current;
     if (!el) return;
@@ -559,59 +697,89 @@ export function LayersTab() {
         <div className={styles.layersOptionsTreeLabel}>Models</div>
       </div>
       <div ref={scrollContainerRef} className={styles.layersTreeScroll}>
-        <div className={styles.layersTreeInner}>
-          {models.map((model) => {
-            const open = isModelOpen(model.id);
-            return (
-              <div key={model.id}>
-                <button
-                  type="button"
-                  className={styles.layersViewOptionsTrigger}
-                  onClick={() => setModelOpenById(model.id, !open)}
-                  aria-expanded={open}
+        {useVirtualization ? (
+          <div
+            className={styles.layersTreeInner}
+            style={{
+              height: virtualizer.getTotalSize(),
+              position: 'relative',
+              width: '100%',
+            }}
+          >
+            {virtualizer.getVirtualItems().map((virtualRow) => {
+              const node = flatScrollNodes[virtualRow.index];
+              return (
+                <div
+                  key={node.key}
+                  data-layer-index={virtualRow.index}
+                  style={{
+                    position: 'absolute',
+                    top: 0,
+                    left: 0,
+                    width: '100%',
+                    transform: `translateY(${virtualRow.start}px)`,
+                  }}
                 >
+                  {renderScrollNode(node)}
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <div className={styles.layersTreeInner}>
+            {models.map((model) => {
+              const open = isModelOpen(model.id);
+              return (
+                <div key={model.id}>
+                  <button
+                    type="button"
+                    className={styles.layersViewOptionsTrigger}
+                    onClick={() => setModelOpenById(model.id, !open)}
+                    aria-expanded={open}
+                  >
+                    {open ? (
+                      <GroupChevron open={true} />
+                    ) : (
+                      <GroupChevron open={false} />
+                    )}
+                    <span>{model.name}</span>
+                  </button>
                   {open ? (
-                    <GroupChevron open={true} />
-                  ) : (
-                    <GroupChevron open={false} />
-                  )}
-                  <span>{model.name}</span>
-                </button>
-                {open ? (
-                  <div className={styles.layersModelBlockWrap}>{renderModelBlock(model)}</div>
-                ) : null}
-              </div>
-            );
-          })}
-          {hasOrphaned ? (() => {
-            const open = isModelOpen(ORPHANED_MODEL_KEY);
-            return (
-              <div key={ORPHANED_MODEL_KEY}>
-                <button
-                  type="button"
-                  className={styles.layersViewOptionsTrigger}
-                  onClick={() => setModelOpenById(ORPHANED_MODEL_KEY, !open)}
-                  aria-expanded={open}
-                >
+                    <div className={styles.layersModelBlockWrap}>{renderModelBlock(model)}</div>
+                  ) : null}
+                </div>
+              );
+            })}
+            {hasOrphaned ? (() => {
+              const open = isModelOpen(ORPHANED_MODEL_KEY);
+              return (
+                <div key={ORPHANED_MODEL_KEY}>
+                  <button
+                    type="button"
+                    className={styles.layersViewOptionsTrigger}
+                    onClick={() => setModelOpenById(ORPHANED_MODEL_KEY, !open)}
+                    aria-expanded={open}
+                  >
+                    {open ? (
+                      <GroupChevron open={true} />
+                    ) : (
+                      <GroupChevron open={false} />
+                    )}
+                    <span>Orphaned</span>
+                  </button>
                   {open ? (
-                    <GroupChevron open={true} />
-                  ) : (
-                    <GroupChevron open={false} />
-                  )}
-                  <span>Orphaned</span>
-                </button>
-                {open ? (
-                  <div className={styles.layersModelBlockWrap}>
-                    {renderModelBlockInner(ORPHANED_MODEL_KEY, indexByModel![ORPHANED_MODEL_KEY])}
-                  </div>
-                ) : null}
-              </div>
-            );
-          })() : null}
-          {Array.from({ length: TEST_SCROLL_ITEMS }, (_, i) => (
-            <Row key={`test-scroll-${i}`} indent={0} label={`Test layer ${i + 1}`} />
-          ))}
-        </div>
+                    <div className={styles.layersModelBlockWrap}>
+                      {renderModelBlockInner(ORPHANED_MODEL_KEY, indexByModel![ORPHANED_MODEL_KEY])}
+                    </div>
+                  ) : null}
+                </div>
+              );
+            })() : null}
+            {Array.from({ length: TEST_SCROLL_ITEMS }, (_, i) => (
+              <Row key={`test-scroll-${i}`} indent={0} label={`Test layer ${i + 1}`} tabIndex={0} data-layer-key={`test-${i}`} data-layer-type="test-row" />
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );
