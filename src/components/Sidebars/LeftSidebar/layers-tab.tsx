@@ -3,6 +3,7 @@ import { Settings } from 'lucide-react';
 
 import { useEcsStore } from '@/contexts/ECSContext';
 import { buildLayersIndex } from './layers-index';
+import type { LayersIndex } from './layers-index';
 import { useLayersVisibilityStore, type LayersTreeArrangement } from '@/stores/layers-visibility-store';
 import { useViewOptionsStore } from '@/contexts/ViewOptionsContext';
 import type { HedralDbModelRow } from '@/types/db';
