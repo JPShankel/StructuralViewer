@@ -2,12 +2,8 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Settings } from 'lucide-react';
 
 import { useEcsStore } from '@/contexts/ECSContext';
-<<<<<<< cleanup/directories
 import { buildLayersIndex } from './layers-index';
-=======
-import { buildLayersIndex } from '@/runtime/ecs/layers-index';
-import type { LayersIndex } from '@/runtime/ecs/layers-index';
->>>>>>> main
+import type { LayersIndex } from './layers-index';
 import { useLayersVisibilityStore, type LayersTreeArrangement } from '@/stores/layers-visibility-store';
 import { useViewOptionsStore } from '@/contexts/ViewOptionsContext';
 import type { HedralDbModelRow } from '@/types/db';
