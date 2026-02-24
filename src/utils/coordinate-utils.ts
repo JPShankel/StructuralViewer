@@ -30,5 +30,3 @@ export function convertVertexArrayHedralInchesToThreeMeters(vertices: number[]):
   }
   return out;
 }
-
-

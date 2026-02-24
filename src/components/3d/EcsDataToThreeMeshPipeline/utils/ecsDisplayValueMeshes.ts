@@ -4,8 +4,8 @@ import type {
   EcsSerializedComponent,
   EcsSerializedEntityJson,
 } from '@/types/ecs';
-import { convertVertexArrayHedralInchesToThreeMeters } from '@/runtime/three/ecs/coordinates';
-import { decodeLegacyFacesToIndices } from '@/runtime/three/ecs/display-value-geometry';
+import { convertVertexArrayHedralInchesToThreeMeters } from '@/utils/coordinate-utils';
+import { decodeLegacyFacesToIndices } from '@/utils/display-value-geometry';
 
 export type ViewFilterOptions = {
   physicalEnabled: boolean;
