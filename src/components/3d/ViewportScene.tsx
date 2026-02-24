@@ -94,9 +94,29 @@ function Clipper({ viewportId }: { viewportId: string }) {
       pendingFitRef.current = false;
       fitRetryFramesRef.current = 0;
       stopFitInvalidateLoop();
+      invalidate();
     }
     prevEnabledRef.current = enabled;
   }, [enabled, invalidate, startFitInvalidateLoop, stopFitInvalidateLoop]);
+
+  useEffect(() => {
+    // In demand mode, clipping state transitions must explicitly request a frame.
+    // This covers persisted transform/mode updates outside drag + auto-fit loops.
+    invalidate();
+  }, [
+    enabled,
+    boxMode,
+    boxPosition[0],
+    boxPosition[1],
+    boxPosition[2],
+    boxRotation[0],
+    boxRotation[1],
+    boxRotation[2],
+    boxSize[0],
+    boxSize[1],
+    boxSize[2],
+    invalidate,
+  ]);
 
   useFrame(() => {
     if (!(gl instanceof THREE.WebGLRenderer)) return;
