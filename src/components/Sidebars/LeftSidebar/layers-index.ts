@@ -1,4 +1,4 @@
-import type { HedralDbEntityRow } from '@/types/db';
+import type { HedralDbEntityRow } from '../../../types/db';
 import type {
   EcsEndLevelDependencyData,
   EcsDisplayValueComponentDataDb,
@@ -7,7 +7,7 @@ import type {
   EcsSerializedComponent,
   EcsSerializedEntityJson,
   EcsStartLevelDependencyData,
-} from '@/types/ecs';
+} from '../../../types/ecs';
 
 export type EcsLevelOption = {
   /** Stable applicationId of the Level entity */
@@ -157,7 +157,7 @@ export function buildLayersIndex(entitiesByApplicationId: Record<string, HedralD
     const parsed = safeParseEntityJson(row.jsonData);
     if (!parsed) continue;
 
-    // Skip Level entities from the “items” list; they’re groups in the tree.
+    // Skip Level entities from the "items" list; they're groups in the tree.
     const rowType = typeof row.type === 'string' ? row.type : null;
     if (rowType === 'Level') continue;
     if (rowType && excludedTypes.has(rowType)) continue;
@@ -212,5 +212,3 @@ export function buildLayersIndex(entitiesByApplicationId: Record<string, HedralD
     byLevelType,
   };
 }
-
-
