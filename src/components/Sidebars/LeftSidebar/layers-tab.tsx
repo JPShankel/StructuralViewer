@@ -190,7 +190,6 @@ export function LayersTab() {
     syncEntities(allEntityIds);
   }, [allEntityIds, syncEntities]);
 
-<<<<<<< HEAD
   const [modelOpen, setModelOpen] = useState<Record<string, boolean>>(() => ({}));
   const isModelOpen = useCallback(
     (modelId: string) => modelOpen[modelId] !== false,
@@ -219,8 +218,6 @@ export function LayersTab() {
     });
   }, [hasOrphaned]);
 
-=======
->>>>>>> 359b0b9deaec0c8a8dc9868cec299db2e3fefa65
   const viewportId = useActiveViewportId();
   const viewportOptions = useViewOptionsStore(
     (s) => s.optionsByViewportId[viewportId] ?? { physical: true, analytical: false }
