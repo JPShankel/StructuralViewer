@@ -2,7 +2,6 @@ import { Canvas } from '@react-three/fiber';
 import { Stats, View } from '@react-three/drei';
 import { Leva, useControls } from 'leva';
 import type { RefObject } from 'react';
-import { useClippingBoxStore } from '@/stores/clipping-box-store';
 import { useSelectionStore } from '@/stores/selection-store';
 
 
@@ -21,9 +20,6 @@ export function WorkspaceCanvasHost({
 
   const clearSelected = useSelectionStore((s) => s.clearSelected);
   const setHovered = useSelectionStore((s) => s.setHovered);
-  const clippingModeActive = useClippingBoxStore((s) =>
-    Object.values(s.boxesByViewportId).some((box) => !!box?.enabled)
-  );
 
   return (
     <>
@@ -71,9 +67,7 @@ export function WorkspaceCanvasHost({
           setHovered(null);
         }}
         shadows={false}
-        // Match legacy clipping behavior on the single canvas host:
-        // clipping on -> continuous loop, clipping off -> demand rendering.
-        frameloop={clippingModeActive ? 'always' : 'demand'}
+        frameloop="demand"
       >
         {performance && (
           // Stats belong on the global Canvas: all views share one WebGL renderer + frame loop,
