@@ -1,7 +1,14 @@
 import { createStore } from 'zustand/vanilla';
 
-import type { HedralDbEntityRow, HedralDbProjectRow } from '@/types/db';
-import { openSqliteDbFromBytes, openSqliteDbFromUrl, queryEntitiesByProjectId, queryProjects } from '@/core/loaders/ecs-db';
+import type { HedralDbEntityRow, HedralDbModelRow, HedralDbProjectRow } from '@/types/db';
+import {
+  DEFAULT_MODEL_ID,
+  openSqliteDbFromBytes,
+  openSqliteDbFromUrl,
+  queryEntitiesByProjectId,
+  queryModelsByProjectId,
+  queryProjects,
+} from '@/core/loaders/ecs-db';
 
 export type EcsHydrationStatus = 'idle' | 'loading' | 'ready' | 'error';
 
@@ -16,6 +23,9 @@ export interface EcsState {
 
   /** Entities keyed by stable applicationId */
   entitiesByApplicationId: Record<string, HedralDbEntityRow>;
+
+  /** Models for the active project (e.g. Structural, Analytical). */
+  models: HedralDbModelRow[];
 
   /** Convenience counts to avoid scanning large arrays in UI */
   entityCountsByType: Record<string, number>;
@@ -68,6 +78,7 @@ interface DbDerivedState {
   projects: HedralDbProjectRow[];
   activeProjectId: string | null;
   entitiesByApplicationId: Record<string, HedralDbEntityRow>;
+  models: HedralDbModelRow[];
   entityCountsByType: Record<string, number>;
 }
 
@@ -80,8 +91,10 @@ function getDbState(
   const activeProjectId = pickActiveProjectId(projects, preferredProjectId, allowMissing);
 
   let entities: HedralDbEntityRow[] = [];
+  let models: HedralDbModelRow[] = [];
   if (activeProjectId) {
     entities = queryEntitiesByProjectId(db, activeProjectId);
+    models = queryModelsByProjectId(db, activeProjectId);
   }
 
   const entitiesByApplicationId: Record<string, HedralDbEntityRow> = {};
@@ -93,6 +106,7 @@ function getDbState(
     projects,
     activeProjectId,
     entitiesByApplicationId,
+    models,
     entityCountsByType: countByType(entities),
   };
 }
@@ -116,6 +130,7 @@ function entitiesPayloadToRows(
       id: e.applicationId,
       applicationId: e.applicationId,
       projectId: e.projectId || activeProjectId,
+      modelId: DEFAULT_MODEL_ID,
       type: e.type ?? null,
       jsonData: e.jsonData,
       createdAt: new Date().toISOString(),
@@ -149,6 +164,7 @@ export function createEcsStore() {
     activeProjectId: null,
 
     entitiesByApplicationId: {},
+    models: [],
     entityCountsByType: {},
 
     hydrateFromAssetDb: async (opts) => {
@@ -199,6 +215,7 @@ export function createEcsStore() {
         projects: [],
         activeProjectId: null,
         entitiesByApplicationId: {},
+        models: [],
         entityCountsByType: {},
       });
 
@@ -244,6 +261,7 @@ export function createEcsStore() {
         projects: [],
         activeProjectId: null,
         entitiesByApplicationId: {},
+        models: [],
         entityCountsByType: {},
       });
 
@@ -283,6 +301,17 @@ export function createEcsStore() {
       const generation = ++hydrateGeneration;
       const isStale = () => generation !== hydrateGeneration;
 
+      const defaultModel: HedralDbModelRow = {
+        id: DEFAULT_MODEL_ID,
+        projectId: activeProjectId,
+        name: 'Default',
+        type: 'Structural',
+        description: null,
+        entityStoreId: null,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+        isDeleted: false,
+      };
       set({
         status: 'loading',
         error: null,
@@ -304,6 +333,7 @@ export function createEcsStore() {
         ],
         activeProjectId: null,
         entitiesByApplicationId: {},
+        models: [defaultModel],
         entityCountsByType: {},
       });
 

@@ -1,13 +1,16 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Settings } from 'lucide-react';
 
 import { useEcsStore } from '@/contexts/ECSContext';
 import { buildLayersIndex } from '@/runtime/ecs/layers-index';
+import type { LayersIndex } from '@/runtime/ecs/layers-index';
 import { useLayersVisibilityStore, type LayersTreeArrangement } from '@/stores/layers-visibility-store';
 import { useViewOptionsStore } from '@/contexts/ViewOptionsContext';
+import type { HedralDbModelRow } from '@/types/db';
 import styles from '../Shared/sidebar.module.css';
 
 const DEFAULT_VIEWPORT_ID = 'default';
+const ORPHANED_MODEL_KEY = '__orphaned__';
 
 function EyeIcon({ off }: { off: boolean }) {
   // Minimal inline icon (no external deps).
@@ -124,6 +127,7 @@ function ViewOptionsGroup({
 export function LayersTab() {
   const ecsStatus = useEcsStore((s) => s.status);
   const entitiesByApplicationId = useEcsStore((s) => s.entitiesByApplicationId);
+  const models = useEcsStore((s) => s.models);
 
   const arrangement = useLayersVisibilityStore((s) => s.arrangement);
   const setArrangement = useLayersVisibilityStore((s) => s.setArrangement);
@@ -134,18 +138,73 @@ export function LayersTab() {
   const syncEntities = useLayersVisibilityStore((s) => s.syncEntities);
   const setEntitiesVisible = useLayersVisibilityStore((s) => s.setEntitiesVisible);
   const toggleEntityVisible = useLayersVisibilityStore((s) => s.toggleEntityVisible);
-  const showAll = useLayersVisibilityStore((s) => s.showAll);
 
-  const index = useMemo(() => {
-    if (ecsStatus !== 'ready') return null;
-    return buildLayersIndex(entitiesByApplicationId);
-  }, [ecsStatus, entitiesByApplicationId]);
+  const indexByModel = useMemo(() => {
+    if (ecsStatus !== 'ready' || models.length === 0) return null;
+    const out: Record<string, LayersIndex> = {};
+    const orphanedEntities: typeof entitiesByApplicationId = {};
+    for (const model of models) {
+      const filtered: Record<string, typeof entitiesByApplicationId[string]> = {};
+      for (const [appId, row] of Object.entries(entitiesByApplicationId)) {
+        if (row.modelId === model.id) filtered[appId] = row;
+      }
+      out[model.id] = buildLayersIndex(filtered);
+    }
+    // Collect orphaned entities
+    const modelIds = new Set(models.map(m => m.id));
+    for (const [appId, row] of Object.entries(entitiesByApplicationId)) {
+      if (!modelIds.has(row.modelId)) {
+        orphanedEntities[appId] = row;
+      }
+    }
+    // Add orphaned entities to a special section or default model
+    if (Object.keys(orphanedEntities).length > 0) {
+      out[ORPHANED_MODEL_KEY] = buildLayersIndex(orphanedEntities);
+    }
+    return out;
+  }, [ecsStatus, entitiesByApplicationId, models]);
 
-  // Keep visibility map aligned with whatever ECS is currently loaded.
+  const allEntityIds = useMemo(() => {
+    if (!indexByModel) return [];
+    const ids: string[] = [];
+    for (const index of Object.values(indexByModel)) {
+      ids.push(...index.entities.map((e) => e.applicationId));
+    }
+    return ids;
+  }, [indexByModel]);
+
   useEffect(() => {
-    if (!index) return;
-    syncEntities(index.entities.map((e) => e.applicationId));
-  }, [index, syncEntities]);
+    if (allEntityIds.length === 0) return;
+    syncEntities(allEntityIds);
+  }, [allEntityIds, syncEntities]);
+
+  const [modelOpen, setModelOpen] = useState<Record<string, boolean>>(() => ({}));
+  const isModelOpen = useCallback(
+    (modelId: string) => modelOpen[modelId] !== false,
+    [modelOpen]
+  );
+  const setModelOpenById = useCallback((modelId: string, open: boolean) => {
+    setModelOpen((prev) => ({ ...prev, [modelId]: open }));
+  }, []);
+  useEffect(() => {
+    if (models.length === 0) return;
+    setModelOpen((prev) => {
+      const next = { ...prev };
+      for (const m of models) {
+        if (!(m.id in next)) next[m.id] = true;
+      }
+      return next;
+    });
+  }, [models]);
+
+  const hasOrphaned = indexByModel != null && ORPHANED_MODEL_KEY in indexByModel;
+  useEffect(() => {
+    if (!hasOrphaned) return;
+    setModelOpen((prev) => {
+      if (ORPHANED_MODEL_KEY in prev) return prev;
+      return { ...prev, [ORPHANED_MODEL_KEY]: true };
+    });
+  }, [hasOrphaned]);
 
   const viewportOptions = useViewOptionsStore(
     (s) => s.optionsByViewportId[DEFAULT_VIEWPORT_ID] ?? { physical: true, analytical: false }
@@ -155,31 +214,27 @@ export function LayersTab() {
   const physical = viewportOptions.physical;
   const analytical = viewportOptions.analytical;
 
-  // Memoize expensive unassigned entity filtering and grouping
-  const { unassignedIds, unassignedByType } = useMemo(() => {
-    if (!index || index.levels.length === 0) {
+  function getUnassignedForIndex(idx: LayersIndex) {
+    if (idx.levels.length === 0) {
       return { unassignedIds: [] as string[], unassignedByType: new Map<string, string[]>() };
     }
-
-    const levelIdSet = new Set(index.levels.map((l) => l.applicationId));
-    const unassignedIds = index.entities
+    const levelIdSet = new Set(idx.levels.map((l) => l.applicationId));
+    const unassignedIds = idx.entities
       .filter((e) => !e.levelIds.some((id) => levelIdSet.has(id)))
       .map((e) => e.applicationId);
-
     const unassignedByType = new Map<string, string[]>();
     for (const id of unassignedIds) {
-      const e = index.entitiesByApplicationId[id];
+      const e = idx.entitiesByApplicationId[id];
       if (!e) continue;
       const arr = unassignedByType.get(e.typeId) ?? [];
       arr.push(id);
       unassignedByType.set(e.typeId, arr);
     }
     for (const [, arr] of unassignedByType) {
-      arr.sort((a, b) => (index.entitiesByApplicationId[a]?.name ?? '').localeCompare(index.entitiesByApplicationId[b]?.name ?? ''));
+      arr.sort((a, b) => (idx.entitiesByApplicationId[a]?.name ?? '').localeCompare(idx.entitiesByApplicationId[b]?.name ?? ''));
     }
-
     return { unassignedIds, unassignedByType };
-  }, [index]);
+  }
 
   if (ecsStatus !== 'ready') {
     return (
@@ -214,7 +269,7 @@ export function LayersTab() {
     );
   }
 
-  if (!index) {
+  if (!indexByModel || models.length === 0) {
     return (
       <div className={styles.layersRoot}>
         <div className={styles.layersTopSection}>
@@ -249,8 +304,8 @@ export function LayersTab() {
 
   const isEntityVisible = (applicationId: string) => entityVisibility[applicationId] ?? true;
 
-  const renderEntityRow = (appId: string, indent: number) => {
-    const e = index.entitiesByApplicationId[appId];
+  const renderEntityRow = (idx: LayersIndex, appId: string, indent: number) => {
+    const e = idx.entitiesByApplicationId[appId];
     if (!e) return null;
     const visible = isEntityVisible(appId);
     return (
@@ -302,32 +357,36 @@ export function LayersTab() {
     );
   };
 
-  const renderByLevel = () => {
-    if (index.levels.length === 0) {
-      // Fall back: group by type only
-      return renderByEntityType();
+  const renderByLevel = (
+    keyPrefix: string,
+    idx: LayersIndex,
+    unassignedIds: string[],
+    unassignedByType: Map<string, string[]>
+  ) => {
+    if (idx.levels.length === 0) {
+      return renderByEntityType(keyPrefix, idx);
     }
 
     return (
       <div className={styles.layersTree}>
-        {index.levels.map((lvl) => {
-          const levelEntityIds = index.byLevel[lvl.applicationId] ?? [];
-          const levelKey = `level:${lvl.applicationId}`;
+        {idx.levels.map((lvl) => {
+          const levelEntityIds = idx.byLevel[lvl.applicationId] ?? [];
+          const levelKey = keyPrefix + `level:${lvl.applicationId}`;
           const open = expanded[levelKey] ?? true;
 
           return (
             <React.Fragment key={lvl.applicationId}>
               {renderGroupRow(levelKey, 0, lvl.name, levelEntityIds)}
               {open
-                ? index.typeIds.map((typeId) => {
+                ? idx.typeIds.map((typeId) => {
                     const k = `${lvl.applicationId}::${typeId}`;
-                    const ids = index.byLevelType[k] ?? [];
-                    const typeKey = `level:${lvl.applicationId}:type:${typeId}`;
+                    const ids = idx.byLevelType[k] ?? [];
+                    const typeKey = keyPrefix + `level:${lvl.applicationId}:type:${typeId}`;
                     const openType = expanded[typeKey] ?? false;
                     return (
                       <React.Fragment key={typeKey}>
                         {renderGroupRow(typeKey, 1, `${typeId}`, ids)}
-                        {openType ? ids.map((id) => renderEntityRow(id, 2)) : null}
+                        {openType ? ids.map((id) => renderEntityRow(idx, id, 2)) : null}
                       </React.Fragment>
                     );
                   })
@@ -338,7 +397,7 @@ export function LayersTab() {
 
         {unassignedIds.length > 0 ? (
           (() => {
-            const groupKey = 'level:__unassigned__';
+            const groupKey = keyPrefix + 'level:__unassigned__';
             const open = expanded[groupKey] ?? true;
             return (
               <React.Fragment key={groupKey}>
@@ -347,12 +406,12 @@ export function LayersTab() {
                   ? Array.from(unassignedByType.entries())
                       .sort((a, b) => a[0].localeCompare(b[0]))
                       .map(([typeId, ids]) => {
-                        const typeKey = `level:__unassigned__:type:${typeId}`;
+                        const typeKey = keyPrefix + `level:__unassigned__:type:${typeId}`;
                         const openType = expanded[typeKey] ?? false;
                         return (
                           <React.Fragment key={typeKey}>
                             {renderGroupRow(typeKey, 1, `${typeId}`, ids)}
-                            {openType ? ids.map((id) => renderEntityRow(id, 2)) : null}
+                            {openType ? ids.map((id) => renderEntityRow(idx, id, 2)) : null}
                           </React.Fragment>
                         );
                       })
@@ -365,18 +424,18 @@ export function LayersTab() {
     );
   };
 
-  const renderByEntityType = () => {
-    if (index.typeIds.length === 0) return <div className={styles.layersEmpty}>No entities.</div>;
+  const renderByEntityType = (keyPrefix: string, idx: LayersIndex) => {
+    if (idx.typeIds.length === 0) return <div className={styles.layersEmpty}>No entities.</div>;
     return (
       <div className={styles.layersTree}>
-        {index.typeIds.map((typeId) => {
-          const ids = index.byType[typeId] ?? [];
-          const typeKey = `type:${typeId}`;
+        {idx.typeIds.map((typeId) => {
+          const ids = idx.byType[typeId] ?? [];
+          const typeKey = keyPrefix + `type:${typeId}`;
           const open = expanded[typeKey] ?? true;
           return (
             <React.Fragment key={typeId}>
               {renderGroupRow(typeKey, 0, typeId, ids)}
-              {open ? ids.map((id) => renderEntityRow(id, 1)) : null}
+              {open ? ids.map((id) => renderEntityRow(idx, id, 1)) : null}
             </React.Fragment>
           );
         })}
@@ -409,9 +468,13 @@ export function LayersTab() {
     </ViewOptionsGroup>
   );
 
-  return (
-    <div className={styles.layersRoot}>
-      <div className={styles.layersTopSection}>
+  const renderModelBlockInner = (modelKey: string, idx: LayersIndex) => {
+    const keyPrefix = `model:${modelKey}:`;
+    const { unassignedIds, unassignedByType } = getUnassignedForIndex(idx);
+    const modelEntityIds = idx.entities.map((e) => e.applicationId);
+
+    return (
+      <div key={modelKey} className={styles.layersModelBlock}>
         {viewOptionsBlock}
         <div className={styles.layersOptionsTreeLabel}>Options Tree</div>
         <div className={styles.selectWrap}>
@@ -426,30 +489,93 @@ export function LayersTab() {
             <option value="by-category">By Category</option>
           </select>
         </div>
-      </div>
-
-      <div className={styles.layersTreeScroll}>
-        <div className={styles.layersTreeInner}>
-          {index.entities.length === 0 ? (
-            <div className={styles.layersEmpty}>No entities found in the active project.</div>
-          ) : arrangement === 'by-level' ? (
-            renderByLevel()
-          ) : (
-            renderByEntityType()
-          )}
+        <div className={styles.layersTreeScroll}>
+          <div className={styles.layersTreeInner}>
+            {idx.entities.length === 0 ? (
+              <div className={styles.layersEmpty}>No entities in this model.</div>
+            ) : arrangement === 'by-level' ? (
+              renderByLevel(keyPrefix, idx, unassignedIds, unassignedByType)
+            ) : (
+              renderByEntityType(keyPrefix, idx)
+            )}
+          </div>
+        </div>
+        <div className={styles.layersBottomSection}>
+          <button
+            type="button"
+            onClick={() => setEntitiesVisible(modelEntityIds, true)}
+            disabled={modelEntityIds.length === 0}
+            className={styles.buttonPrimary}
+            title="Show all entities in this model"
+          >
+            <EyeIcon off={false} /> Show All
+          </button>
         </div>
       </div>
+    );
+  };
 
-      <div className={styles.layersBottomSection}>
-        <button
-          type="button"
-          onClick={() => showAll()}
-          disabled={index.entities.length === 0}
-          className={styles.buttonPrimary}
-          title="Show all entities"
-        >
-          <EyeIcon off={false} /> Show All
-        </button>
+  const renderModelBlock = (model: HedralDbModelRow) => {
+    const idx = indexByModel![model.id];
+    return renderModelBlockInner(model.id, idx);
+  };
+
+  return (
+    <div className={styles.layersRoot}>
+      <div className={styles.layersTopSection}>
+        <div className={styles.layersOptionsTreeLabel}>Models</div>
+      </div>
+      <div className={styles.layersTreeScroll}>
+        <div className={styles.layersTreeInner}>
+          {models.map((model) => {
+            const open = isModelOpen(model.id);
+            return (
+              <div key={model.id}>
+                <button
+                  type="button"
+                  className={styles.layersViewOptionsTrigger}
+                  onClick={() => setModelOpenById(model.id, !open)}
+                  aria-expanded={open}
+                >
+                  {open ? (
+                    <GroupChevron open={true} />
+                  ) : (
+                    <GroupChevron open={false} />
+                  )}
+                  <span>{model.name}</span>
+                </button>
+                {open ? (
+                  <div className={styles.layersModelBlockWrap}>{renderModelBlock(model)}</div>
+                ) : null}
+              </div>
+            );
+          })}
+          {hasOrphaned ? (() => {
+            const open = isModelOpen(ORPHANED_MODEL_KEY);
+            return (
+              <div key={ORPHANED_MODEL_KEY}>
+                <button
+                  type="button"
+                  className={styles.layersViewOptionsTrigger}
+                  onClick={() => setModelOpenById(ORPHANED_MODEL_KEY, !open)}
+                  aria-expanded={open}
+                >
+                  {open ? (
+                    <GroupChevron open={true} />
+                  ) : (
+                    <GroupChevron open={false} />
+                  )}
+                  <span>Orphaned</span>
+                </button>
+                {open ? (
+                  <div className={styles.layersModelBlockWrap}>
+                    {renderModelBlockInner(ORPHANED_MODEL_KEY, indexByModel![ORPHANED_MODEL_KEY])}
+                  </div>
+                ) : null}
+              </div>
+            );
+          })() : null}
+        </div>
       </div>
     </div>
   );
