@@ -18,6 +18,12 @@ function useActiveViewportId(): string {
   return activeViewportTabId ?? DEFAULT_VIEWPORT_ID;
 }
 
+/** Viewport id used when no active viewport is set (e.g. before workspace has mounted). */
+function useActiveViewportId(): string {
+  const activeViewportTabId = useViewOptionsStore((s) => s.activeViewportTabId);
+  return activeViewportTabId ?? DEFAULT_VIEWPORT_ID;
+}
+
 function EyeIcon({ off }: { off: boolean }) {
   // Minimal inline icon (no external deps).
   return (
@@ -184,6 +190,7 @@ export function LayersTab() {
     syncEntities(allEntityIds);
   }, [allEntityIds, syncEntities]);
 
+<<<<<<< HEAD
   const [modelOpen, setModelOpen] = useState<Record<string, boolean>>(() => ({}));
   const isModelOpen = useCallback(
     (modelId: string) => modelOpen[modelId] !== false,
@@ -212,6 +219,8 @@ export function LayersTab() {
     });
   }, [hasOrphaned]);
 
+=======
+>>>>>>> 359b0b9deaec0c8a8dc9868cec299db2e3fefa65
   const viewportId = useActiveViewportId();
   const viewportOptions = useViewOptionsStore(
     (s) => s.optionsByViewportId[viewportId] ?? { physical: true, analytical: false }
