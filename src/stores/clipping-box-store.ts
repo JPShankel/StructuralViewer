@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import type { Group } from 'three';
 
 export type ClippingBoxMode = 'inside' | 'outside';
 
@@ -45,6 +46,8 @@ export interface ClippingBoxStore {
   boxesByViewportId: Record<string, ClippingBoxState | undefined>;
   /** Tracks whether gizmo drag is active per viewport for control gating */
   isGizmoDraggingByViewportId: Record<string, boolean | undefined>;
+  /** Runtime-only pointer to the viewport's model root group used by clipping controller */
+  modelRootByViewportId: Record<string, Group | null | undefined>;
 
   initViewportBox: (viewportId: string) => void;
   deleteViewportBox: (viewportId: string) => void;
@@ -53,6 +56,7 @@ export interface ClippingBoxStore {
   toggleEnabled: (viewportId: string) => void;
   setMode: (viewportId: string, mode: ClippingBoxMode) => void;
   setGizmoDragging: (viewportId: string, dragging: boolean) => void;
+  setModelRoot: (viewportId: string, modelRoot: Group | null) => void;
   setTransform: (
     viewportId: string,
     next: Partial<Pick<ClippingBoxState, 'position' | 'rotation' | 'size'>>
@@ -62,6 +66,7 @@ export interface ClippingBoxStore {
 export const useClippingBoxStore = create<ClippingBoxStore>((set, get) => ({
   boxesByViewportId: {},
   isGizmoDraggingByViewportId: {},
+  modelRootByViewportId: {},
 
   initViewportBox: (viewportId) => {
     if (!viewportId) return;
@@ -77,12 +82,19 @@ export const useClippingBoxStore = create<ClippingBoxStore>((set, get) => ({
     set((s) => {
       const hasBox = !!s.boxesByViewportId[viewportId];
       const hasDragState = viewportId in s.isGizmoDraggingByViewportId;
-      if (!hasBox && !hasDragState) return s;
+      const hasModelRoot = viewportId in s.modelRootByViewportId;
+      if (!hasBox && !hasDragState && !hasModelRoot) return s;
       const next = { ...s.boxesByViewportId };
       const nextDrag = { ...s.isGizmoDraggingByViewportId };
+      const nextModelRoot = { ...s.modelRootByViewportId };
       delete next[viewportId];
       delete nextDrag[viewportId];
-      return { boxesByViewportId: next, isGizmoDraggingByViewportId: nextDrag };
+      delete nextModelRoot[viewportId];
+      return {
+        boxesByViewportId: next,
+        isGizmoDraggingByViewportId: nextDrag,
+        modelRootByViewportId: nextModelRoot,
+      };
     });
   },
 
@@ -125,6 +137,16 @@ export const useClippingBoxStore = create<ClippingBoxStore>((set, get) => ({
       isGizmoDraggingByViewportId: {
         ...s.isGizmoDraggingByViewportId,
         [viewportId]: dragging,
+      },
+    }));
+  },
+
+  setModelRoot: (viewportId, modelRoot) => {
+    if (!viewportId) return;
+    set((s) => ({
+      modelRootByViewportId: {
+        ...s.modelRootByViewportId,
+        [viewportId]: modelRoot,
       },
     }));
   },
