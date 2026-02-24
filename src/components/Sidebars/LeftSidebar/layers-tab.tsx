@@ -648,6 +648,29 @@ export function LayersTab() {
 
   const useVirtualization = flatScrollNodes.length > VIRTUALIZATION_THRESHOLD;
 
+  useEffect(() => {
+    const el = scrollContainerRef.current;
+    if (!el) return;
+    let scrollTime = 0;
+    let rafId: number;
+    const handleScroll = () => {
+      scrollTime = performance.now();
+      cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(function afterPaint() {
+        rafId = requestAnimationFrame(function afterPaint2() {
+          const renderMs = performance.now() - scrollTime;
+          const fps = renderMs > 0 ? 1000 / renderMs : 0;
+          console.log('[LayersTab] scroll render time:', renderMs.toFixed(2), 'ms', 'FPS:', fps.toFixed(1));
+        });
+      });
+    };
+    el.addEventListener('scroll', handleScroll, { passive: true });
+    return () => {
+      el.removeEventListener('scroll', handleScroll);
+      cancelAnimationFrame(rafId);
+    };
+  }, []);
+
   return (
     <div className={styles.layersRoot}>
       <div className={styles.layersTopSection}>
