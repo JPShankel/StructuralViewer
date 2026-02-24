@@ -12,9 +12,6 @@ import styles from '../Shared/sidebar.module.css';
 const DEFAULT_VIEWPORT_ID = 'default';
 const ORPHANED_MODEL_KEY = '__orphaned__';
 
-/** Number of dummy rows added to the layers scroll area for virtual-scrolling performance testing. */
-const TEST_SCROLL_ITEMS = 1100;
-
 /** Below this many scroll nodes we render the list without virtualization. */
 const VIRTUALIZATION_THRESHOLD = 80;
 
@@ -26,8 +23,7 @@ type ScrollNode =
   | { type: 'model-header'; key: string; modelId: string; modelName: string; open: boolean }
   | { type: 'model-block'; key: string; modelId: string }
   | { type: 'orphan-header'; key: string; open: boolean }
-  | { type: 'orphan-block'; key: string }
-  | { type: 'test-row'; key: string; index: number };
+  | { type: 'orphan-block'; key: string };
 
 /** Viewport id used when no active viewport is set (e.g. before workspace has mounted). */
 function useActiveViewportId(): string {
@@ -253,9 +249,6 @@ export function LayersTab() {
       const open = modelOpen[ORPHANED_MODEL_KEY] !== false;
       nodes.push({ type: 'orphan-header', key: ORPHANED_MODEL_KEY, open });
       if (open) nodes.push({ type: 'orphan-block', key: `block-${ORPHANED_MODEL_KEY}` });
-    }
-    for (let i = 0; i < TEST_SCROLL_ITEMS; i++) {
-      nodes.push({ type: 'test-row', key: `test-${i}`, index: i });
     }
     return nodes;
   }, [models, hasOrphaned, modelOpen]);
@@ -587,8 +580,6 @@ export function LayersTab() {
         case 'model-block':
         case 'orphan-block':
           return MODEL_BLOCK_ESTIMATE;
-        case 'test-row':
-          return ROW_HEIGHT;
         default:
           return ROW_HEIGHT;
       }
@@ -641,17 +632,6 @@ export function LayersTab() {
             <div className={styles.layersModelBlockWrap} data-layer-key={node.key} data-layer-type="orphan-block">
               {renderModelBlockInner(ORPHANED_MODEL_KEY, indexByModel![ORPHANED_MODEL_KEY])}
             </div>
-          );
-        case 'test-row':
-          return (
-            <Row
-              key={node.key}
-              indent={0}
-              label={`Test layer ${node.index + 1}`}
-              tabIndex={0}
-              data-layer-key={node.key}
-              data-layer-type="test-row"
-            />
           );
         default:
           return null;
@@ -775,9 +755,6 @@ export function LayersTab() {
                 </div>
               );
             })() : null}
-            {Array.from({ length: TEST_SCROLL_ITEMS }, (_, i) => (
-              <Row key={`test-scroll-${i}`} indent={0} label={`Test layer ${i + 1}`} tabIndex={0} data-layer-key={`test-${i}`} data-layer-type="test-row" />
-            ))}
           </div>
         )}
       </div>
