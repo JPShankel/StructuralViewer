@@ -11,6 +11,9 @@ import styles from '../Shared/sidebar.module.css';
 const DEFAULT_VIEWPORT_ID = 'default';
 const ORPHANED_MODEL_KEY = '__orphaned__';
 
+/** Number of dummy rows added to the layers scroll area for virtual-scrolling performance testing. */
+const TEST_SCROLL_ITEMS = 1100;
+
 /** Viewport id used when no active viewport is set (e.g. before workspace has mounted). */
 function useActiveViewportId(): string {
   const activeViewportTabId = useViewOptionsStore((s) => s.activeViewportTabId);
@@ -581,6 +584,9 @@ export function LayersTab() {
               </div>
             );
           })() : null}
+          {Array.from({ length: TEST_SCROLL_ITEMS }, (_, i) => (
+            <Row key={`test-scroll-${i}`} indent={0} label={`Test layer ${i + 1}`} />
+          ))}
         </div>
       </div>
     </div>
