@@ -18,12 +18,6 @@ function useActiveViewportId(): string {
   return activeViewportTabId ?? DEFAULT_VIEWPORT_ID;
 }
 
-/** Viewport id used when no active viewport is set (e.g. before workspace has mounted). */
-function useActiveViewportId(): string {
-  const activeViewportTabId = useViewOptionsStore((s) => s.activeViewportTabId);
-  return activeViewportTabId ?? DEFAULT_VIEWPORT_ID;
-}
-
 function EyeIcon({ off }: { off: boolean }) {
   // Minimal inline icon (no external deps).
   return (
