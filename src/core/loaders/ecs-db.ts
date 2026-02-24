@@ -126,7 +126,7 @@ export function queryModelsByProjectId(db: Database, projectId: string): HedralD
       return [defaultModelForProject(projectId)];
     }
 
-    return rows.map((r) => ({
+    const mappedRows = rows.map((r) => ({
       id: String(r.id),
       projectId: String(r.projectId),
       name: String(r.name),
@@ -137,6 +137,23 @@ export function queryModelsByProjectId(db: Database, projectId: string): HedralD
       updatedAt: String(r.updatedAt),
       isDeleted: Number(r.isDeleted) !== 0,
     }));
+
+    // Include default model when any entity has NULL model_id so they are not orphaned (queryEntitiesByProjectId assigns DEFAULT_MODEL_ID to those).
+    let includeDefault = false;
+    try {
+      const withNullModel = execAll(
+        db,
+        `SELECT 1 FROM Entities WHERE project_id = ? AND model_id IS NULL AND is_active = 1 LIMIT 1`,
+        [projectId]
+      );
+      includeDefault = withNullModel.length > 0;
+    } catch {
+      includeDefault = true;
+    }
+    if (includeDefault) {
+      return [defaultModelForProject(projectId), ...mappedRows];
+    }
+    return mappedRows;
   } catch {
     return [defaultModelForProject(projectId)];
   }
