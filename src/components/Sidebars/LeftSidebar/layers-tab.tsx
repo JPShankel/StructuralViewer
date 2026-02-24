@@ -10,6 +10,7 @@ import type { HedralDbModelRow } from '@/types/db';
 import styles from '../Shared/sidebar.module.css';
 
 const DEFAULT_VIEWPORT_ID = 'default';
+const ORPHANED_MODEL_KEY = '__orphaned__';
 
 function EyeIcon({ off }: { off: boolean }) {
   // Minimal inline icon (no external deps).
@@ -158,7 +159,7 @@ export function LayersTab() {
     }
     // Add orphaned entities to a special section or default model
     if (Object.keys(orphanedEntities).length > 0) {
-      out['__orphaned__'] = buildLayersIndex(orphanedEntities);
+      out[ORPHANED_MODEL_KEY] = buildLayersIndex(orphanedEntities);
     }
     return out;
   }, [ecsStatus, entitiesByApplicationId, models]);
@@ -195,6 +196,15 @@ export function LayersTab() {
       return next;
     });
   }, [models]);
+
+  const hasOrphaned = indexByModel != null && ORPHANED_MODEL_KEY in indexByModel;
+  useEffect(() => {
+    if (!hasOrphaned) return;
+    setModelOpen((prev) => {
+      if (ORPHANED_MODEL_KEY in prev) return prev;
+      return { ...prev, [ORPHANED_MODEL_KEY]: true };
+    });
+  }, [hasOrphaned]);
 
   const viewportOptions = useViewOptionsStore(
     (s) => s.optionsByViewportId[DEFAULT_VIEWPORT_ID] ?? { physical: true, analytical: false }
@@ -458,14 +468,13 @@ export function LayersTab() {
     </ViewOptionsGroup>
   );
 
-  const renderModelBlock = (model: HedralDbModelRow) => {
-    const idx = indexByModel![model.id];
-    const keyPrefix = `model:${model.id}:`;
+  const renderModelBlockInner = (modelKey: string, idx: LayersIndex) => {
+    const keyPrefix = `model:${modelKey}:`;
     const { unassignedIds, unassignedByType } = getUnassignedForIndex(idx);
     const modelEntityIds = idx.entities.map((e) => e.applicationId);
 
     return (
-      <div key={model.id} className={styles.layersModelBlock}>
+      <div key={modelKey} className={styles.layersModelBlock}>
         {viewOptionsBlock}
         <div className={styles.layersOptionsTreeLabel}>Options Tree</div>
         <div className={styles.selectWrap}>
@@ -506,6 +515,11 @@ export function LayersTab() {
     );
   };
 
+  const renderModelBlock = (model: HedralDbModelRow) => {
+    const idx = indexByModel![model.id];
+    return renderModelBlockInner(model.id, idx);
+  };
+
   return (
     <div className={styles.layersRoot}>
       <div className={styles.layersTopSection}>
@@ -536,6 +550,31 @@ export function LayersTab() {
               </div>
             );
           })}
+          {hasOrphaned ? (() => {
+            const open = isModelOpen(ORPHANED_MODEL_KEY);
+            return (
+              <div key={ORPHANED_MODEL_KEY}>
+                <button
+                  type="button"
+                  className={styles.layersViewOptionsTrigger}
+                  onClick={() => setModelOpenById(ORPHANED_MODEL_KEY, !open)}
+                  aria-expanded={open}
+                >
+                  {open ? (
+                    <GroupChevron open={true} />
+                  ) : (
+                    <GroupChevron open={false} />
+                  )}
+                  <span>Orphaned</span>
+                </button>
+                {open ? (
+                  <div className={styles.layersModelBlockWrap}>
+                    {renderModelBlockInner(ORPHANED_MODEL_KEY, indexByModel![ORPHANED_MODEL_KEY])}
+                  </div>
+                ) : null}
+              </div>
+            );
+          })() : null}
         </div>
       </div>
     </div>
