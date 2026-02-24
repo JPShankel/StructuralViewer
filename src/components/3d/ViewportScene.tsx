@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { View } from '@react-three/drei';
 import * as THREE from 'three';
@@ -13,6 +13,7 @@ import Setup from './Setup/Setup';
 
 function Clipper({ viewportId }: { viewportId: string }) {
   const gl = useThree((s) => s.gl);
+  const invalidate = useThree((s) => s.invalidate);
   const initViewportBox = useClippingBoxStore((s) => s.initViewportBox);
   const setTransform = useClippingBoxStore((s) => s.setTransform);
   const enabled = useClippingBoxStore((s) => s.boxesByViewportId[viewportId]?.enabled ?? false);
@@ -31,11 +32,32 @@ function Clipper({ viewportId }: { viewportId: string }) {
   );
   const modelRootRef = useRef<THREE.Group | null>(null);
   const prevEnabledRef = useRef(false);
+  const enabledRef = useRef(enabled);
   const pendingFitRef = useRef(false);
   const fitRetryFramesRef = useRef(0);
+  const fitInvalidateRafRef = useRef<number | null>(null);
   const modelBoundsRef = useRef(new THREE.Box3());
   const boundsSizeRef = useRef(new THREE.Vector3());
   const boundsCenterRef = useRef(new THREE.Vector3());
+
+  const stopFitInvalidateLoop = useCallback(() => {
+    if (fitInvalidateRafRef.current !== null) {
+      cancelAnimationFrame(fitInvalidateRafRef.current);
+      fitInvalidateRafRef.current = null;
+    }
+  }, []);
+
+  const startFitInvalidateLoop = useCallback(() => {
+    if (fitInvalidateRafRef.current !== null) return;
+    const tick = () => {
+      fitInvalidateRafRef.current = null;
+      if (!enabledRef.current) return;
+      if (!pendingFitRef.current || fitRetryFramesRef.current <= 0) return;
+      invalidate();
+      fitInvalidateRafRef.current = requestAnimationFrame(tick);
+    };
+    fitInvalidateRafRef.current = requestAnimationFrame(tick);
+  }, [invalidate]);
 
   useEffect(() => {
     initViewportBox(viewportId);
@@ -48,17 +70,33 @@ function Clipper({ viewportId }: { viewportId: string }) {
   }, [enabled, gl]);
 
   useEffect(() => {
+    enabledRef.current = enabled;
+    if (!enabled) {
+      stopFitInvalidateLoop();
+    }
+  }, [enabled, stopFitInvalidateLoop]);
+
+  useEffect(() => {
+    return () => {
+      stopFitInvalidateLoop();
+    };
+  }, [stopFitInvalidateLoop]);
+
+  useEffect(() => {
     // Auto-fit once when clipping is enabled so box scale matches current model bounds.
     if (enabled && !prevEnabledRef.current) {
       pendingFitRef.current = true;
       fitRetryFramesRef.current = 90;
+      startFitInvalidateLoop();
+      invalidate();
     }
     if (!enabled) {
       pendingFitRef.current = false;
       fitRetryFramesRef.current = 0;
+      stopFitInvalidateLoop();
     }
     prevEnabledRef.current = enabled;
-  }, [enabled]);
+  }, [enabled, invalidate, startFitInvalidateLoop, stopFitInvalidateLoop]);
 
   useFrame(() => {
     if (!(gl instanceof THREE.WebGLRenderer)) return;
@@ -88,6 +126,7 @@ function Clipper({ viewportId }: { viewportId: string }) {
             );
             pendingFitRef.current = false;
             fitRetryFramesRef.current = 0;
+            stopFitInvalidateLoop();
           }
         }
       }
