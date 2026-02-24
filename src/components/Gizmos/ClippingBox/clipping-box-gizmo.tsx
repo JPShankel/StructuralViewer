@@ -9,12 +9,12 @@ import {
   endLiveClippingDrag,
   setLiveClippingDragObject,
   updateLiveClippingTransform,
-} from '@/core/clipping/ClippingLiveTransform';
+} from './clipping-live-transform';
 import {
   SetClippingTransformCommand,
   type ClippingTransformSnapshot,
   dispatchClippingCommand,
-} from '@/core/clipping/commands';
+} from './clipping-commands';
 
 function useStableEdgesGeometry() {
   return useMemo(() => {

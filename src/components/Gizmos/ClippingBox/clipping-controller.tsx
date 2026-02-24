@@ -2,10 +2,10 @@ import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 
-import { makeClippingPlanesFromBox } from '@/core/clipping/ClippingBoxPlanes';
-import { getLiveClippingTransform } from '@/core/clipping/ClippingLiveTransform';
-import { SetClippingTransformCommand, dispatchClippingCommand } from '@/core/clipping/commands';
 import { useClippingBoxStore } from '@/stores/clipping-box-store';
+import { makeClippingPlanesFromBox } from './clipping-box-planes';
+import { getLiveClippingTransform } from './clipping-live-transform';
+import { SetClippingTransformCommand, dispatchClippingCommand } from './clipping-commands';
 
 export function ClippingController({ viewportId }: { viewportId: string }) {
   const gl = useThree((s) => s.gl);
