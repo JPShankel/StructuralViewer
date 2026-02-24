@@ -660,7 +660,9 @@ export function LayersTab() {
         rafId = requestAnimationFrame(function afterPaint2() {
           const renderMs = performance.now() - scrollTime;
           const fps = renderMs > 0 ? 1000 / renderMs : 0;
-          console.log('[LayersTab] scroll render time:', renderMs.toFixed(2), 'ms', 'FPS:', fps.toFixed(1));
+          if (process.env.NODE_ENV !== 'production') {
+            console.log('[LayersTab] scroll render time:', renderMs.toFixed(2), 'ms', 'FPS:', fps.toFixed(1));
+          }
         });
       });
     };
