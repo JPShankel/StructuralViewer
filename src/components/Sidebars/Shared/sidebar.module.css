@@ -768,6 +768,22 @@ select.dropdown {
   margin-top: 4px;
 }
 
+.layersModelBlockWrap {
+  padding-left: 8px;
+  margin-bottom: 8px;
+}
+
+.layersModelBlock {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.layersModelBlock .layersTreeScroll {
+  flex: 1;
+  min-height: 120px;
+}
+
 .layersTree {
   display: flex;
   flex-direction: column;

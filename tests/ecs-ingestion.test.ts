@@ -4,6 +4,17 @@ import { createEcsStore } from '../src/stores/ecs-store';
 
 // Mock the sqlite layer so this test is stable in Node (no sql.js wasm / Vite asset URL issues).
 vi.mock('../src/core/loaders/ecs-db', () => {
+  const defaultModel = (projectId: string) => ({
+    id: 'default',
+    projectId,
+    name: 'Default',
+    type: 'Structural',
+    description: null,
+    entityStoreId: null,
+    createdAt: '2026-02-04T00:00:00Z',
+    updatedAt: '2026-02-04T00:00:00Z',
+    isDeleted: false,
+  });
   return {
     openSqliteDbFromUrl: vi.fn(async (_dbUrl: string) => {
       return { close: vi.fn() };
@@ -24,6 +35,9 @@ vi.mock('../src/core/loaders/ecs-db', () => {
         },
       ];
     }),
+    queryModelsByProjectId: vi.fn((_db: any, projectId: string) => {
+      return [defaultModel(projectId)];
+    }),
     queryEntitiesByProjectId: vi.fn((_db: any, projectId: string) => {
       if (projectId !== 'p1') return [];
       return [
@@ -31,6 +45,7 @@ vi.mock('../src/core/loaders/ecs-db', () => {
           id: 'hash-1',
           applicationId: 'a1',
           projectId: 'p1',
+          modelId: 'default',
           type: 'Beam',
           jsonData: '{"id":"hash-1"}',
           createdAt: '2026-02-04T00:00:00Z',
@@ -40,6 +55,7 @@ vi.mock('../src/core/loaders/ecs-db', () => {
           id: 'hash-2',
           applicationId: 'a2',
           projectId: 'p1',
+          modelId: 'default',
           type: 'Column',
           jsonData: '{"id":"hash-2"}',
           createdAt: '2026-02-04T00:00:00Z',
@@ -49,6 +65,7 @@ vi.mock('../src/core/loaders/ecs-db', () => {
           id: 'hash-3',
           applicationId: 'a3',
           projectId: 'p1',
+          modelId: 'default',
           type: 'Beam',
           jsonData: '{"id":"hash-3"}',
           createdAt: '2026-02-04T00:00:00Z',
@@ -65,9 +82,8 @@ describe('ECS ingestion (store hydration)', () => {
     // (Per-test mockImplementation overrides should not leak into subsequent tests.)
     vi.clearAllMocks();
 
-    const { openSqliteDbFromUrl, queryProjects, queryEntitiesByProjectId } = await import(
-      '../src/core/loaders/ecs-db'
-    );
+    const { openSqliteDbFromUrl, queryProjects, queryModelsByProjectId, queryEntitiesByProjectId } =
+      await import('../src/core/loaders/ecs-db');
 
     (openSqliteDbFromUrl as any).mockImplementation(async (_dbUrl: string) => {
       return { close: vi.fn() };
@@ -90,6 +106,22 @@ describe('ECS ingestion (store hydration)', () => {
       ];
     });
 
+    (queryModelsByProjectId as any).mockImplementation((_db: any, projectId: string) => {
+      return [
+        {
+          id: 'default',
+          projectId,
+          name: 'Default',
+          type: 'Structural',
+          description: null,
+          entityStoreId: null,
+          createdAt: '2026-02-04T00:00:00Z',
+          updatedAt: '2026-02-04T00:00:00Z',
+          isDeleted: false,
+        },
+      ];
+    });
+
     (queryEntitiesByProjectId as any).mockImplementation((_db: any, projectId: string) => {
       if (projectId !== 'p1') return [];
       return [
@@ -97,6 +129,7 @@ describe('ECS ingestion (store hydration)', () => {
           id: 'hash-1',
           applicationId: 'a1',
           projectId: 'p1',
+          modelId: 'default',
           type: 'Beam',
           jsonData: '{"id":"hash-1"}',
           createdAt: '2026-02-04T00:00:00Z',
@@ -106,6 +139,7 @@ describe('ECS ingestion (store hydration)', () => {
           id: 'hash-2',
           applicationId: 'a2',
           projectId: 'p1',
+          modelId: 'default',
           type: 'Column',
           jsonData: '{"id":"hash-2"}',
           createdAt: '2026-02-04T00:00:00Z',
@@ -115,6 +149,7 @@ describe('ECS ingestion (store hydration)', () => {
           id: 'hash-3',
           applicationId: 'a3',
           projectId: 'p1',
+          modelId: 'default',
           type: 'Beam',
           jsonData: '{"id":"hash-3"}',
           createdAt: '2026-02-04T00:00:00Z',
@@ -183,6 +218,7 @@ describe('ECS ingestion (store hydration)', () => {
             id: 'hash-old',
             applicationId: 'old',
             projectId: 'p1',
+            modelId: 'default',
             type: 'Beam',
             jsonData: '{"id":"hash-old"}',
             createdAt: '2026-02-04T00:00:00Z',
@@ -196,6 +232,7 @@ describe('ECS ingestion (store hydration)', () => {
             id: 'hash-new',
             applicationId: 'new',
             projectId: 'p2',
+            modelId: 'default',
             type: 'Column',
             jsonData: '{"id":"hash-new"}',
             createdAt: '2026-02-04T00:00:00Z',
