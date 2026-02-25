@@ -74,6 +74,7 @@ export function ViewsTab() {
   const activeViewportTabId = useViewOptionsStore((s) => s.activeViewportTabId) ?? DEFAULT_VIEWPORT_ID;
   const getCameraSnapshot = useCameraSnapshotStore((s) => s.getCameraSnapshot);
   const setPendingCameraApply = useCameraSnapshotStore((s) => s.setPendingCameraApply);
+  const requestInvalidate = useCameraSnapshotStore((s) => s.requestInvalidate);
   const optionsByViewportId = useViewOptionsStore((s) => s.optionsByViewportId);
   const setPhysicalForViewport = useViewOptionsStore((s) => s.setPhysicalForViewport);
   const setAnalyticalForViewport = useViewOptionsStore((s) => s.setAnalyticalForViewport);
@@ -159,6 +160,7 @@ export function ViewsTab() {
       if (snapshot.entityVisibility && Object.keys(snapshot.entityVisibility).length > 0) {
         setViewportEntityVisibility(activeViewportTabId, snapshot.entityVisibility);
       }
+      requestInvalidate();
     },
     [
       activeViewportTabId,
@@ -166,6 +168,7 @@ export function ViewsTab() {
       setPhysicalForViewport,
       setAnalyticalForViewport,
       setViewportEntityVisibility,
+      requestInvalidate,
     ]
   );
 

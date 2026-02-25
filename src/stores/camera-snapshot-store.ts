@@ -14,16 +14,21 @@ export interface CameraSnapshotState {
   byViewportId: Record<string, CameraSnapshot>;
   /** When set, the viewport should apply this camera state on next frame (then clear). */
   pendingApplyByViewportId: Record<string, CameraSnapshot>;
+  /** Incremented when a view is applied; canvas subscribes and calls invalidate() so frameloop="demand" runs a frame. */
+  invalidateRequestToken: number;
 
   setCameraSnapshot: (viewportId: string, snapshot: CameraSnapshot) => void;
   getCameraSnapshot: (viewportId: string) => CameraSnapshot | undefined;
   setPendingCameraApply: (viewportId: string, snapshot: CameraSnapshot | null) => void;
   getPendingCameraApply: (viewportId: string) => CameraSnapshot | undefined;
+  /** Call after applying a view so the active viewport re-renders (frameloop="demand"). */
+  requestInvalidate: () => void;
 }
 
 export const useCameraSnapshotStore = create<CameraSnapshotState>((set, get) => ({
   byViewportId: {},
   pendingApplyByViewportId: {},
+  invalidateRequestToken: 0,
 
   setCameraSnapshot: (viewportId, snapshot) =>
     set((s) => ({
@@ -50,4 +55,7 @@ export const useCameraSnapshotStore = create<CameraSnapshotState>((set, get) => 
     }),
 
   getPendingCameraApply: (viewportId) => get().pendingApplyByViewportId[viewportId],
+
+  requestInvalidate: () =>
+    set((s) => ({ invalidateRequestToken: s.invalidateRequestToken + 1 })),
 }));
