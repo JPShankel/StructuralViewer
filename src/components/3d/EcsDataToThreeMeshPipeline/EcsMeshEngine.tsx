@@ -75,7 +75,7 @@ export function EcsMeshEngine({ viewportId }: { viewportId: string }) {
   );
   const physicalEnabled = viewportOptions.physical;
   const analyticalEnabled = viewportOptions.analytical;
-  const entityVisibility = useLayersVisibilityStore((s) => s.entityVisibility);
+  const entityVisibility = useLayersVisibilityStore((s) => s.entityVisibilityByViewport[viewportId] ?? {});
 
   const setSelected = useSelectionStore((s) => s.setSelected);
   const setHovered = useSelectionStore((s) => s.setHovered);

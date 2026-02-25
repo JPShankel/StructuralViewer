@@ -17,15 +17,34 @@ import styles from '../Shared/sidebar.module.css';
  * are stubbed (unavailable without host bridge and Rhino Worker).
  */
 const MOCK_WORKFLOWS = ['Choose a workflow...', 'Analyze Beams', 'Generate Structure', 'Check Design', 'Optimize'];
+const MOCK_MODELS = ['Select model...', 'gemini-2.5-pro', 'gpt-4o-mini', 'claude-3-5-sonnet'];
 
 export function ComputeTab() {
   const [showSteps, setShowSteps] = useState(false);
   const [workflow, setWorkflow] = useState(MOCK_WORKFLOWS[0]);
+  const [model, setModel] = useState(MOCK_MODELS[0]);
 
   return (
     <div className={styles.computeRoot}>
       <div style={leftSidebarWebModeNote}>
         Web mode: workflows run in the host app with Rhino Worker.
+      </div>
+
+      {/* Model Selection */}
+      <div>
+        <label className={styles.labelBlock} style={leftSidebarLabel}>Model</label>
+        <select
+          className={styles.dropdown}
+          value={model}
+          onChange={(e) => setModel(e.target.value)}
+          aria-label="Select model"
+        >
+          {MOCK_MODELS.map((m) => (
+            <option key={m} value={m}>
+              {m}
+            </option>
+          ))}
+        </select>
       </div>
 
       {/* Workflow Selection */}

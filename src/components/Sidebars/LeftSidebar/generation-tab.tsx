@@ -7,6 +7,8 @@ import {
 } from '../Shared/sidebar-styles';
 import styles from '../Shared/sidebar.module.css';
 
+const MOCK_MODELS = ['Select model...', 'gemini-2.5-pro', 'gpt-4o-mini', 'claude-3-5-sonnet'];
+
 /**
  * Built-in Generation tab for the left sidebar (web / standalone mode).
  * Matches the full Generation tab UI presentation; Clear Scene and
@@ -14,11 +16,29 @@ import styles from '../Shared/sidebar.module.css';
  */
 export function GenerationTab() {
   const [expanded, setExpanded] = useState(true);
+  const [model, setModel] = useState(MOCK_MODELS[0]);
 
   return (
     <div className={styles.generationRoot}>
       <div style={leftSidebarWebModeNote}>
         Web mode: structure generation and scene clear run in the host app.
+      </div>
+
+      {/* Model Selection */}
+      <div>
+        <label className={styles.labelBlock} style={leftSidebarLabel}>Model</label>
+        <select
+          className={styles.dropdown}
+          value={model}
+          onChange={(e) => setModel(e.target.value)}
+          aria-label="Select model"
+        >
+          {MOCK_MODELS.map((m) => (
+            <option key={m} value={m}>
+              {m}
+            </option>
+          ))}
+        </select>
       </div>
 
       {/* Clear Scene Button */}
