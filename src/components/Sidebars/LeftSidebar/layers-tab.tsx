@@ -750,30 +750,6 @@ export function LayersTab() {
   /** Virtualization runs over the full flat list (including every entity-row). So 1k+ entities only render visible rows (HEDSWE-150). */
   const useVirtualization = flatScrollNodes.length > VIRTUALIZATION_THRESHOLD;
 
-  useEffect(() => {
-    const el = scrollContainerRef.current;
-    if (!el) return;
-    let scrollTime = 0;
-    let rafId = 0;
-    const handleScroll = () => {
-      scrollTime = performance.now();
-      cancelAnimationFrame(rafId);
-      rafId = requestAnimationFrame(function afterPaint() {
-        rafId = requestAnimationFrame(function afterPaint2() {
-          const renderMs = performance.now() - scrollTime;
-          const fps = renderMs > 0 ? 1000 / renderMs : 0;
-          if (process.env.NODE_ENV !== 'production') {
-            console.log('[LayersTab] scroll render time:', renderMs.toFixed(2), 'ms', 'FPS:', fps.toFixed(1));
-          }
-        });
-      });
-    };
-    el.addEventListener('scroll', handleScroll, { passive: true });
-    return () => {
-      el.removeEventListener('scroll', handleScroll);
-      cancelAnimationFrame(rafId);
-    };
-  }, []);
   return (
     <div className={styles.layersRoot}>
       <div className={styles.layersTopSection}>
