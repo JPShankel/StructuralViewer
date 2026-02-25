@@ -22,6 +22,9 @@ export interface LayersVisibilityState {
   setEntitiesVisible: (viewportId: string, applicationIds: string[], visible: boolean) => void;
   toggleEntityVisible: (viewportId: string, applicationId: string) => void;
 
+  /** Replace the full entity visibility map for a viewport (e.g. when applying a saved view). */
+  setViewportEntityVisibility: (viewportId: string, visibility: Record<string, boolean>) => void;
+
   setExpanded: (groupKey: string, expanded: boolean) => void;
   toggleExpanded: (groupKey: string) => void;
 
@@ -100,6 +103,14 @@ export const useLayersVisibilityStore = create<LayersVisibilityState>((set) => (
         },
       };
     }),
+
+  setViewportEntityVisibility: (viewportId, visibility) =>
+    set((s) => ({
+      entityVisibilityByViewport: {
+        ...s.entityVisibilityByViewport,
+        [viewportId]: { ...visibility },
+      },
+    })),
 
   setExpanded: (groupKey, expanded) => set((s) => ({ ...s, expanded: { ...s.expanded, [groupKey]: expanded } })),
   toggleExpanded: (groupKey) =>

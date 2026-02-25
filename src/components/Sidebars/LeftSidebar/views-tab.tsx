@@ -1,5 +1,9 @@
 import React, { useCallback, useState } from 'react';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { useViewOptionsStore } from '@/contexts/ViewOptionsContext';
+import { useCameraSnapshotStore } from '@/stores/camera-snapshot-store';
+import { useLayersVisibilityStore } from '@/stores/layers-visibility-store';
+import type { ViewItem as ViewItemType } from '@/stores/views-store';
 import { useViewsStore } from '@/stores/views-store';
 import {
   leftSidebarSectionTitle,
@@ -14,29 +18,52 @@ import styles from '../Shared/sidebar.module.css';
 
 function ViewItem({
   view,
+  isSelected,
+  onSelect,
   onEdit,
   onDelete,
 }: {
-  view: { id: string; name: string };
+  view: ViewItemType;
+  isSelected: boolean;
+  onSelect: () => void;
   onEdit: (e: React.MouseEvent) => void;
   onDelete: (e: React.MouseEvent) => void;
 }) {
+  const { background: _bg, ...rowStyle } = leftSidebarListRow;
   return (
-    <div style={leftSidebarListRow} title={view.name}>
+    <div
+      style={{ ...rowStyle, cursor: 'pointer' }}
+      className={`${styles.viewsListRow}${isSelected ? ` ${styles.viewsListRowSelected}` : ''}`}
+      title={view.name}
+      role="button"
+      tabIndex={0}
+      onClick={onSelect}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onSelect();
+        }
+      }}
+      aria-label={`Apply view ${view.name}`}
+      aria-selected={isSelected}
+    >
       <div style={leftSidebarListRowLabel}>{view.name}</div>
-      <button type="button" style={leftSidebarIconButton} onClick={onEdit} aria-label="Edit view" title="Edit view name">
+      <button type="button" style={leftSidebarIconButton} onClick={(e) => { e.stopPropagation(); onEdit(e); }} aria-label="Edit view" title="Edit view name">
         <Pencil size={12} />
       </button>
-      <button type="button" style={leftSidebarIconButton} onClick={onDelete} aria-label="Delete view" title="Delete view">
+      <button type="button" style={leftSidebarIconButton} onClick={(e) => { e.stopPropagation(); onDelete(e); }} aria-label="Delete view" title="Delete view">
         <Trash2 size={12} />
       </button>
     </div>
   );
 }
 
+const DEFAULT_VIEWPORT_ID = 't1';
+
 /**
  * Built-in Views tab for the left sidebar.
- * Lists views from the views store. Supports adding, removing, editing and updating the views list only; no camera tracking or application.
+ * Lists views from the views store. When creating a new view, preserves camera,
+ * physical/analytical options, and entity visibility from the active viewport.
  */
 export function ViewsTab() {
   const views = useViewsStore((s) => s.views);
@@ -44,23 +71,44 @@ export function ViewsTab() {
   const removeView = useViewsStore((s) => s.removeView);
   const updateView = useViewsStore((s) => s.updateView);
 
+  const activeViewportTabId = useViewOptionsStore((s) => s.activeViewportTabId) ?? DEFAULT_VIEWPORT_ID;
+  const getCameraSnapshot = useCameraSnapshotStore((s) => s.getCameraSnapshot);
+  const setPendingCameraApply = useCameraSnapshotStore((s) => s.setPendingCameraApply);
+  const optionsByViewportId = useViewOptionsStore((s) => s.optionsByViewportId);
+  const setPhysicalForViewport = useViewOptionsStore((s) => s.setPhysicalForViewport);
+  const setAnalyticalForViewport = useViewOptionsStore((s) => s.setAnalyticalForViewport);
+  const entityVisibilityByViewport = useLayersVisibilityStore((s) => s.entityVisibilityByViewport);
+  const setViewportEntityVisibility = useLayersVisibilityStore((s) => s.setViewportEntityVisibility);
+
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const [createName, setCreateName] = useState('');
   const [editViewId, setEditViewId] = useState<string | null>(null);
   const [editName, setEditName] = useState('');
   const [deleteViewId, setDeleteViewId] = useState<string | null>(null);
   const [deleteViewName, setDeleteViewName] = useState('');
+  const [selectedViewId, setSelectedViewId] = useState<string | null>(null);
 
   const handleAddClick = useCallback(() => {
     setCreateName('');
     setCreateDialogOpen(true);
   }, []);
 
+  const buildSnapshotFromActiveViewport = useCallback(() => {
+    const camera = getCameraSnapshot(activeViewportTabId);
+    const viewportOptions = optionsByViewportId[activeViewportTabId] ?? { physical: true, analytical: false };
+    const entityVisibility = entityVisibilityByViewport[activeViewportTabId];
+    return {
+      ...(camera && { camera }),
+      viewportOptions,
+      ...(entityVisibility && Object.keys(entityVisibility).length > 0 && { entityVisibility: { ...entityVisibility } }),
+    };
+  }, [activeViewportTabId, getCameraSnapshot, optionsByViewportId, entityVisibilityByViewport]);
+
   const handleCreateConfirm = useCallback(() => {
     const name = createName.trim() || `View ${views.length + 1}`;
-    addView({ name });
+    addView({ name, snapshot: buildSnapshotFromActiveViewport() });
     setCreateDialogOpen(false);
-  }, [createName, addView, views.length]);
+  }, [createName, addView, views.length, buildSnapshotFromActiveViewport]);
 
   const handleEditClick = useCallback((e: React.MouseEvent, viewId: string) => {
     e.stopPropagation();
@@ -74,11 +122,10 @@ export function ViewsTab() {
   const handleEditConfirm = useCallback(() => {
     if (!editViewId) return;
     const name = editName.trim();
-    if (name) {
-      updateView(editViewId, { name });
-    }
+    const snapshot = buildSnapshotFromActiveViewport();
+    updateView(editViewId, { ...(name && { name }), snapshot });
     setEditViewId(null);
-  }, [editViewId, editName, updateView]);
+  }, [editViewId, editName, updateView, buildSnapshotFromActiveViewport]);
 
   const handleDeleteClick = useCallback((e: React.MouseEvent, viewId: string) => {
     e.stopPropagation();
@@ -92,8 +139,35 @@ export function ViewsTab() {
   const handleDeleteConfirm = useCallback(() => {
     if (!deleteViewId) return;
     removeView(deleteViewId);
+    if (selectedViewId === deleteViewId) setSelectedViewId(null);
     setDeleteViewId(null);
-  }, [deleteViewId, removeView]);
+  }, [deleteViewId, removeView, selectedViewId]);
+
+  const handleViewSelect = useCallback(
+    (view: ViewItemType) => {
+      const snapshot = view.snapshot;
+      if (!snapshot) return;
+
+      setSelectedViewId(view.id);
+      if (snapshot.camera) {
+        setPendingCameraApply(activeViewportTabId, snapshot.camera);
+      }
+      if (snapshot.viewportOptions) {
+        setPhysicalForViewport(activeViewportTabId, snapshot.viewportOptions.physical);
+        setAnalyticalForViewport(activeViewportTabId, snapshot.viewportOptions.analytical);
+      }
+      if (snapshot.entityVisibility && Object.keys(snapshot.entityVisibility).length > 0) {
+        setViewportEntityVisibility(activeViewportTabId, snapshot.entityVisibility);
+      }
+    },
+    [
+      activeViewportTabId,
+      setPendingCameraApply,
+      setPhysicalForViewport,
+      setAnalyticalForViewport,
+      setViewportEntityVisibility,
+    ]
+  );
 
   return (
     <div className={styles.viewsRoot}>
@@ -114,6 +188,8 @@ export function ViewsTab() {
             <ViewItem
               key={view.id}
               view={view}
+              isSelected={view.id === selectedViewId}
+              onSelect={() => handleViewSelect(view)}
               onEdit={(e) => handleEditClick(e, view.id)}
               onDelete={(e) => handleDeleteClick(e, view.id)}
             />

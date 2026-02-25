@@ -739,6 +739,22 @@ select.dropdown {
   height: 100%;
 }
 
+.viewsListRow {
+  background: transparent;
+}
+
+.viewsListRow:hover {
+  background: var(--ls-accent-hover);
+}
+
+.viewsListRowSelected {
+  background: var(--ls-accent-soft);
+}
+
+.viewsListRowSelected:hover {
+  background: var(--ls-accent-hover);
+}
+
 /* Layers tab */
 .layersRoot {
   display: flex;
