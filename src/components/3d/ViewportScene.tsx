@@ -2,8 +2,9 @@ import { useCallback } from 'react';
 import { View } from '@react-three/drei';
 import type { Group } from 'three';
 
-import { ClippingBoxGizmo, ClippingController } from '@/components/Gizmos/ClippingBox';
 import { EcsMeshEngine } from '@/components/3d/EcsDataToThreeMeshPipeline/EcsMeshEngine';
+import { ClippingBoxGizmo } from '@/components/3d/clipping-box/clipping-box-gizmo';
+import { ClippingController } from '@/components/3d/clipping-box/clipping-controller';
 import { useClippingBoxStore } from '@/stores/clipping-box-store';
 import Setup from './Setup/Setup';
 

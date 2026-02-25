@@ -927,5 +927,3 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
     </group>
   );
 }
-
-
