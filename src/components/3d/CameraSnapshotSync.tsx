@@ -3,8 +3,8 @@ import { useRef } from 'react';
 import { useCameraSnapshotStore } from '@/stores/camera-snapshot-store';
 
 /**
- * Runs inside each viewport View. Syncs this view's camera to the store for "create view",
- * and applies pending camera snapshots when a view is selected in the views panel.
+ * Runs inside each viewport View. Syncs the full camera transform (position + quaternion)
+ * to the store for "create view", and applies pending snapshots when a view is selected.
  */
 export function CameraSnapshotSync({ viewportId }: { viewportId: string }) {
   const camera = useThree((s) => s.camera);

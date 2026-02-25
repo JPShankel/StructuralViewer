@@ -1,5 +1,9 @@
 import { create } from 'zustand';
 
+/**
+ * Full camera transform: position (world space) and orientation (quaternion).
+ * Used when saving/restoring views so both location and angle are preserved.
+ */
 export type CameraSnapshot = {
   position: [number, number, number];
   quaternion: [number, number, number, number];

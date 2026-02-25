@@ -4,6 +4,7 @@ import type { ViewportGeometryOptions } from './view-options-store';
 
 /** Snapshot of viewport state preserved when creating a view. */
 export interface ViewSnapshot {
+  /** Full camera transform (position + orientation quaternion). */
   camera?: CameraSnapshot;
   viewportOptions?: ViewportGeometryOptions;
   /** Entity applicationId -> visible */
