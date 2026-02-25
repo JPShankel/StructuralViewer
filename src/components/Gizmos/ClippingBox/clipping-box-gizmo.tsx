@@ -456,6 +456,17 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
       axisKey === 'rz'
     );
   };
+  const isScaleHandle = (axisKey: HandleKey | null): axisKey is FaceKey => {
+    return (
+      axisKey === 'px' ||
+      axisKey === 'nx' ||
+      axisKey === 'py' ||
+      axisKey === 'ny' ||
+      axisKey === 'pz' ||
+      axisKey === 'nz'
+    );
+  };
+  const isScaleDragActive = isScaleHandle(activeAxis);
 
   const axisOpacity = (axisKey: HandleKey) => {
     const isFaceHandle =
@@ -555,7 +566,9 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
             clippingPlanes={[]}
           />
         </lineSegments>
-        <group scale={[1 / box.size[0], 1 / box.size[1], 1 / box.size[2]]}>
+        {!isScaleDragActive && (
+          <>
+            <group scale={[1 / box.size[0], 1 / box.size[1], 1 / box.size[2]]}>
           <mesh renderOrder={10000}>
             <boxGeometry args={[CENTER_SIZE, CENTER_SIZE, CENTER_SIZE]} />
             <meshBasicMaterial
@@ -726,8 +739,8 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
               <meshBasicMaterial transparent opacity={0} depthWrite={false} depthTest={false} clippingPlanes={[]} />
             </mesh>
           </group>
-        </group>
-        <group scale={[1 / box.size[0], 1 / box.size[1], 1 / box.size[2]]}>
+            </group>
+            <group scale={[1 / box.size[0], 1 / box.size[1], 1 / box.size[2]]}>
             <group
               onPointerDown={(e) => beginRotateDrag(e, 'x', 'rx')}
               onPointerMove={moveRotateDrag}
@@ -834,7 +847,9 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
                 <meshBasicMaterial transparent opacity={0} depthWrite={false} depthTest={false} clippingPlanes={[]} />
               </mesh>
             </group>
-          </group>
+            </group>
+          </>
+        )}
         <group>
             {scaleFaceConfigs.map((cfg) => (
               <group
