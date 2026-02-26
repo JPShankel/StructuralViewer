@@ -15,6 +15,8 @@ export const sidebarTheme = {
   border: 'oklch(0.3289 0.0092 268.3843)',
   borderSubtle: 'oklch(0.3289 0.0092 268.3843 / 0.2)',
   borderStrong: 'oklch(0.3289 0.0092 268.3843 / 0.5)',
+  /** Light border (foreground tint) for emphasis on dark background. */
+  borderLight: 'oklch(0.9551 0 0 / 0.10)',
   accent: 'oklch(0.2940 0.0130 272.9312)',
   accentSoft: 'oklch(0.3251 0.0214 296.6456 / 0.3)',
   accentHover: 'oklch(0.3251 0.0214 296.6456 / 0.5)',

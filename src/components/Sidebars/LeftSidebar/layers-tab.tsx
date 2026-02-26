@@ -5,6 +5,7 @@ import { useEcsStore } from '@/contexts/ECSContext';
 import { buildLayersIndex } from './layers-index';
 import type { LayersIndex } from './layers-index';
 import { useLayersVisibilityStore, type LayersTreeArrangement } from '@/stores/layers-visibility-store';
+import { useSelectionStore } from '@/stores/selection-store';
 import { useViewOptionsStore } from '@/contexts/ViewOptionsContext';
 import type { HedralDbModelRow } from '@/types/db';
 import styles from '../Shared/sidebar.module.css';
@@ -65,15 +66,33 @@ function Row({
   right,
   onClickLabel,
   muted,
+  isSelected,
+  onMouseEnter,
+  onMouseLeave,
 }: {
   indent: number;
   label: string;
   right?: React.ReactNode;
   onClickLabel?: () => void;
   muted?: boolean;
+  isSelected?: boolean;
+  onMouseEnter?: () => void;
+  onMouseLeave?: () => void;
 }) {
+  const rootClassName = [
+    styles.layersRowRoot,
+    isSelected ? styles.layersRowRootSelected : '',
+    onMouseEnter ? styles.layersRowRootHoverable : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
   return (
-    <div className={styles.layersRowRoot} style={{ paddingLeft: 8 + indent * 14 }}>
+    <div
+      className={rootClassName}
+      style={{ paddingLeft: 8 + indent * 14 }}
+      onMouseEnter={onMouseEnter}
+      onMouseLeave={onMouseLeave}
+    >
       <div
         className={`${styles.layersRowLabel} ${muted ? styles.layersRowLabelMuted : ''} ${onClickLabel ? styles.layersRowLabelClickable : ''}`.trim()}
         onClick={onClickLabel}
@@ -212,6 +231,9 @@ export function LayersTab() {
     });
   }, [hasOrphaned]);
 
+  const selected = useSelectionStore((s) => s.selected);
+  const setSelected = useSelectionStore((s) => s.setSelected);
+  const setHovered = useSelectionStore((s) => s.setHovered);
   const viewportId = useActiveViewportId();
   const viewportOptions = useViewOptionsStore(
     (s) => s.optionsByViewportId[viewportId] ?? { physical: true, analytical: false }
@@ -315,12 +337,17 @@ export function LayersTab() {
     const e = idx.entitiesByApplicationId[appId];
     if (!e) return null;
     const visible = isEntityVisible(appId);
+    const isSelectedEntity = selected?.applicationId === appId;
     return (
       <Row
         key={appId}
         indent={indent}
         label={e.name}
         muted={!visible}
+        isSelected={isSelectedEntity}
+        onClickLabel={() => setSelected({ applicationId: appId, meshKey: appId })}
+        onMouseEnter={() => setHovered({ applicationId: appId, meshKey: appId })}
+        onMouseLeave={() => setHovered(null)}
         right={
           <IconButton
             title={visible ? 'Hide entity' : 'Show entity'}
@@ -483,28 +510,30 @@ export function LayersTab() {
     return (
       <div key={modelKey} className={styles.layersModelBlock}>
         {viewOptionsBlock}
-        <div className={styles.layersOptionsTreeLabel}>Options Tree</div>
-        <div className={styles.selectWrap}>
-          <select
-            className={styles.select}
-            value={arrangement}
-            onChange={(e) => setArrangement(e.target.value as LayersTreeArrangement)}
-            aria-label="Layers tree arrangement"
-          >
-            <option value="by-level">By Level</option>
-            <option value="by-entity-type">By Entity Type</option>
-            <option value="by-category">By Category</option>
-          </select>
-        </div>
-        <div className={styles.layersTreeScroll}>
-          <div className={styles.layersTreeInner}>
-            {idx.entities.length === 0 ? (
-              <div className={styles.layersEmpty}>No entities in this model.</div>
-            ) : arrangement === 'by-level' ? (
-              renderByLevel(keyPrefix, idx, unassignedIds, unassignedByType)
-            ) : (
-              renderByEntityType(keyPrefix, idx)
-            )}
+        <div className={styles.layersOptionsTree}>
+          <div className={styles.layersOptionsTreeLabel}>Options Tree</div>
+          <div className={styles.selectWrap}>
+            <select
+              className={styles.select}
+              value={arrangement}
+              onChange={(e) => setArrangement(e.target.value as LayersTreeArrangement)}
+              aria-label="Layers tree arrangement"
+            >
+              <option value="by-level">By Level</option>
+              <option value="by-entity-type">By Entity Type</option>
+              <option value="by-category">By Category</option>
+            </select>
+          </div>
+          <div className={styles.layersTreeScroll}>
+            <div className={styles.layersTreeInner}>
+              {idx.entities.length === 0 ? (
+                <div className={styles.layersEmpty}>No entities in this model.</div>
+              ) : arrangement === 'by-level' ? (
+                renderByLevel(keyPrefix, idx, unassignedIds, unassignedByType)
+              ) : (
+                renderByEntityType(keyPrefix, idx)
+              )}
+            </div>
           </div>
         </div>
         <div className={styles.layersBottomSection}>
