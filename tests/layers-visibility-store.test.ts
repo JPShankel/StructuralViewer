@@ -18,6 +18,7 @@ describe('layers-visibility-store', () => {
         setExpanded: useLayersVisibilityStore.getState().setExpanded,
         toggleExpanded: useLayersVisibilityStore.getState().toggleExpanded,
         showAll: useLayersVisibilityStore.getState().showAll,
+        clearViewportVisibility: useLayersVisibilityStore.getState().clearViewportVisibility,
       },
       true
     );
@@ -52,6 +53,19 @@ describe('layers-visibility-store', () => {
     s.setEntitiesVisible(VIEWPORT, ['a'], false);
     s.showAll(VIEWPORT);
     expect(useLayersVisibilityStore.getState().entityVisibilityByViewport[VIEWPORT]).toEqual({ a: true, b: true });
+  });
+
+  it('clearViewportVisibility removes viewport entry when tab is closed', () => {
+    const s = useLayersVisibilityStore.getState();
+    s.syncEntities('t1', ['a', 'b']);
+    s.syncEntities('t2', ['a', 'b']);
+    expect(Object.keys(useLayersVisibilityStore.getState().entityVisibilityByViewport)).toEqual(['t1', 't2']);
+
+    s.clearViewportVisibility('t2');
+    expect(Object.keys(useLayersVisibilityStore.getState().entityVisibilityByViewport)).toEqual(['t1']);
+
+    s.clearViewportVisibility('t1');
+    expect(useLayersVisibilityStore.getState().entityVisibilityByViewport).toEqual({});
   });
 });
 

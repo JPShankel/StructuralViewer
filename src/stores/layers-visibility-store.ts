@@ -27,6 +27,9 @@ export interface LayersVisibilityState {
 
   /** Set all entities in the given viewport to visible. */
   showAll: (viewportId: string) => void;
+
+  /** Remove viewport entry when a viewport tab is closed. */
+  clearViewportVisibility: (viewportId: string) => void;
 }
 
 export const useLayersVisibilityStore = create<LayersVisibilityState>((set) => ({
@@ -118,6 +121,13 @@ export const useLayersVisibilityStore = create<LayersVisibilityState>((set) => (
           [viewportId]: next,
         },
       };
+    }),
+
+  clearViewportVisibility: (viewportId) =>
+    set((s) => {
+      if (!Object.prototype.hasOwnProperty.call(s.entityVisibilityByViewport, viewportId)) return s;
+      const { [viewportId]: _removed, ...rest } = s.entityVisibilityByViewport;
+      return { ...s, entityVisibilityByViewport: rest };
     }),
 }));
 
