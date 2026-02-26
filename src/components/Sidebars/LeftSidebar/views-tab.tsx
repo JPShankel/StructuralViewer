@@ -58,8 +58,6 @@ function ViewItem({
   );
 }
 
-const DEFAULT_VIEWPORT_ID = 't1';
-
 /**
  * Built-in Views tab for the left sidebar.
  * Lists views from the views store. When creating a new view, preserves camera,
@@ -71,7 +69,8 @@ export function ViewsTab() {
   const removeView = useViewsStore((s) => s.removeView);
   const updateView = useViewsStore((s) => s.updateView);
 
-  const activeViewportTabId = useViewOptionsStore((s) => s.activeViewportTabId) ?? DEFAULT_VIEWPORT_ID;
+  const activeViewportTabId = useViewOptionsStore((s) => s.activeViewportTabId);
+  const refreshCameraSnapshot = useCameraSnapshotStore((s) => s.refreshCameraSnapshot);
   const getCameraSnapshot = useCameraSnapshotStore((s) => s.getCameraSnapshot);
   const setPendingCameraApply = useCameraSnapshotStore((s) => s.setPendingCameraApply);
   const requestInvalidate = useCameraSnapshotStore((s) => s.requestInvalidate);
@@ -95,6 +94,10 @@ export function ViewsTab() {
   }, []);
 
   const buildSnapshotFromActiveViewport = useCallback(() => {
+    if (!activeViewportTabId) {
+      return undefined;
+    }
+    refreshCameraSnapshot(activeViewportTabId);
     const camera = getCameraSnapshot(activeViewportTabId);
     const viewportOptions = optionsByViewportId[activeViewportTabId] ?? { physical: true, analytical: false };
     const entityVisibility = entityVisibilityByViewport[activeViewportTabId];
@@ -103,13 +106,15 @@ export function ViewsTab() {
       viewportOptions,
       ...(entityVisibility && Object.keys(entityVisibility).length > 0 && { entityVisibility: { ...entityVisibility } }),
     };
-  }, [activeViewportTabId, getCameraSnapshot, optionsByViewportId, entityVisibilityByViewport]);
+  }, [activeViewportTabId, refreshCameraSnapshot, getCameraSnapshot, optionsByViewportId, entityVisibilityByViewport]);
 
   const handleCreateConfirm = useCallback(() => {
+    if (!activeViewportTabId) return;
     const name = createName.trim() || `View ${views.length + 1}`;
-    addView({ name, snapshot: buildSnapshotFromActiveViewport() });
+    const snapshot = buildSnapshotFromActiveViewport();
+    addView({ name, ...(snapshot && { snapshot }) });
     setCreateDialogOpen(false);
-  }, [createName, addView, views.length, buildSnapshotFromActiveViewport]);
+  }, [activeViewportTabId, createName, addView, views.length, buildSnapshotFromActiveViewport]);
 
   const handleEditClick = useCallback((e: React.MouseEvent, viewId: string) => {
     e.stopPropagation();
@@ -121,12 +126,13 @@ export function ViewsTab() {
   }, [views]);
 
   const handleEditConfirm = useCallback(() => {
+    if (!activeViewportTabId) return;
     if (!editViewId) return;
     const name = editName.trim();
     const snapshot = buildSnapshotFromActiveViewport();
-    updateView(editViewId, { ...(name && { name }), snapshot });
+    updateView(editViewId, { ...(name && { name }), ...(snapshot && { snapshot }) });
     setEditViewId(null);
-  }, [editViewId, editName, updateView, buildSnapshotFromActiveViewport]);
+  }, [activeViewportTabId, editViewId, editName, updateView, buildSnapshotFromActiveViewport]);
 
   const handleDeleteClick = useCallback((e: React.MouseEvent, viewId: string) => {
     e.stopPropagation();
@@ -146,6 +152,7 @@ export function ViewsTab() {
 
   const handleViewSelect = useCallback(
     (view: ViewItemType) => {
+      if (!activeViewportTabId) return;
       const snapshot = view.snapshot;
       if (!snapshot) return;
 
@@ -160,6 +167,7 @@ export function ViewsTab() {
       if (snapshot.entityVisibility && Object.keys(snapshot.entityVisibility).length > 0) {
         setViewportEntityVisibility(activeViewportTabId, snapshot.entityVisibility);
       }
+      console.log('requestInvalidate', );
       requestInvalidate();
     },
     [
