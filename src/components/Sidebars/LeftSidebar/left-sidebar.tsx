@@ -34,6 +34,7 @@ import { RendersTab } from './renders-tab';
 import {
   sidebarTheme,
   leftSidebarBorder,
+  leftSidebarBorderStrong,
   leftSidebarSectionTitle,
   leftSidebarHelp,
   leftSidebarKv,
@@ -101,7 +102,8 @@ export function LeftSidebar({
         '--ls-fg': sidebarTheme.foreground,
         '--ls-muted-fg': sidebarTheme.mutedForeground,
         '--ls-border': leftSidebarBorder,
-        '--ls-border-color': sidebarTheme.borderLight,
+        '--ls-border-strong': leftSidebarBorderStrong,
+        '--ls-border-strong-color': sidebarTheme.borderStrong,
         '--ls-radius': `${sidebarTheme.radius}px`,
         '--ls-accent-soft': sidebarTheme.accentSoft,
         '--ls-accent-softer': sidebarTheme.accentSofter,

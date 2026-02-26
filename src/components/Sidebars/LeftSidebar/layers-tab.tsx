@@ -516,7 +516,7 @@ export function LayersTab() {
     return (
       <div key={modelKey} className={styles.layersModelBlock}>
         {viewOptionsBlock}
-        <div className={styles.layersOptionsTree}>
+        <div className={styles.layersOptionsTreeBlock}>
           <div className={styles.layersOptionsTreeLabel}>Options Tree</div>
           <div className={styles.selectWrap}>
             <select

@@ -751,13 +751,18 @@ select.dropdown {
   flex-shrink: 0;
 }
 
-.layersOptionsTree {
-  border: 2px solid var(--ls-border-color);
+.layersOptionsTreeBlock {
+  border: var(--ls-border-strong);
   border-radius: 6px;
   display: flex;
   flex-direction: column;
   min-height: 0;
-  overflow: hidden;
+  flex: 1;
+}
+
+.layersOptionsTreeBlock .layersTreeScroll {
+  flex: 1;
+  min-height: 120px;
 }
 
 .layersOptionsTreeLabel {
@@ -788,11 +793,7 @@ select.dropdown {
   min-height: 0;
 }
 
-.layersModelBlock .layersOptionsTree {
-  flex: 1;
-}
-
-.layersModelBlock .layersOptionsTree .layersTreeScroll {
+.layersModelBlock .layersTreeScroll {
   flex: 1;
   min-height: 120px;
 }
@@ -859,6 +860,8 @@ select.dropdown {
   gap: 8px;
   padding: 6px 8px;
   border-radius: 4px;
+  border: var(--ls-border-strong);
+  box-sizing: border-box;
 }
 
 .layersRowRootSelected {
@@ -872,7 +875,7 @@ select.dropdown {
 }
 
 .layersRowRootHoverable {
-  border: 2px solid var(--ls-border-color);
+  border: 2px solid var(--ls-border-strong-color);
 }
 
 .layersRowRootHoverable:hover {

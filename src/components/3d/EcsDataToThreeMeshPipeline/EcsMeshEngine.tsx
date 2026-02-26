@@ -170,39 +170,33 @@ export function EcsMeshEngine({ viewportId }: { viewportId: string }) {
     return map;
   }, [buckets, entityVisibility]);
 
-  const stableHoveredPick = useMemo(() => {
-    const byKey = hoveredMeshKey ? pickByMeshKey.get(hoveredMeshKey) ?? null : null;
-    if (byKey) return byKey;
-    if (!hoveredTarget?.applicationId) return null;
-    for (const pick of pickByMeshKey.values()) {
-      if (pick.target.applicationId === hoveredTarget.applicationId) return pick;
-    }
-    return null;
-  }, [pickByMeshKey, hoveredMeshKey, hoveredTarget?.applicationId]);
-  const resolvedHoveredMeshKey = stableHoveredPick?.target.meshKey ?? null;
-  const stableSelectedPick = useMemo(() => {
-    const byKey = selectedMeshKey ? pickByMeshKey.get(selectedMeshKey) ?? null : null;
-    if (byKey) return byKey;
-    if (!selectedTarget?.applicationId) return null;
-    for (const pick of pickByMeshKey.values()) {
-      if (pick.target.applicationId === selectedTarget.applicationId) return pick;
-    }
-    return null;
-  }, [pickByMeshKey, selectedMeshKey, selectedTarget?.applicationId]);
-  const resolvedSelectedMeshKey = stableSelectedPick?.target.meshKey ?? null;
+  // Hover from viewport: exact meshKey match. Hover from options list: applicationId only (meshKey === applicationId) -> highlight all meshes for that entity. (Must be before early return to satisfy Rules of Hooks.)
+  const hoveredPicks = useMemo(() => {
+    if (!hoveredTarget) return [];
+    const exact = hoveredMeshKey ? pickByMeshKey.get(hoveredMeshKey) ?? null : null;
+    if (exact) return [exact];
+    const appId = hoveredTarget.applicationId;
+    if (!appId) return [];
+    const picks: Pick[] = [];
+    pickByMeshKey.forEach((pick) => {
+      if (pick.target.applicationId === appId) picks.push(pick);
+    });
+    return picks;
+  }, [hoveredTarget, hoveredMeshKey, pickByMeshKey]);
 
-  useEffect(() => {
-    if (!stableSelectedPick || !selectedTarget) return;
-    if (stableSelectedPick.target.meshKey === selectedTarget.meshKey) return;
-    setSelected(stableSelectedPick.target);
-  }, [stableSelectedPick, selectedTarget, setSelected]);
-
-  useEffect(() => {
-    if (buckets.length === 0) return;
-    if (!selectedTarget) return;
-    if (stableSelectedPick != null) return;
-    setSelected(null);
-  }, [buckets.length, selectedTarget, stableSelectedPick, setSelected]);
+  // Selection from viewport: exact meshKey match. Selection from options list: applicationId only -> highlight all meshes for that entity.
+  const selectedPicks = useMemo(() => {
+    if (!selectedTarget) return [];
+    const exact = selectedMeshKey ? pickByMeshKey.get(selectedMeshKey) ?? null : null;
+    if (exact) return [exact];
+    const appId = selectedTarget.applicationId;
+    if (!appId) return [];
+    const picks: Pick[] = [];
+    pickByMeshKey.forEach((pick) => {
+      if (pick.target.applicationId === appId) picks.push(pick);
+    });
+    return picks;
+  }, [selectedTarget, selectedMeshKey, pickByMeshKey]);
 
   if (buckets.length === 0) return null;
 
@@ -244,13 +238,21 @@ export function EcsMeshEngine({ viewportId }: { viewportId: string }) {
         </group>
       </Bvh>
 
-      {stableHoveredPick && (
-        <HoveredMeshOverlay pick={stableHoveredPick} hoveredMeshKey={resolvedHoveredMeshKey} />
-      )}
+      {hoveredPicks.map((pick) => (
+        <HoveredMeshOverlay
+          key={pick.target.meshKey}
+          pick={pick}
+          hoveredMeshKey={pick.target.meshKey}
+        />
+      ))}
 
-      {stableSelectedPick && (
-        <SelectedMeshOverlay pick={stableSelectedPick} selectedMeshKey={resolvedSelectedMeshKey} />
-      )}
+      {selectedPicks.map((pick) => (
+        <SelectedMeshOverlay
+          key={pick.target.meshKey}
+          pick={pick}
+          selectedMeshKey={pick.target.meshKey}
+        />
+      ))}
     </>
   );
 }
