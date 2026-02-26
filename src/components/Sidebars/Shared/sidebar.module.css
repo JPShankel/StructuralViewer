@@ -868,6 +868,7 @@ select.dropdown {
 
 .layersRowRootViewportHovered {
   border-left: 3px solid var(--ls-primary);
+  background: var(--ls-accent-hover);
 }
 
 .layersRowRootHoverable {
