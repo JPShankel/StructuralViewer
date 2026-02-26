@@ -1,5 +1,5 @@
 import { useFrame, useThree } from '@react-three/fiber';
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { useCameraSnapshotStore } from '@/stores/camera-snapshot-store';
 
 /**
@@ -12,7 +12,14 @@ export function CameraSnapshotSync({ viewportId }: { viewportId: string }) {
   const setCameraSnapshot = useCameraSnapshotStore((s) => s.setCameraSnapshot);
   const getPendingCameraApply = useCameraSnapshotStore((s) => s.getPendingCameraApply);
   const setPendingCameraApply = useCameraSnapshotStore((s) => s.setPendingCameraApply);
+  const invalidateRequestToken = useCameraSnapshotStore((s) => s.invalidateRequestToken);
   const lastSnapshotRef = useRef<string>('');
+
+  // Saved view apply can happen without pointer/camera interaction; in demand mode
+  // this explicit invalidate ensures the viewport renders immediately.
+  useEffect(() => {
+    invalidate();
+  }, [invalidateRequestToken, invalidate]);
 
   useFrame(() => {
     const pending = getPendingCameraApply(viewportId);

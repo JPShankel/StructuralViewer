@@ -1,20 +1,8 @@
-import { Canvas, useThree } from '@react-three/fiber';
+import { Canvas } from '@react-three/fiber';
 import { Stats, View } from '@react-three/drei';
 import { Leva, useControls } from 'leva';
-import { useEffect } from 'react';
 import type { RefObject } from 'react';
-import { useCameraSnapshotStore } from '@/stores/camera-snapshot-store';
 import { useSelectionStore } from '@/stores/selection-store';
-
-/** When a view is applied we request invalidate; this runs inside Canvas and triggers a frame (frameloop="demand"). */
-function InvalidateOnViewApply() {
-  const invalidate = useThree((s) => s.invalidate);
-  const invalidateRequestToken = useCameraSnapshotStore((s) => s.invalidateRequestToken);
-  useEffect(() => {
-    invalidate();
-  }, [invalidateRequestToken, invalidate]);
-  return null;
-}
 
 
 export function WorkspaceCanvasHost({
@@ -78,7 +66,6 @@ export function WorkspaceCanvasHost({
         // This is important for performance.
         frameloop="demand"
       >
-        <InvalidateOnViewApply />
         {performance && (
           // Stats belong on the global Canvas: all views share one WebGL renderer + frame loop,
           // so per-view Stats would mostly duplicate the same numbers.
