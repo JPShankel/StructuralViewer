@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Building2, Trash2, ChevronDown, ChevronRight } from 'lucide-react';
+import { useEcsStore } from '@/contexts/ECSContext';
 import {
   leftSidebarLabel,
   leftSidebarInput,
@@ -14,11 +15,31 @@ import styles from '../Shared/sidebar.module.css';
  */
 export function GenerationTab() {
   const [expanded, setExpanded] = useState(true);
+  const [selectedModelId, setSelectedModelId] = useState('');
+  const models = useEcsStore((s) => s.models);
 
   return (
     <div className={styles.generationRoot}>
       <div style={leftSidebarWebModeNote}>
         Web mode: structure generation and scene clear run in the host app.
+      </div>
+
+      {/* Model Selection */}
+      <div>
+        <label className={styles.labelBlock} style={leftSidebarLabel}>Model</label>
+        <select
+          className={styles.dropdown}
+          value={selectedModelId}
+          onChange={(e) => setSelectedModelId(e.target.value)}
+          aria-label="Select model"
+        >
+          <option value="">{models.length === 0 ? 'No models' : 'Select model...'}</option>
+          {models.map((m) => (
+            <option key={m.id} value={m.id}>
+              {m.name}
+            </option>
+          ))}
+        </select>
       </div>
 
       {/* Clear Scene Button */}
