@@ -67,6 +67,7 @@ function Row({
   onClickLabel,
   muted,
   isSelected,
+  isHoveredFromViewport,
   onMouseEnter,
   onMouseLeave,
 }: {
@@ -76,12 +77,14 @@ function Row({
   onClickLabel?: () => void;
   muted?: boolean;
   isSelected?: boolean;
+  isHoveredFromViewport?: boolean;
   onMouseEnter?: () => void;
   onMouseLeave?: () => void;
 }) {
   const rootClassName = [
     styles.layersRowRoot,
     isSelected ? styles.layersRowRootSelected : '',
+    isHoveredFromViewport ? styles.layersRowRootViewportHovered : '',
     onMouseEnter ? styles.layersRowRootHoverable : '',
   ]
     .filter(Boolean)
@@ -233,6 +236,7 @@ export function LayersTab() {
 
   const selected = useSelectionStore((s) => s.selected);
   const setSelected = useSelectionStore((s) => s.setSelected);
+  const hovered = useSelectionStore((s) => s.hovered);
   const setHovered = useSelectionStore((s) => s.setHovered);
   const viewportId = useActiveViewportId();
   const viewportOptions = useViewOptionsStore(
@@ -338,6 +342,7 @@ export function LayersTab() {
     if (!e) return null;
     const visible = isEntityVisible(appId);
     const isSelectedEntity = selected?.applicationId === appId;
+    const isHoveredFromViewport = hovered?.applicationId === appId;
     return (
       <Row
         key={appId}
@@ -345,6 +350,7 @@ export function LayersTab() {
         label={e.name}
         muted={!visible}
         isSelected={isSelectedEntity}
+        isHoveredFromViewport={isHoveredFromViewport}
         onClickLabel={() => setSelected({ applicationId: appId, meshKey: appId })}
         onMouseEnter={() => setHovered({ applicationId: appId, meshKey: appId })}
         onMouseLeave={() => setHovered(null)}

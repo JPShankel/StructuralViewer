@@ -19,8 +19,11 @@ export const sidebarTheme = {
   borderLight: 'oklch(0.9551 0 0 / 0.10)',
   accent: 'oklch(0.2940 0.0130 272.9312)',
   accentSoft: 'oklch(0.3251 0.0214 296.6456 / 0.3)',
+  accentSofter: 'oklch(0.3251 0.0214 296.6456 / 0.15)',
   accentHover: 'oklch(0.3251 0.0214 296.6456 / 0.5)',
   primary: 'oklch(0.702 0.183 293.541)',
+  /** Bright background for selected layer/entity row in the options tree. */
+  selectedRowBackground: 'oklch(0.702 0.183 293.541 / 0.28)',
   destructive: 'oklch(0.577 0.245 27.325)',
   appBackground: 'oklch(0.2223 0.0060 271.1393)',
   /** Viewport/canvas background; matches app so viewport blends with rest of UI. */
