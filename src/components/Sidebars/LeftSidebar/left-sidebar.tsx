@@ -101,7 +101,6 @@ export function LeftSidebar({
         '--ls-fg': sidebarTheme.foreground,
         '--ls-muted-fg': sidebarTheme.mutedForeground,
         '--ls-border': leftSidebarBorder,
-        '--ls-border-color': sidebarTheme.borderLight,
         '--ls-radius': `${sidebarTheme.radius}px`,
         '--ls-accent-soft': sidebarTheme.accentSoft,
         '--ls-accent': sidebarTheme.accent,

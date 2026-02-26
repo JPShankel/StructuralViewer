@@ -170,41 +170,10 @@ export function EcsMeshEngine({ viewportId }: { viewportId: string }) {
     return map;
   }, [buckets, entityVisibility]);
 
-  const stableHoveredPick = useMemo(() => {
-    const byKey = hoveredMeshKey ? pickByMeshKey.get(hoveredMeshKey) ?? null : null;
-    if (byKey) return byKey;
-    if (!hoveredTarget?.applicationId) return null;
-    for (const pick of pickByMeshKey.values()) {
-      if (pick.target.applicationId === hoveredTarget.applicationId) return pick;
-    }
-    return null;
-  }, [pickByMeshKey, hoveredMeshKey, hoveredTarget?.applicationId]);
-  const resolvedHoveredMeshKey = stableHoveredPick?.target.meshKey ?? null;
-  const stableSelectedPick = useMemo(() => {
-    const byKey = selectedMeshKey ? pickByMeshKey.get(selectedMeshKey) ?? null : null;
-    if (byKey) return byKey;
-    if (!selectedTarget?.applicationId) return null;
-    for (const pick of pickByMeshKey.values()) {
-      if (pick.target.applicationId === selectedTarget.applicationId) return pick;
-    }
-    return null;
-  }, [pickByMeshKey, selectedMeshKey, selectedTarget?.applicationId]);
-  const resolvedSelectedMeshKey = stableSelectedPick?.target.meshKey ?? null;
-
-  useEffect(() => {
-    if (!stableSelectedPick || !selectedTarget) return;
-    if (stableSelectedPick.target.meshKey === selectedTarget.meshKey) return;
-    setSelected(stableSelectedPick.target);
-  }, [stableSelectedPick, selectedTarget, setSelected]);
-
-  useEffect(() => {
-    if (buckets.length === 0) return;
-    if (!selectedTarget) return;
-    if (stableSelectedPick != null) return;
-    setSelected(null);
-  }, [buckets.length, selectedTarget, stableSelectedPick, setSelected]);
-
   if (buckets.length === 0) return null;
+
+  const stableHoveredPick = hoveredMeshKey ? (pickByMeshKey.get(hoveredMeshKey) ?? null) : null;
+  const stableSelectedPick = selectedMeshKey ? (pickByMeshKey.get(selectedMeshKey) ?? null) : null;
 
   // ______ Bucket rendering _____________________________________________________________________________________
   // If the number of instances is greater than the threshold, use instancing.
@@ -245,11 +214,11 @@ export function EcsMeshEngine({ viewportId }: { viewportId: string }) {
       </Bvh>
 
       {stableHoveredPick && (
-        <HoveredMeshOverlay pick={stableHoveredPick} hoveredMeshKey={resolvedHoveredMeshKey} />
+        <HoveredMeshOverlay pick={stableHoveredPick} hoveredMeshKey={hoveredMeshKey} />
       )}
 
       {stableSelectedPick && (
-        <SelectedMeshOverlay pick={stableSelectedPick} selectedMeshKey={resolvedSelectedMeshKey} />
+        <SelectedMeshOverlay pick={stableSelectedPick} selectedMeshKey={selectedMeshKey} />
       )}
     </>
   );
