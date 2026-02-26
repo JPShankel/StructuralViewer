@@ -36,15 +36,12 @@ export const useCameraSnapshotStore = create<CameraSnapshotState>((set, get) => 
   invalidateRequestToken: 0,
 
   setCameraSnapshot: (viewportId, snapshot) =>
-    set((s) => {
-      console.log('setCameraSnapshot WRITE', viewportId, snapshot);
-      return {
-        byViewportId: {
-          ...s.byViewportId,
-          [viewportId]: snapshot,
-        },
-      };
-    }),
+    set((s) => ({
+      byViewportId: {
+        ...s.byViewportId,
+        [viewportId]: snapshot,
+      },
+    })),
 
   getCameraSnapshot: (viewportId) => get().byViewportId[viewportId],
 

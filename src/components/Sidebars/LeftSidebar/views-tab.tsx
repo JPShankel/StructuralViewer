@@ -167,7 +167,6 @@ export function ViewsTab() {
       if (snapshot.entityVisibility && Object.keys(snapshot.entityVisibility).length > 0) {
         setViewportEntityVisibility(activeViewportTabId, snapshot.entityVisibility);
       }
-      console.log('requestInvalidate', );
       requestInvalidate();
     },
     [
