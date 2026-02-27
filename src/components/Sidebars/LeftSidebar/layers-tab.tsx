@@ -1,8 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-<<<<<<< HEAD
 import { useVirtualizer } from '@tanstack/react-virtual';
-=======
->>>>>>> e39a5a3 (debug: benchmark)
 import { Settings } from 'lucide-react';
 
 import { useEcsStore } from '@/contexts/ECSContext';
@@ -753,7 +750,6 @@ export function LayersTab() {
   /** Virtualization runs over the full flat list (including every entity-row). So 1k+ entities only render visible rows (HEDSWE-150). */
   const useVirtualization = flatScrollNodes.length > VIRTUALIZATION_THRESHOLD;
 
-  const scrollContainerRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = scrollContainerRef.current;
     if (!el) return;
@@ -783,7 +779,6 @@ export function LayersTab() {
         <div className={styles.layersOptionsTreeLabel}>Models</div>
       </div>
       <div ref={scrollContainerRef} className={styles.layersTreeScroll}>
-<<<<<<< HEAD
         {useVirtualization ? (
           <div
             className={styles.layersTreeInner}
@@ -806,18 +801,6 @@ export function LayersTab() {
                     width: '100%',
                     transform: `translateY(${virtualRow.start}px)`,
                   }}
-=======
-        <div className={styles.layersTreeInner}>
-          {models.map((model) => {
-            const open = isModelOpen(model.id);
-            return (
-              <div key={model.id}>
-                <button
-                  type="button"
-                  className={styles.layersViewOptionsTrigger}
-                  onClick={() => setModelOpenById(model.id, !open)}
-                  aria-expanded={open}
->>>>>>> e39a5a3 (debug: benchmark)
                 >
                   {renderScrollNode(node)}
                 </div>
