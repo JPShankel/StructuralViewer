@@ -16,16 +16,6 @@ import {
   dispatchClippingCommand,
 } from './clipping-commands';
 
-function useStableEdgesGeometry() {
-  return useMemo(() => {
-    const box = new THREE.BoxGeometry(1, 1, 1);
-    const edges = new THREE.EdgesGeometry(box);
-    // We can dispose the BoxGeometry immediately; EdgesGeometry keeps its own buffer attributes.
-    box.dispose();
-    return edges;
-  }, []);
-}
-
 export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
   type AxisKey = 'x' | 'y' | 'z';
   type FaceKey = 'px' | 'nx' | 'py' | 'ny' | 'pz' | 'nz';
@@ -46,7 +36,12 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
   const groupRef = useRef<THREE.Group>(null);
   const isDraggingRef = useRef(false);
   const dragInvalidateRafRef = useRef<number | null>(null);
-  const edges = useStableEdgesGeometry();
+  const edges = useMemo(() => {
+    const box = new THREE.BoxGeometry(1, 1, 1);
+    const edgesGeometry = new THREE.EdgesGeometry(box);
+    box.dispose();
+    return edgesGeometry;
+  }, []);
   const [hoveredAxis, setHoveredAxis] = useState<HandleKey | null>(null);
   const [activeAxis, setActiveAxis] = useState<HandleKey | null>(null);
   // Scale mode uses explicit face arming: click face first, then drag the dedicated handle.
