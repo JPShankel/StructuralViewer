@@ -7,26 +7,14 @@ import { buildLayersIndex, type LayersIndex } from './layers-index';
 import { useLayersVisibilityStore, type LayersTreeArrangement } from '@/stores/layers-visibility-store';
 import { useViewOptionsStore } from '@/contexts/ViewOptionsContext';
 import styles from '../Shared/sidebar.module.css';
-
-const DEFAULT_VIEWPORT_ID = 'default';
-const ORPHANED_MODEL_KEY = '__orphaned__';
-
-/** Below this many scroll nodes we render the list without virtualization. */
-const VIRTUALIZATION_THRESHOLD = 80;
-
-const ROW_HEIGHT = 32;
-const MODEL_HEADER_HEIGHT = 40;
-
-type ScrollNode =
-  | { type: 'model-header'; key: string; modelId: string; modelName: string; open: boolean }
-  | { type: 'view-options'; key: string; modelId: string }
-  | { type: 'arrangement-selector'; key: string; modelId: string }
-  | { type: 'level-group'; key: string; modelId: string; groupKey: string; levelId: string; levelName: string; indent: number; entityIds: string[] }
-  | { type: 'type-group'; key: string; modelId: string; groupKey: string; typeId: string; indent: number; entityIds: string[]; parentLevelId?: string }
-  | { type: 'entity-row'; key: string; modelId: string; entityId: string; indent: number }
-  | { type: 'empty-message'; key: string; modelId: string; message: string }
-  | { type: 'model-actions'; key: string; modelId: string; entityIds: string[] }
-  | { type: 'orphan-header'; key: string; open: boolean };
+import {
+  DEFAULT_VIEWPORT_ID,
+  getNodeHeight,
+  ORPHANED_MODEL_KEY,
+  VIRTUALIZATION_THRESHOLD,
+} from './layers-tab.util';
+import { buildLayerNodes } from './layers-tab.builders';
+import type { ScrollNode } from './layers-tab.types';
 
 /** Viewport id used when no active viewport is set (e.g. before workspace has mounted). */
 function useActiveViewportId(): string {
@@ -237,210 +225,6 @@ export function LayersTab() {
     });
   }, [hasOrphaned]);
 
-  const flatScrollNodes = useMemo((): ScrollNode[] => {
-    if (!indexByModel) return [];
-
-    const nodes: ScrollNode[] = [];
-
-    const addModelRows = (modelKey: string, idx: LayersIndex, modelName?: string) => {
-      const isOpen = modelOpen[modelKey] !== false;
-
-      // Add model header
-      if (modelName) {
-        nodes.push({ type: 'model-header', key: modelKey, modelId: modelKey, modelName, open: isOpen });
-      } else {
-        nodes.push({ type: 'orphan-header', key: modelKey, open: isOpen });
-      }
-
-      if (!isOpen) return;
-
-      // Add view options
-      nodes.push({ type: 'view-options', key: `${modelKey}-view-options`, modelId: modelKey });
-
-      // Add arrangement selector
-      nodes.push({ type: 'arrangement-selector', key: `${modelKey}-arrangement`, modelId: modelKey });
-
-      const keyPrefix = `model:${modelKey}:`;
-      const { unassignedIds, unassignedByType } = getUnassignedForIndex(idx);
-
-      // If no entities, show empty message
-      if (idx.entities.length === 0) {
-        nodes.push({ type: 'empty-message', key: `${modelKey}-empty`, modelId: modelKey, message: 'No entities in this model.' });
-      } else if (arrangement === 'by-level') {
-        // Render by level
-        if (idx.levels.length === 0) {
-          // Fall back to by-entity-type
-          addEntityTypeRows(modelKey, idx, keyPrefix);
-        } else {
-          // Add level groups
-          for (const lvl of idx.levels) {
-            const levelEntityIds = idx.byLevel[lvl.applicationId] ?? [];
-            const levelKey = keyPrefix + `level:${lvl.applicationId}`;
-            const levelOpen = expanded[levelKey] ?? true;
-
-            nodes.push({
-              type: 'level-group',
-              key: levelKey,
-              modelId: modelKey,
-              groupKey: levelKey,
-              levelId: lvl.applicationId,
-              levelName: lvl.name,
-              indent: 0,
-              entityIds: levelEntityIds,
-            });
-
-            if (levelOpen) {
-              // Add type groups under this level
-              for (const typeId of idx.typeIds) {
-                const k = `${lvl.applicationId}::${typeId}`;
-                const ids = idx.byLevelType[k] ?? [];
-                const typeKey = keyPrefix + `level:${lvl.applicationId}:type:${typeId}`;
-                const typeOpen = expanded[typeKey] ?? false;
-
-                nodes.push({
-                  type: 'type-group',
-                  key: typeKey,
-                  modelId: modelKey,
-                  groupKey: typeKey,
-                  typeId,
-                  indent: 1,
-                  entityIds: ids,
-                  parentLevelId: lvl.applicationId,
-                });
-
-                if (typeOpen) {
-                  // Add entity rows
-                  for (const entityId of ids) {
-                    nodes.push({
-                      type: 'entity-row',
-                      key: `${typeKey}:entity:${entityId}`,
-                      modelId: modelKey,
-                      entityId,
-                      indent: 2,
-                    });
-                  }
-                }
-              }
-            }
-          }
-
-          // Add unassigned section if there are unassigned entities
-          if (unassignedIds.length > 0) {
-            const groupKey = keyPrefix + 'level:__unassigned__';
-            const groupOpen = expanded[groupKey] ?? true;
-
-            nodes.push({
-              type: 'level-group',
-              key: groupKey,
-              modelId: modelKey,
-              groupKey,
-              levelId: '__unassigned__',
-              levelName: 'Unassigned',
-              indent: 0,
-              entityIds: unassignedIds,
-            });
-
-            if (groupOpen) {
-              const sortedTypes = Array.from(unassignedByType.entries()).sort((a, b) => a[0].localeCompare(b[0]));
-              for (const [typeId, ids] of sortedTypes) {
-                const typeKey = keyPrefix + `level:__unassigned__:type:${typeId}`;
-                const typeOpen = expanded[typeKey] ?? false;
-
-                nodes.push({
-                  type: 'type-group',
-                  key: typeKey,
-                  modelId: modelKey,
-                  groupKey: typeKey,
-                  typeId,
-                  indent: 1,
-                  entityIds: ids,
-                  parentLevelId: '__unassigned__',
-                });
-
-                if (typeOpen) {
-                  for (const entityId of ids) {
-                    nodes.push({
-                      type: 'entity-row',
-                      key: `${typeKey}:entity:${entityId}`,
-                      modelId: modelKey,
-                      entityId,
-                      indent: 2,
-                    });
-                  }
-                }
-              }
-            }
-          }
-        }
-      } else {
-        // Render by entity type
-        addEntityTypeRows(modelKey, idx, keyPrefix);
-      }
-
-      // Add model actions (show all button)
-      const modelEntityIds = idx.entities.map((e) => e.applicationId);
-      nodes.push({ type: 'model-actions', key: `${modelKey}-actions`, modelId: modelKey, entityIds: modelEntityIds });
-    };
-
-    const addEntityTypeRows = (modelKey: string, idx: LayersIndex, keyPrefix: string) => {
-      if (idx.typeIds.length === 0) {
-        nodes.push({ type: 'empty-message', key: `${modelKey}-no-entities`, modelId: modelKey, message: 'No entities.' });
-        return;
-      }
-
-      for (const typeId of idx.typeIds) {
-        const ids = idx.byType[typeId] ?? [];
-        const typeKey = keyPrefix + `type:${typeId}`;
-        const typeOpen = expanded[typeKey] ?? true;
-
-        nodes.push({
-          type: 'type-group',
-          key: typeKey,
-          modelId: modelKey,
-          groupKey: typeKey,
-          typeId,
-          indent: 0,
-          entityIds: ids,
-        });
-
-        if (typeOpen) {
-          for (const entityId of ids) {
-            nodes.push({
-              type: 'entity-row',
-              key: `${typeKey}:entity:${entityId}`,
-              modelId: modelKey,
-              entityId,
-              indent: 1,
-            });
-          }
-        }
-      }
-    };
-
-    // Add all models
-    for (const model of models) {
-      const idx = indexByModel[model.id];
-      if (idx) {
-        addModelRows(model.id, idx, model.name);
-      }
-    }
-
-    // Add orphaned section if it exists
-    if (hasOrphaned && indexByModel[ORPHANED_MODEL_KEY]) {
-      addModelRows(ORPHANED_MODEL_KEY, indexByModel[ORPHANED_MODEL_KEY]);
-    }
-
-    return nodes;
-  }, [models, hasOrphaned, modelOpen, indexByModel, arrangement, expanded, getUnassignedForIndex]);
-
-  const viewportOptions = useViewOptionsStore(
-    (s) => s.optionsByViewportId[viewportId] ?? { physical: true, analytical: false }
-  );
-  const setPhysicalForViewport = useViewOptionsStore((s) => s.setPhysicalForViewport);
-  const setAnalyticalForViewport = useViewOptionsStore((s) => s.setAnalyticalForViewport);
-  const physical = viewportOptions.physical;
-  const analytical = viewportOptions.analytical;
-
   function getUnassignedForIndex(idx: LayersIndex) {
     if (idx.levels.length === 0) {
       return { unassignedIds: [] as string[], unassignedByType: new Map<string, string[]>() };
@@ -462,6 +246,36 @@ export function LayersTab() {
     }
     return { unassignedIds, unassignedByType };
   }
+
+  const flatScrollNodes = useMemo(
+    () =>
+      buildLayerNodes({
+        models,
+        indexByModel,
+        modelOpen,
+        arrangement,
+        expanded,
+        getUnassignedForIndex,
+        hasOrphaned,
+      }),
+    [
+      models,
+      indexByModel,
+      modelOpen,
+      arrangement,
+      expanded,
+      getUnassignedForIndex,
+      hasOrphaned,
+    ]
+  );
+
+  const viewportOptions = useViewOptionsStore(
+    (s) => s.optionsByViewportId[viewportId] ?? { physical: true, analytical: false }
+  );
+  const setPhysicalForViewport = useViewOptionsStore((s) => s.setPhysicalForViewport);
+  const setAnalyticalForViewport = useViewOptionsStore((s) => s.setAnalyticalForViewport);
+  const physical = viewportOptions.physical;
+  const analytical = viewportOptions.analytical;
 
   if (ecsStatus !== 'ready') {
     return (
@@ -589,30 +403,8 @@ export function LayersTab() {
   const virtualizer = useVirtualizer({
     count: flatScrollNodes.length,
     getScrollElement: () => scrollContainerRef.current,
-    estimateSize: (index: number) => {
-      const n = flatScrollNodes[index];
-      if (!n) return ROW_HEIGHT;
-      switch (n.type) {
-        case 'model-header':
-        case 'orphan-header':
-          return MODEL_HEADER_HEIGHT;
-        case 'view-options':
-          return 80; // Approximate height for view options block
-        case 'arrangement-selector':
-          return 60; // Approximate height for arrangement selector
-        case 'model-actions':
-          return 50; // Height for show all button
-        case 'empty-message':
-          return 40;
-        case 'level-group':
-        case 'type-group':
-        case 'entity-row':
-          return ROW_HEIGHT;
-        default:
-          return ROW_HEIGHT;
-      }
-    },
-    getItemKey: (index: number) => flatScrollNodes[index].key,
+    estimateSize: (index) => getNodeHeight(flatScrollNodes[index]),
+    getItemKey: (index) => flatScrollNodes[index].key,
   });
 
   const renderScrollNode = useCallback(
