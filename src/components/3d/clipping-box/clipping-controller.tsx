@@ -48,6 +48,7 @@ export function ClippingController({ viewportId }: { viewportId: string }) {
   const managedCloneUuidsRef = useRef(new Set<string>());
   const materialBindingByMeshRef = useRef(new WeakMap<THREE.Mesh, MaterialBinding>());
   const trackedMeshesRef = useRef(new Set<THREE.Mesh>());
+  const warnedUnmanagedMeshUuidsRef = useRef(new Set<string>());
 
   const getDiagnosticsSnapshot = useCallback(() => {
     let bindings = 0;
@@ -71,6 +72,20 @@ export function ClippingController({ viewportId }: { viewportId: string }) {
       console.debug('[ClippingController] lifecycle', reason, getDiagnosticsSnapshot());
     },
     [getDiagnosticsSnapshot, isDev]
+  );
+
+  const warnUnmanagedMaterialOnce = useCallback(
+    (mesh: THREE.Mesh) => {
+      if (!isDev) return;
+      if (warnedUnmanagedMeshUuidsRef.current.has(mesh.uuid)) return;
+      warnedUnmanagedMeshUuidsRef.current.add(mesh.uuid);
+      console.warn('[ClippingController] skipped clipping write for unmanaged material', {
+        viewportId,
+        meshName: mesh.name,
+        meshUuid: mesh.uuid,
+      });
+    },
+    [isDev, viewportId]
   );
 
   const isManagedCloneMaterial = useCallback((material: THREE.Material): boolean => {
@@ -133,6 +148,7 @@ export function ClippingController({ viewportId }: { viewportId: string }) {
   const restoreAndDisposeViewportScopedClippingMaterials = useCallback(() => {
     restoreViewportMaterials();
     disposeViewportMaterialClones();
+    warnedUnmanagedMeshUuidsRef.current.clear();
   }, [disposeViewportMaterialClones, restoreViewportMaterials]);
 
   const ensureViewportScopedMaterial = useCallback(
@@ -334,6 +350,11 @@ export function ClippingController({ viewportId }: { viewportId: string }) {
       ensureViewportScopedMaterial(mesh);
       const { material } = mesh;
       if (!material) return;
+      // Safety: never write clipping state onto non-managed materials.
+      if (!isManagedCloneMaterialLike(material)) {
+        warnUnmanagedMaterialOnce(mesh);
+        return;
+      }
       if (Array.isArray(material)) {
         material.forEach(applyMaterialClipping);
         return;
