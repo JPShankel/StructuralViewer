@@ -83,9 +83,11 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
   const CENTER_SIZE = 1.5;
   const AXIS_HIT_RADIUS = 1.9;
   const AXIS_HIT_LENGTH = AXIS_LENGTH + AXIS_HEAD_HEIGHT;
+  const AXIS_DRAG_HIT_RADIUS = AXIS_HIT_RADIUS * 2;
   const ROTATE_RING_RADIUS = 8.5;
   const ROTATE_RING_TUBE = 0.28;
   const ROTATE_HIT_TUBE = 1.1;
+  const ROTATE_DRAG_HIT_TUBE = ROTATE_HIT_TUBE * 2;
   const SCALE_FACE_OFFSET = 0.5;
   const SCALE_FACE_SIZE = 0.98;
   const SCALE_FACE_HIT_SIZE = 1.08;
@@ -581,11 +583,10 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
           </mesh>
 
           <group
-            onPointerDown={(e) => beginCustomDrag(e, 'x', 'tx')}
             onPointerMove={moveCustomDrag}
             onPointerUp={endCustomDrag}
             onPointerCancel={endCustomDrag}
-            onPointerOut={endCustomDrag}
+            onPointerOut={handleAxisPointerOut('tx')}
             onPointerOver={handleAxisPointerOver('tx')}
           >
             <mesh
@@ -625,24 +626,23 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
               onPointerMove={moveCustomDrag}
               onPointerUp={endCustomDrag}
               onPointerCancel={endCustomDrag}
+              onLostPointerCapture={endCustomDrag}
               onPointerOut={(e) => {
                 handleAxisPointerOut('tx')(e);
-                endCustomDrag(e);
               }}
               onPointerOver={handleAxisPointerOver('tx')}
               renderOrder={10002}
             >
-              <cylinderGeometry args={[AXIS_HIT_RADIUS, AXIS_HIT_RADIUS, AXIS_HIT_LENGTH, 12]} />
+              <cylinderGeometry args={[AXIS_DRAG_HIT_RADIUS, AXIS_DRAG_HIT_RADIUS, AXIS_HIT_LENGTH, 12]} />
               <meshBasicMaterial transparent opacity={0} depthWrite={false} depthTest={false} clippingPlanes={[]} />
             </mesh>
           </group>
 
           <group
-            onPointerDown={(e) => beginCustomDrag(e, 'y', 'ty')}
             onPointerMove={moveCustomDrag}
             onPointerUp={endCustomDrag}
             onPointerCancel={endCustomDrag}
-            onPointerOut={endCustomDrag}
+            onPointerOut={handleAxisPointerOut('ty')}
             onPointerOver={handleAxisPointerOver('ty')}
           >
             <mesh position={[0, AXIS_LENGTH * 0.5, 0]} scale={axisScale('ty')} renderOrder={10000}>
@@ -671,24 +671,23 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
               onPointerMove={moveCustomDrag}
               onPointerUp={endCustomDrag}
               onPointerCancel={endCustomDrag}
+              onLostPointerCapture={endCustomDrag}
               onPointerOut={(e) => {
                 handleAxisPointerOut('ty')(e);
-                endCustomDrag(e);
               }}
               onPointerOver={handleAxisPointerOver('ty')}
               renderOrder={10002}
             >
-              <cylinderGeometry args={[AXIS_HIT_RADIUS, AXIS_HIT_RADIUS, AXIS_HIT_LENGTH, 12]} />
+              <cylinderGeometry args={[AXIS_DRAG_HIT_RADIUS, AXIS_DRAG_HIT_RADIUS, AXIS_HIT_LENGTH, 12]} />
               <meshBasicMaterial transparent opacity={0} depthWrite={false} depthTest={false} clippingPlanes={[]} />
             </mesh>
           </group>
 
           <group
-            onPointerDown={(e) => beginCustomDrag(e, 'z', 'tz')}
             onPointerMove={moveCustomDrag}
             onPointerUp={endCustomDrag}
             onPointerCancel={endCustomDrag}
-            onPointerOut={endCustomDrag}
+            onPointerOut={handleAxisPointerOut('tz')}
             onPointerOver={handleAxisPointerOver('tz')}
           >
             <mesh
@@ -728,25 +727,24 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
               onPointerMove={moveCustomDrag}
               onPointerUp={endCustomDrag}
               onPointerCancel={endCustomDrag}
+              onLostPointerCapture={endCustomDrag}
               onPointerOut={(e) => {
                 handleAxisPointerOut('tz')(e);
-                endCustomDrag(e);
               }}
               onPointerOver={handleAxisPointerOver('tz')}
               renderOrder={10002}
             >
-              <cylinderGeometry args={[AXIS_HIT_RADIUS, AXIS_HIT_RADIUS, AXIS_HIT_LENGTH, 12]} />
+              <cylinderGeometry args={[AXIS_DRAG_HIT_RADIUS, AXIS_DRAG_HIT_RADIUS, AXIS_HIT_LENGTH, 12]} />
               <meshBasicMaterial transparent opacity={0} depthWrite={false} depthTest={false} clippingPlanes={[]} />
             </mesh>
           </group>
             </group>
             <group scale={[1 / box.size[0], 1 / box.size[1], 1 / box.size[2]]}>
             <group
-              onPointerDown={(e) => beginRotateDrag(e, 'x', 'rx')}
               onPointerMove={moveRotateDrag}
               onPointerUp={endCustomDrag}
               onPointerCancel={endCustomDrag}
-              onPointerOut={endCustomDrag}
+              onPointerOut={handleAxisPointerOut('rx')}
               onPointerOver={handleAxisPointerOver('rx')}
             >
               <mesh rotation={[0, Math.PI / 2, 0]} scale={axisScale('rx')} renderOrder={10000}>
@@ -765,24 +763,23 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
                 onPointerMove={moveRotateDrag}
                 onPointerUp={endCustomDrag}
                 onPointerCancel={endCustomDrag}
+                onLostPointerCapture={endCustomDrag}
                 onPointerOut={(e) => {
                   handleAxisPointerOut('rx')(e);
-                  endCustomDrag(e);
                 }}
                 onPointerOver={handleAxisPointerOver('rx')}
                 renderOrder={10002}
               >
-                <torusGeometry args={[ROTATE_RING_RADIUS, ROTATE_HIT_TUBE, 18, 72]} />
+                <torusGeometry args={[ROTATE_RING_RADIUS, ROTATE_DRAG_HIT_TUBE, 18, 72]} />
                 <meshBasicMaterial transparent opacity={0} depthWrite={false} depthTest={false} clippingPlanes={[]} />
               </mesh>
             </group>
 
             <group
-              onPointerDown={(e) => beginRotateDrag(e, 'y', 'ry')}
               onPointerMove={moveRotateDrag}
               onPointerUp={endCustomDrag}
               onPointerCancel={endCustomDrag}
-              onPointerOut={endCustomDrag}
+              onPointerOut={handleAxisPointerOut('ry')}
               onPointerOver={handleAxisPointerOver('ry')}
             >
               <mesh rotation={[Math.PI / 2, 0, 0]} scale={axisScale('ry')} renderOrder={10000}>
@@ -801,24 +798,23 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
                 onPointerMove={moveRotateDrag}
                 onPointerUp={endCustomDrag}
                 onPointerCancel={endCustomDrag}
+                onLostPointerCapture={endCustomDrag}
                 onPointerOut={(e) => {
                   handleAxisPointerOut('ry')(e);
-                  endCustomDrag(e);
                 }}
                 onPointerOver={handleAxisPointerOver('ry')}
                 renderOrder={10002}
               >
-                <torusGeometry args={[ROTATE_RING_RADIUS, ROTATE_HIT_TUBE, 18, 72]} />
+                <torusGeometry args={[ROTATE_RING_RADIUS, ROTATE_DRAG_HIT_TUBE, 18, 72]} />
                 <meshBasicMaterial transparent opacity={0} depthWrite={false} depthTest={false} clippingPlanes={[]} />
               </mesh>
             </group>
 
             <group
-              onPointerDown={(e) => beginRotateDrag(e, 'z', 'rz')}
               onPointerMove={moveRotateDrag}
               onPointerUp={endCustomDrag}
               onPointerCancel={endCustomDrag}
-              onPointerOut={endCustomDrag}
+              onPointerOut={handleAxisPointerOut('rz')}
               onPointerOver={handleAxisPointerOver('rz')}
             >
               <mesh scale={axisScale('rz')} renderOrder={10000}>
@@ -836,14 +832,14 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
                 onPointerMove={moveRotateDrag}
                 onPointerUp={endCustomDrag}
                 onPointerCancel={endCustomDrag}
+                onLostPointerCapture={endCustomDrag}
                 onPointerOut={(e) => {
                   handleAxisPointerOut('rz')(e);
-                  endCustomDrag(e);
                 }}
                 onPointerOver={handleAxisPointerOver('rz')}
                 renderOrder={10002}
               >
-                <torusGeometry args={[ROTATE_RING_RADIUS, ROTATE_HIT_TUBE, 18, 72]} />
+                <torusGeometry args={[ROTATE_RING_RADIUS, ROTATE_DRAG_HIT_TUBE, 18, 72]} />
                 <meshBasicMaterial transparent opacity={0} depthWrite={false} depthTest={false} clippingPlanes={[]} />
               </mesh>
             </group>
