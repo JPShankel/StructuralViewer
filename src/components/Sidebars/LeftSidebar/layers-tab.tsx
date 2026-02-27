@@ -585,6 +585,7 @@ export function LayersTab() {
   };
 
   const scrollContainerRef = useRef<HTMLDivElement>(null);
+  // flatScrollNodes includes every entity-row; virtualization applies to rows, not just model blocks (HEDSWE-150).
   const virtualizer = useVirtualizer({
     count: flatScrollNodes.length,
     getScrollElement: () => scrollContainerRef.current,
