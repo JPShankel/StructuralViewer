@@ -10,7 +10,7 @@ import { useCameraSnapshotStore } from '@/stores/camera-snapshot-store';
 export function CameraSnapshotSync({ viewportId }: { viewportId: string }) {
   const camera = useThree((s) => s.camera);
   const invalidate = useThree((s) => s.invalidate);
-  const setCameraSnapshotReader = useCameraSnapshotStore((s) => s.setCameraSnapshotReader);
+  const registerCameraSnapshotCapture = useCameraSnapshotStore((s) => s.registerCameraSnapshotCapture);
   const setPendingCameraApply = useCameraSnapshotStore((s) => s.setPendingCameraApply);
   const pending = useCameraSnapshotStore((s) => s.getPendingCameraApply(viewportId));
   const invalidateRequestToken = useCameraSnapshotStore((s) => s.invalidateRequestToken);
@@ -22,14 +22,14 @@ export function CameraSnapshotSync({ viewportId }: { viewportId: string }) {
   }, [invalidateRequestToken, invalidate]);
 
   useEffect(() => {
-    setCameraSnapshotReader(viewportId, () => ({
+    registerCameraSnapshotCapture(viewportId, () => ({
       position: [camera.position.x, camera.position.y, camera.position.z],
       quaternion: [camera.quaternion.x, camera.quaternion.y, camera.quaternion.z, camera.quaternion.w],
     }));
     return () => {
-      setCameraSnapshotReader(viewportId, null);
+      registerCameraSnapshotCapture(viewportId, null);
     };
-  }, [camera, setCameraSnapshotReader, viewportId]);
+  }, [camera, registerCameraSnapshotCapture, viewportId]);
 
   useEffect(() => {
     if (!pending) return;
