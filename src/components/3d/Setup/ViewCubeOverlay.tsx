@@ -1,0 +1,296 @@
+import { useEffect, useRef } from 'react';
+import * as THREE from 'three';
+import type { Camera } from 'three';
+import type { ViewportOrbitControlsLike } from '@/stores/viewport-runtime-store';
+
+interface ViewCubeOverlayProps {
+  camera: Camera | null;
+  controls: ViewportOrbitControlsLike | null;
+}
+
+type FaceId = 'front' | 'back' | 'left' | 'right' | 'top' | 'bottom';
+
+const VIEW_CUBE_SIZE = 96;
+const HALF_CUBE_SIZE = 0.5;
+const AXIS_LENGTH = 1.15;
+const AXIS_LABEL_OFFSET = AXIS_LENGTH + 0.14;
+const AXIS_LABEL_SCALE = 1.1;
+const ANIMATION_DURATION_MS = 350;
+
+const FACE_NORMALS: Record<FaceId, THREE.Vector3> = {
+  front: new THREE.Vector3(0, 1, 0),
+  back: new THREE.Vector3(0, -1, 0),
+  left: new THREE.Vector3(-1, 0, 0),
+  right: new THREE.Vector3(1, 0, 0),
+  top: new THREE.Vector3(0, 0, 1),
+  bottom: new THREE.Vector3(0, 0, -1),
+};
+
+const FACE_COLORS: Record<FaceId, number> = {
+  front: 0x8f96ad,
+  back: 0x6c7286,
+  left: 0x8790a8,
+  right: 0x8790a8,
+  top: 0xa0a8c2,
+  bottom: 0x676e82,
+};
+
+const FACE_HOVER_COLORS: Record<FaceId, number> = {
+  front: 0xb8c4ff,
+  back: 0xb8c4ff,
+  left: 0xb8c4ff,
+  right: 0xb8c4ff,
+  top: 0xb8c4ff,
+  bottom: 0xb8c4ff,
+};
+
+const FACE_DIRECTIONS: Record<FaceId, THREE.Vector3> = {
+  front: FACE_NORMALS.front.clone(),
+  back: FACE_NORMALS.back.clone(),
+  left: FACE_NORMALS.left.clone(),
+  right: FACE_NORMALS.right.clone(),
+  top: FACE_NORMALS.top.clone(),
+  bottom: FACE_NORMALS.bottom.clone(),
+};
+
+function easeInOutCubic(t: number): number {
+  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+}
+
+function getTargetUpVector(faceId: FaceId): THREE.Vector3 {
+  if (faceId === 'top') return new THREE.Vector3(0, 1, 0);
+  if (faceId === 'bottom') return new THREE.Vector3(0, -1, 0);
+  return new THREE.Vector3(0, 0, 1);
+}
+
+function createAxesGroup(): { group: THREE.Group; geometry: THREE.BufferGeometry; material: THREE.LineBasicMaterial } {
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute([
+    0, 0, 0, AXIS_LENGTH, 0, 0,
+    0, 0, 0, 0, AXIS_LENGTH, 0,
+    0, 0, 0, 0, 0, AXIS_LENGTH,
+  ], 3));
+  geometry.setAttribute('color', new THREE.Float32BufferAttribute([
+    1, 0, 0, 1, 0.6, 0,
+    0, 1, 0, 0.6, 1, 0,
+    0, 0, 1, 0, 0.6, 1,
+  ], 3));
+  const material = new THREE.LineBasicMaterial({ vertexColors: true, toneMapped: false });
+  const group = new THREE.Group();
+  group.add(new THREE.LineSegments(geometry, material));
+  return { group, geometry, material };
+}
+
+function createAxisLabelSprite(text: 'X' | 'Y' | 'Z', colorHex: string): THREE.Sprite {
+  const canvas = document.createElement('canvas');
+  canvas.width = 64;
+  canvas.height = 64;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    ctx.clearRect(0, 0, 64, 64);
+    ctx.font = '700 36px Inter, Arial, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = 'rgba(8, 10, 18, 0.85)';
+    ctx.strokeText(text, 32, 32);
+    ctx.fillStyle = colorHex;
+    ctx.fillText(text, 32, 32);
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  const material = new THREE.SpriteMaterial({ map: texture, transparent: true, depthTest: false, depthWrite: false, toneMapped: false });
+  const sprite = new THREE.Sprite(material);
+  sprite.scale.set(AXIS_LABEL_SCALE, AXIS_LABEL_SCALE, 1);
+  return sprite;
+}
+
+export function ViewCubeOverlay({ camera, controls }: ViewCubeOverlayProps) {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container || !camera || !controls) return;
+
+    const canvas = document.createElement('canvas');
+    canvas.width = VIEW_CUBE_SIZE;
+    canvas.height = VIEW_CUBE_SIZE;
+    canvas.style.width = '100%';
+    canvas.style.height = '100%';
+    canvas.style.display = 'block';
+    container.appendChild(canvas);
+
+    const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+    renderer.setSize(VIEW_CUBE_SIZE, VIEW_CUBE_SIZE, false);
+    renderer.setClearColor(0x000000, 0);
+
+    const overlayScene = new THREE.Scene();
+    const overlayCamera = new THREE.OrthographicCamera(-1.8, 1.8, 1.8, -1.8, 0.1, 10);
+    overlayCamera.position.set(0, 0, 5);
+
+    const root = new THREE.Group();
+    const cubeGroup = new THREE.Group();
+    const axes = createAxesGroup();
+    const axisLabels = [
+      createAxisLabelSprite('X', '#ff3b3b'),
+      createAxisLabelSprite('Y', '#43d66b'),
+      createAxisLabelSprite('Z', '#3e7bff'),
+    ];
+    axisLabels[0].position.set(AXIS_LABEL_OFFSET, 0, 0);
+    axisLabels[1].position.set(0, AXIS_LABEL_OFFSET, 0);
+    axisLabels[2].position.set(0, 0, AXIS_LABEL_OFFSET);
+    axisLabels.forEach((label) => axes.group.add(label));
+    root.add(cubeGroup);
+    root.add(axes.group);
+    overlayScene.add(root);
+
+    const faces = (Object.keys(FACE_NORMALS) as FaceId[]).map((faceId) => {
+      const material = new THREE.MeshBasicMaterial({ color: FACE_COLORS[faceId], side: THREE.FrontSide, toneMapped: false });
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), material);
+      mesh.userData.faceId = faceId;
+      const normal = FACE_NORMALS[faceId];
+      mesh.position.copy(normal.clone().multiplyScalar(HALF_CUBE_SIZE));
+      mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), normal);
+      cubeGroup.add(mesh);
+      return mesh;
+    });
+
+    const edgesGeometry = new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1));
+    const edgesMaterial = new THREE.LineBasicMaterial({ color: 0xe9eeff, toneMapped: false });
+    cubeGroup.add(new THREE.LineSegments(edgesGeometry, edgesMaterial));
+
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let hoveredFace: FaceId | null = null;
+    let rotateRaf: number | null = null;
+    let animRaf: number | null = null;
+    let hasSynced = false;
+    const currentQ = new THREE.Quaternion();
+    const lastQ = new THREE.Quaternion();
+
+    const render = () => renderer.render(overlayScene, overlayCamera);
+
+    const syncRotation = () => {
+      camera.getWorldQuaternion(currentQ);
+      if (!hasSynced || !currentQ.equals(lastQ)) {
+        hasSynced = true;
+        lastQ.copy(currentQ);
+        root.quaternion.copy(currentQ).invert();
+        render();
+      }
+    };
+
+    const rotationLoop = () => {
+      syncRotation();
+      rotateRaf = requestAnimationFrame(rotationLoop);
+    };
+
+    const setHoveredFace = (faceId: FaceId | null) => {
+      if (hoveredFace === faceId) return;
+      hoveredFace = faceId;
+      for (const face of faces) {
+        const id = face.userData.faceId as FaceId;
+        (face.material as THREE.MeshBasicMaterial).color.setHex(faceId === id ? FACE_HOVER_COLORS[id] : FACE_COLORS[id]);
+      }
+      render();
+    };
+
+    const getFaceAtPoint = (x: number, y: number): FaceId | null => {
+      const rect = canvas.getBoundingClientRect();
+      pointer.x = ((x - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((y - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, overlayCamera);
+      const hit = raycaster.intersectObjects(faces, false)[0];
+      return (hit?.object.userData.faceId as FaceId | undefined) ?? null;
+    };
+
+    const animateToFace = (faceId: FaceId) => {
+      if (animRaf != null) cancelAnimationFrame(animRaf);
+      const startPos = camera.position.clone();
+      const startQ = camera.quaternion.clone();
+      const startUp = camera.up.clone();
+      const target = controls.target.clone();
+      const endPos = target.clone().add(FACE_DIRECTIONS[faceId].clone().multiplyScalar(Math.max(camera.position.distanceTo(target), 0.001)));
+      const endUp = getTargetUpVector(faceId);
+      const tempCamera = new THREE.PerspectiveCamera();
+      tempCamera.position.copy(endPos);
+      tempCamera.up.copy(endUp);
+      tempCamera.lookAt(target);
+      const endQ = tempCamera.quaternion.clone();
+      const startTs = performance.now();
+
+      const step = () => {
+        const t = Math.min(1, (performance.now() - startTs) / ANIMATION_DURATION_MS);
+        const e = easeInOutCubic(t);
+        camera.position.lerpVectors(startPos, endPos, e);
+        camera.quaternion.slerpQuaternions(startQ, endQ, e);
+        camera.up.copy(startUp).lerp(endUp, e).normalize();
+        controls.update();
+        if (t < 1) {
+          animRaf = requestAnimationFrame(step);
+        } else {
+          camera.position.copy(endPos);
+          camera.up.copy(endUp);
+          camera.lookAt(target);
+          controls.update();
+          syncRotation();
+          animRaf = null;
+        }
+      };
+      animRaf = requestAnimationFrame(step);
+    };
+
+    const onMove = (e: MouseEvent) => setHoveredFace(getFaceAtPoint(e.clientX, e.clientY));
+    const onLeave = () => setHoveredFace(null);
+    const onClick = (e: MouseEvent) => {
+      const faceId = getFaceAtPoint(e.clientX, e.clientY);
+      if (faceId) animateToFace(faceId);
+    };
+
+    canvas.addEventListener('mousemove', onMove);
+    canvas.addEventListener('mouseleave', onLeave);
+    canvas.addEventListener('click', onClick);
+    rotateRaf = requestAnimationFrame(rotationLoop);
+
+    return () => {
+      if (rotateRaf != null) cancelAnimationFrame(rotateRaf);
+      if (animRaf != null) cancelAnimationFrame(animRaf);
+      canvas.removeEventListener('mousemove', onMove);
+      canvas.removeEventListener('mouseleave', onLeave);
+      canvas.removeEventListener('click', onClick);
+      if (container.contains(canvas)) container.removeChild(canvas);
+      faces.forEach((face) => {
+        face.geometry.dispose();
+        (face.material as THREE.MeshBasicMaterial).dispose();
+      });
+      edgesGeometry.dispose();
+      edgesMaterial.dispose();
+      axes.geometry.dispose();
+      axes.material.dispose();
+      axisLabels.forEach((label) => {
+        const mat = label.material as THREE.SpriteMaterial;
+        mat.map?.dispose();
+        mat.dispose();
+      });
+      renderer.dispose();
+      renderer.getContext().getExtension('WEBGL_lose_context')?.loseContext();
+    };
+  }, [camera, controls]);
+
+  return (
+    <div
+      ref={containerRef}
+      style={{
+        position: 'absolute',
+        top: 42,
+        right: 10,
+        width: VIEW_CUBE_SIZE,
+        height: VIEW_CUBE_SIZE,
+        zIndex: 10,
+        pointerEvents: 'auto',
+        borderRadius: 8,
+        background: 'rgba(11, 16, 28, 0.18)',
+        backdropFilter: 'blur(1.5px)',
+      }}
+    />
+  );
+}
