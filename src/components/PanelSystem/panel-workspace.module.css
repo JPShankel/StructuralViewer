@@ -23,15 +23,17 @@
   flex-direction: column;
   min-width: 0;
   min-height: 0;
+  box-sizing: border-box;
   border: 1px solid oklch(0.3289 0.0092 268.3843 / 0.2);
   border-radius: 10px;
   overflow: hidden;
   background: rgba(255, 255, 255, 0.02);
 }
 
+/* Active viewport: same 1px border (color only) + inset box-shadow so size stays unchanged (no layout shift) */
 .leafRootActiveViewport {
-  border: 2px solid rgba(110, 168, 255, 0.85);
-  box-shadow: 0 0 0 1px rgba(110, 168, 255, 0.4);
+  border-color: rgba(110, 168, 255, 0.85);
+  box-shadow: inset 0 0 0 1px rgba(110, 168, 255, 0.25);
 }
 
 .leafRootViewportTab {

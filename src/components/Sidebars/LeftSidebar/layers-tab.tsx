@@ -2,8 +2,8 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Settings } from 'lucide-react';
 
 import { useEcsStore } from '@/contexts/ECSContext';
-import { buildLayersIndex } from '@/runtime/ecs/layers-index';
-import type { LayersIndex } from '@/runtime/ecs/layers-index';
+import { buildLayersIndex } from './layers-index';
+import type { LayersIndex } from './layers-index';
 import { useLayersVisibilityStore, type LayersTreeArrangement } from '@/stores/layers-visibility-store';
 import { useViewOptionsStore } from '@/contexts/ViewOptionsContext';
 import type { HedralDbModelRow } from '@/types/db';
@@ -11,6 +11,12 @@ import styles from '../Shared/sidebar.module.css';
 
 const DEFAULT_VIEWPORT_ID = 'default';
 const ORPHANED_MODEL_KEY = '__orphaned__';
+
+/** Viewport id used when no active viewport is set (e.g. before workspace has mounted). */
+function useActiveViewportId(): string {
+  const activeViewportTabId = useViewOptionsStore((s) => s.activeViewportTabId);
+  return activeViewportTabId ?? DEFAULT_VIEWPORT_ID;
+}
 
 function EyeIcon({ off }: { off: boolean }) {
   // Minimal inline icon (no external deps).
@@ -134,7 +140,8 @@ export function LayersTab() {
   const expanded = useLayersVisibilityStore((s) => s.expanded);
   const toggleExpanded = useLayersVisibilityStore((s) => s.toggleExpanded);
 
-  const entityVisibility = useLayersVisibilityStore((s) => s.entityVisibility);
+  const viewportId = useActiveViewportId();
+  const entityVisibility = useLayersVisibilityStore((s) => s.entityVisibilityByViewport[viewportId] ?? {});
   const syncEntities = useLayersVisibilityStore((s) => s.syncEntities);
   const setEntitiesVisible = useLayersVisibilityStore((s) => s.setEntitiesVisible);
   const toggleEntityVisible = useLayersVisibilityStore((s) => s.toggleEntityVisible);
@@ -175,8 +182,8 @@ export function LayersTab() {
 
   useEffect(() => {
     if (allEntityIds.length === 0) return;
-    syncEntities(allEntityIds);
-  }, [allEntityIds, syncEntities]);
+    syncEntities(viewportId, allEntityIds);
+  }, [viewportId, allEntityIds, syncEntities]);
 
   const [modelOpen, setModelOpen] = useState<Record<string, boolean>>(() => ({}));
   const isModelOpen = useCallback(
@@ -207,7 +214,7 @@ export function LayersTab() {
   }, [hasOrphaned]);
 
   const viewportOptions = useViewOptionsStore(
-    (s) => s.optionsByViewportId[DEFAULT_VIEWPORT_ID] ?? { physical: true, analytical: false }
+    (s) => s.optionsByViewportId[viewportId] ?? { physical: true, analytical: false }
   );
   const setPhysicalForViewport = useViewOptionsStore((s) => s.setPhysicalForViewport);
   const setAnalyticalForViewport = useViewOptionsStore((s) => s.setAnalyticalForViewport);
@@ -247,7 +254,7 @@ export function LayersTab() {
                   type="checkbox"
                   className={styles.checkboxInput}
                   checked={physical}
-                  onChange={(e) => setPhysicalForViewport(DEFAULT_VIEWPORT_ID, e.target.checked)}
+                  onChange={(e) => setPhysicalForViewport(viewportId, e.target.checked)}
                 />
                 <span>Physical</span>
               </label>
@@ -256,7 +263,7 @@ export function LayersTab() {
                   type="checkbox"
                   className={styles.checkboxInput}
                   checked={analytical}
-                  onChange={(e) => setAnalyticalForViewport(DEFAULT_VIEWPORT_ID, e.target.checked)}
+                  onChange={(e) => setAnalyticalForViewport(viewportId, e.target.checked)}
                 />
                 <span>Analytical</span>
               </label>
@@ -280,7 +287,7 @@ export function LayersTab() {
                   type="checkbox"
                   className={styles.checkboxInput}
                   checked={physical}
-                  onChange={(e) => setPhysicalForViewport(DEFAULT_VIEWPORT_ID, e.target.checked)}
+                  onChange={(e) => setPhysicalForViewport(viewportId, e.target.checked)}
                 />
                 <span>Physical</span>
               </label>
@@ -289,7 +296,7 @@ export function LayersTab() {
                   type="checkbox"
                   className={styles.checkboxInput}
                   checked={analytical}
-                  onChange={(e) => setAnalyticalForViewport(DEFAULT_VIEWPORT_ID, e.target.checked)}
+                  onChange={(e) => setAnalyticalForViewport(viewportId, e.target.checked)}
                 />
                 <span>Analytical</span>
               </label>
@@ -317,7 +324,7 @@ export function LayersTab() {
         right={
           <IconButton
             title={visible ? 'Hide entity' : 'Show entity'}
-            onClick={() => toggleEntityVisible(appId)}
+            onClick={() => toggleEntityVisible(viewportId, appId)}
           >
             <EyeIcon off={!visible} />
           </IconButton>
@@ -346,7 +353,7 @@ export function LayersTab() {
             </IconButton>
             <IconButton
               title={allVisible ? 'Hide all in group' : 'Show all in group'}
-              onClick={() => setEntitiesVisible(entityIds, !allVisible)}
+              onClick={() => setEntitiesVisible(viewportId, entityIds, !allVisible)}
               disabled={entityIds.length === 0}
             >
               <EyeIcon off={!allVisible} />
@@ -451,7 +458,7 @@ export function LayersTab() {
             type="checkbox"
             className={styles.checkboxInput}
             checked={physical}
-            onChange={(e) => setPhysicalForViewport(DEFAULT_VIEWPORT_ID, e.target.checked)}
+            onChange={(e) => setPhysicalForViewport(viewportId, e.target.checked)}
           />
           <span>Physical</span>
         </label>
@@ -460,7 +467,7 @@ export function LayersTab() {
             type="checkbox"
             className={styles.checkboxInput}
             checked={analytical}
-            onChange={(e) => setAnalyticalForViewport(DEFAULT_VIEWPORT_ID, e.target.checked)}
+            onChange={(e) => setAnalyticalForViewport(viewportId, e.target.checked)}
           />
           <span>Analytical</span>
         </label>
@@ -503,7 +510,7 @@ export function LayersTab() {
         <div className={styles.layersBottomSection}>
           <button
             type="button"
-            onClick={() => setEntitiesVisible(modelEntityIds, true)}
+            onClick={() => setEntitiesVisible(viewportId, modelEntityIds, true)}
             disabled={modelEntityIds.length === 0}
             className={styles.buttonPrimary}
             title="Show all entities in this model"

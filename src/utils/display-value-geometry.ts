@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 import type { EcsInlineMeshDb } from '@/types/ecs';
-import { convertVertexArrayHedralInchesToThreeMeters } from './coordinates';
+import { convertVertexArrayHedralInchesToThreeMeters } from '@/utils/coordinate-utils';
 
 /**
  * DB `mesh.faces` is a legacy triangle list encoding:
@@ -55,5 +55,3 @@ export function buildBufferGeometryFromInlineMeshDb(mesh: EcsInlineMeshDb): THRE
   geom.computeBoundingSphere();
   return geom;
 }
-
-

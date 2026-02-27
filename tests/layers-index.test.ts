@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { buildLayersIndex } from '../src/runtime/ecs/layers-index';
+import { buildLayersIndex } from '../src/components/Sidebars/LeftSidebar/layers-index';
 import type { HedralDbEntityRow } from '../src/types/db';
 
 function row(overrides: Partial<HedralDbEntityRow>): HedralDbEntityRow {

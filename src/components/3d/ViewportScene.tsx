@@ -2,10 +2,16 @@ import { useCallback } from 'react';
 import { View } from '@react-three/drei';
 import type { Group } from 'three';
 
+<<<<<<< HEAD
 import { EcsMeshEngine } from '@/components/3d/EcsDataToThreeMeshPipeline/EcsMeshEngine';
 import { ClippingBoxGizmo } from '@/components/3d/clipping-box/clipping-box-gizmo';
 import { ClippingController } from '@/components/3d/clipping-box/clipping-controller';
 import { useClippingBoxStore } from '@/stores/clipping-box-store';
+=======
+import { CameraSnapshotSync } from './CameraSnapshotSync';
+import Loading from './Setup/Loading';
+import { EcsMeshEngine } from './EcsDataToThreeMeshPipeline/EcsMeshEngine';
+>>>>>>> origin/main
 import Setup from './Setup/Setup';
 
 export default function ViewportScene({ viewportId }: { viewportId: string }) {
@@ -27,6 +33,7 @@ export default function ViewportScene({ viewportId }: { viewportId: string }) {
       // Used to distinguish real viewport views from other elements (e.g. #viewport-container).
       data-viewport-view="true"
     >
+<<<<<<< HEAD
       <Setup viewportId={viewportId} />
       <group name="ecs-model-clipper">
         <group ref={handleModelRootRef}>
@@ -35,6 +42,16 @@ export default function ViewportScene({ viewportId }: { viewportId: string }) {
       </group>
       <ClippingBoxGizmo viewportId={viewportId} />
       <ClippingController viewportId={viewportId} />
+=======
+      {/* <RenderStatsLogger viewportId={viewportId} /> */}
+      <CameraSnapshotSync viewportId={viewportId} />
+      <Setup />
+
+      <Suspense fallback={<Loading />}>
+        {/* Scene objects rendered in this viewport (replicated per <View> by design). */}
+        <EcsMeshEngine viewportId={viewportId} />
+      </Suspense>
+>>>>>>> origin/main
     </View>
   );
 }
