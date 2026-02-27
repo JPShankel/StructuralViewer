@@ -76,13 +76,9 @@ export function EcsMeshEngine({ viewportId }: { viewportId: string }) {
   );
   const physicalEnabled = viewportOptions.physical;
   const analyticalEnabled = viewportOptions.analytical;
-<<<<<<< HEAD
-  const entityVisibility = useLayersVisibilityStore((s) => s.entityVisibility);
+  const entityVisibility = useLayersVisibilityStore((s) => s.entityVisibilityByViewport[viewportId] ?? {});
   // While clipping gizmo is active, mesh picking must be disabled so gizmo handles win pointer intent.
   const disablePicking = useClippingBoxStore((s) => s.boxesByViewportId[viewportId]?.enabled ?? false);
-=======
-  const entityVisibility = useLayersVisibilityStore((s) => s.entityVisibilityByViewport[viewportId] ?? {});
->>>>>>> origin/main
 
   const setSelected = useSelectionStore((s) => s.setSelected);
   const setHovered = useSelectionStore((s) => s.setHovered);
