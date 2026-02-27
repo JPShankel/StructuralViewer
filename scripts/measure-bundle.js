@@ -22,9 +22,3 @@ function sizeKB(file) {
 
 const mainKB = mainEntry ? sizeKB(mainEntry) : '0';
 const tabTotalKB = tabChunks.reduce((sum, f) => sum + Number(sizeKB(f)), 0).toFixed(2);
-
-console.log('\n--- Left sidebar bundle (initial vs lazy tabs) ---');
-console.log('Main entry (initial load):', mainKB, 'kB', mainEntry || '');
-console.log('Lazy tab chunks (loaded on demand):', tabChunks.length, 'chunks, total', tabTotalKB, 'kB');
-console.log('Tab chunks:', tabChunks.map((f) => f.replace(/-[^.]+\.mjs$/, '') + ' ' + sizeKB(f) + ' kB').join(', '));
-console.log('TTI: Measure in host app with Lighthouse or performance.mark when active tab has mounted.\n');

@@ -25,7 +25,6 @@ import {
 } from 'lucide-react';
 import { useEcsStore } from '@/contexts/ECSContext';
 import { TabContentErrorBoundary } from './left-sidebar-error-boundary';
-import { TabLoadingPlaceholder } from './left-sidebar-tab-fallback';
 import {
   sidebarTheme,
   leftSidebarBorder,
@@ -36,13 +35,13 @@ import {
 } from '../Shared/sidebar-styles';
 import styles from '../Shared/sidebar.module.css';
 
-const LayersTab = lazy(() => import('./layers-tab').then((m) => ({ default: m.LayersTab })));
-const ViewsTab = lazy(() => import('./views-tab').then((m) => ({ default: m.ViewsTab })));
-const DesignTab = lazy(() => import('./design-tab').then((m) => ({ default: m.DesignTab })));
-const ComputeTab = lazy(() => import('./compute-tab').then((m) => ({ default: m.ComputeTab })));
-const WorkflowsTab = lazy(() => import('./workflows-tab').then((m) => ({ default: m.WorkflowsTab })));
-const GenerationTab = lazy(() => import('./generation-tab').then((m) => ({ default: m.GenerationTab })));
-const RendersTab = lazy(() => import('./renders-tab').then((m) => ({ default: m.RendersTab })));
+const LayersTab = lazy(() => import('./layers-tab'));
+const ViewsTab = lazy(() => import('./views-tab'));
+const DesignTab = lazy(() => import('./design-tab'));
+const ComputeTab = lazy(() => import('./compute-tab'));
+const WorkflowsTab = lazy(() => import('./workflows-tab'));
+const GenerationTab = lazy(() => import('./generation-tab'));
+const RendersTab = lazy(() => import('./renders-tab'));
 
 type LeftTab = 'views' | 'layers' | 'design' | 'compute' | 'workflows' | 'generation' | 'renders';
 
@@ -212,7 +211,14 @@ export function LeftSidebar({
               }`.trim()}
             >
         <TabContentErrorBoundary tabLabel={LEFT_TABS.find((t) => t.id === tab)?.label ?? tab}>
-          <Suspense fallback={<TabLoadingPlaceholder />}>
+          <Suspense
+            fallback={
+              <div className={styles.tabLoadingFallback}>
+                <div className={styles.title}>Loading…</div>
+                <div className={styles.tabLoadingFallbackHelp}>Loading tab content.</div>
+              </div>
+            }
+          >
             {tab === 'layers' ? (
               <LayersTab />
             ) : tab === 'views' ? (

@@ -7,12 +7,12 @@
 export { HedralViewer } from './components/HedralViewer';
 export type { HedralViewerProps } from './components/HedralViewer';
 export { LeftSidebar } from './components/Sidebars/LeftSidebar/left-sidebar';
-export { ViewsTab } from './components/Sidebars/LeftSidebar/views-tab';
-export { DesignTab } from './components/Sidebars/LeftSidebar/design-tab';
-export { ComputeTab } from './components/Sidebars/LeftSidebar/compute-tab';
-export { WorkflowsTab } from './components/Sidebars/LeftSidebar/workflows-tab';
-export { GenerationTab } from './components/Sidebars/LeftSidebar/generation-tab';
-export { RendersTab } from './components/Sidebars/LeftSidebar/renders-tab';
+export { default as ViewsTab } from './components/Sidebars/LeftSidebar/views-tab';
+export { default as DesignTab } from './components/Sidebars/LeftSidebar/design-tab';
+export { default as ComputeTab } from './components/Sidebars/LeftSidebar/compute-tab';
+export { default as WorkflowsTab } from './components/Sidebars/LeftSidebar/workflows-tab';
+export { default as GenerationTab } from './components/Sidebars/LeftSidebar/generation-tab';
+export { default as RendersTab } from './components/Sidebars/LeftSidebar/renders-tab';
 
 // Host bridge (public embedding surface)
 export {

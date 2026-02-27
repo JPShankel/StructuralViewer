@@ -13,7 +13,7 @@ import styles from '../Shared/sidebar.module.css';
  * Matches the full Generation tab UI presentation; Clear Scene and
  * Generate Structure are stubbed (unavailable without host ECS and structure generator).
  */
-export function GenerationTab() {
+export default function GenerationTab() {
   const [expanded, setExpanded] = useState(true);
   const [selectedModelId, setSelectedModelId] = useState('');
   const models = useEcsStore((s) => s.models);
