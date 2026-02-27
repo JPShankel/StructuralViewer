@@ -96,27 +96,33 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
   const SCALE_DRAG_HIT_LENGTH = AXIS_HIT_LENGTH;
   const SCALE_SELECTED_FACE_OPACITY = 0.2;
   const SCALE_MIN_SIZE = 0.01;
-  const dragPlaneRef = useRef(new THREE.Plane());
-  const dragStartPointRef = useRef(new THREE.Vector3());
-  const dragCurrentPointRef = useRef(new THREE.Vector3());
-  const dragStartGroupPosRef = useRef(new THREE.Vector3());
-  const activeAxisRef = useRef(new THREE.Vector3(1, 0, 0));
-  const dragStartAxisTRef = useRef(0);
-  const dragAxisDeltaRef = useRef(new THREE.Vector3());
-  const rotateCenterWorldRef = useRef(new THREE.Vector3());
-  const rotateStartVectorRef = useRef(new THREE.Vector3());
-  const rotateCurrentVectorRef = useRef(new THREE.Vector3());
-  const rotateAxisWorldRef = useRef(new THREE.Vector3());
-  const rotateStartEulerRef = useRef(new THREE.Vector3());
-  const rotateCrossRef = useRef(new THREE.Vector3());
-  const activeRotateAxisKeyRef = useRef<AxisKey>('x');
-  const scaleStartCenterRef = useRef(new THREE.Vector3());
-  const scaleStartSizeRef = useRef(new THREE.Vector3());
-  const scaleStartFacePointRef = useRef(new THREE.Vector3());
-  const scaleCurrentFacePointRef = useRef(new THREE.Vector3());
-  const scaleFaceNormalWorldRef = useRef(new THREE.Vector3());
-  const activeScaleAxisIndexRef = useRef<0 | 1 | 2>(0);
-  const scaleDeltaRef = useRef(new THREE.Vector3());
+  const dragStateRef = useRef({
+    plane: new THREE.Plane(),
+    startPoint: new THREE.Vector3(),
+    currentPoint: new THREE.Vector3(),
+    startGroupPos: new THREE.Vector3(),
+    axis: new THREE.Vector3(1, 0, 0),
+    startAxisT: 0,
+    axisDelta: new THREE.Vector3(),
+  });
+  const rotateStateRef = useRef({
+    centerWorld: new THREE.Vector3(),
+    startVector: new THREE.Vector3(),
+    currentVector: new THREE.Vector3(),
+    axisWorld: new THREE.Vector3(),
+    startEuler: new THREE.Vector3(),
+    cross: new THREE.Vector3(),
+    activeAxisKey: 'x' as AxisKey,
+  });
+  const scaleStateRef = useRef({
+    startCenter: new THREE.Vector3(),
+    startSize: new THREE.Vector3(),
+    startFacePoint: new THREE.Vector3(),
+    currentFacePoint: new THREE.Vector3(),
+    faceNormalWorld: new THREE.Vector3(),
+    activeAxisIndex: 0 as 0 | 1 | 2,
+    delta: new THREE.Vector3(),
+  });
   // Snapshot captured at drag start; used as command "before" state on commit.
   const dragStartTransformRef = useRef<ClippingTransformSnapshot | null>(null);
 
@@ -167,7 +173,7 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
   };
 
   const projectToAxis = (point: THREE.Vector3, origin: THREE.Vector3, axis: THREE.Vector3): number => {
-    return dragAxisDeltaRef.current.copy(point).sub(origin).dot(axis);
+    return dragStateRef.current.axisDelta.copy(point).sub(origin).dot(axis);
   };
 
   useEffect(() => {
@@ -185,7 +191,7 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
   }, [box?.enabled]);
 
   const setAxisByKey = (axisKey: AxisKey) => {
-    const axis = activeAxisRef.current;
+    const axis = dragStateRef.current.axis;
     if (axisKey === 'x') {
       axis.set(1, 0, 0);
       return;
@@ -225,17 +231,17 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
     setActiveAxis(highlightKey);
     setHoveredAxis(highlightKey);
     isDraggingRef.current = true;
-    dragStartGroupPosRef.current.copy(g.position);
+    dragStateRef.current.startGroupPos.copy(g.position);
     const cameraForward = new THREE.Vector3();
     e.camera.getWorldDirection(cameraForward);
-    dragPlaneRef.current.setFromNormalAndCoplanarPoint(cameraForward, e.point);
-    if (!e.ray.intersectPlane(dragPlaneRef.current, dragStartPointRef.current)) {
-      dragStartPointRef.current.copy(e.point);
+    dragStateRef.current.plane.setFromNormalAndCoplanarPoint(cameraForward, e.point);
+    if (!e.ray.intersectPlane(dragStateRef.current.plane, dragStateRef.current.startPoint)) {
+      dragStateRef.current.startPoint.copy(e.point);
     }
-    dragStartAxisTRef.current = projectToAxis(
-      dragStartPointRef.current,
-      dragStartGroupPosRef.current,
-      activeAxisRef.current
+    dragStateRef.current.startAxisT = projectToAxis(
+      dragStateRef.current.startPoint,
+      dragStateRef.current.startGroupPos,
+      dragStateRef.current.axis
     );
     const initial = readTransform();
     if (initial) {
@@ -255,10 +261,16 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
     e.stopPropagation();
     const g = groupRef.current;
     if (!g) return;
-    if (!e.ray.intersectPlane(dragPlaneRef.current, dragCurrentPointRef.current)) return;
-    const t = projectToAxis(dragCurrentPointRef.current, dragStartGroupPosRef.current, activeAxisRef.current);
-    const delta = t - dragStartAxisTRef.current;
-    g.position.copy(dragStartGroupPosRef.current).add(dragAxisDeltaRef.current.copy(activeAxisRef.current).multiplyScalar(delta));
+    if (!e.ray.intersectPlane(dragStateRef.current.plane, dragStateRef.current.currentPoint)) return;
+    const t = projectToAxis(
+      dragStateRef.current.currentPoint,
+      dragStateRef.current.startGroupPos,
+      dragStateRef.current.axis
+    );
+    const delta = t - dragStateRef.current.startAxisT;
+    g.position.copy(dragStateRef.current.startGroupPos).add(
+      dragStateRef.current.axisDelta.copy(dragStateRef.current.axis).multiplyScalar(delta)
+    );
     g.updateMatrixWorld(true);
     const next = readTransform();
     if (next) updateLiveClippingTransform(viewportId, next);
@@ -277,20 +289,23 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
     setAxisByKey(axisKey);
     setActiveAxis(highlightKey);
     setHoveredAxis(highlightKey);
-    activeRotateAxisKeyRef.current = axisKey;
+    rotateStateRef.current.activeAxisKey = axisKey;
     isDraggingRef.current = true;
-    rotateStartEulerRef.current.set(g.rotation.x, g.rotation.y, g.rotation.z);
-    g.getWorldPosition(rotateCenterWorldRef.current);
-    rotateAxisWorldRef.current.copy(activeAxisRef.current).applyQuaternion(g.quaternion).normalize();
-    dragPlaneRef.current.setFromNormalAndCoplanarPoint(rotateAxisWorldRef.current, rotateCenterWorldRef.current);
-    if (!e.ray.intersectPlane(dragPlaneRef.current, dragStartPointRef.current)) {
-      dragStartPointRef.current.copy(e.point);
+    rotateStateRef.current.startEuler.set(g.rotation.x, g.rotation.y, g.rotation.z);
+    g.getWorldPosition(rotateStateRef.current.centerWorld);
+    rotateStateRef.current.axisWorld.copy(dragStateRef.current.axis).applyQuaternion(g.quaternion).normalize();
+    dragStateRef.current.plane.setFromNormalAndCoplanarPoint(
+      rotateStateRef.current.axisWorld,
+      rotateStateRef.current.centerWorld
+    );
+    if (!e.ray.intersectPlane(dragStateRef.current.plane, dragStateRef.current.startPoint)) {
+      dragStateRef.current.startPoint.copy(e.point);
     }
-    rotateStartVectorRef.current.copy(dragStartPointRef.current).sub(rotateCenterWorldRef.current);
-    if (rotateStartVectorRef.current.lengthSq() < 1e-8) {
-      rotateStartVectorRef.current.copy(activeAxisRef.current);
+    rotateStateRef.current.startVector.copy(dragStateRef.current.startPoint).sub(rotateStateRef.current.centerWorld);
+    if (rotateStateRef.current.startVector.lengthSq() < 1e-8) {
+      rotateStateRef.current.startVector.copy(dragStateRef.current.axis);
     }
-    rotateStartVectorRef.current.normalize();
+    rotateStateRef.current.startVector.normalize();
 
     const initial = readTransform();
     if (initial) {
@@ -310,19 +325,23 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
     e.stopPropagation();
     const g = groupRef.current;
     if (!g) return;
-    if (!e.ray.intersectPlane(dragPlaneRef.current, dragCurrentPointRef.current)) return;
-    rotateCurrentVectorRef.current.copy(dragCurrentPointRef.current).sub(rotateCenterWorldRef.current);
-    if (rotateCurrentVectorRef.current.lengthSq() < 1e-8) return;
-    rotateCurrentVectorRef.current.normalize();
+    if (!e.ray.intersectPlane(dragStateRef.current.plane, dragStateRef.current.currentPoint)) return;
+    rotateStateRef.current.currentVector
+      .copy(dragStateRef.current.currentPoint)
+      .sub(rotateStateRef.current.centerWorld);
+    if (rotateStateRef.current.currentVector.lengthSq() < 1e-8) return;
+    rotateStateRef.current.currentVector.normalize();
     const signedAngle = Math.atan2(
-      rotateAxisWorldRef.current.dot(
-        rotateCrossRef.current.copy(rotateStartVectorRef.current).cross(rotateCurrentVectorRef.current)
+      rotateStateRef.current.axisWorld.dot(
+        rotateStateRef.current.cross
+          .copy(rotateStateRef.current.startVector)
+          .cross(rotateStateRef.current.currentVector)
       ),
-      rotateStartVectorRef.current.dot(rotateCurrentVectorRef.current)
+      rotateStateRef.current.startVector.dot(rotateStateRef.current.currentVector)
     );
 
-    const startEuler = rotateStartEulerRef.current;
-    const axisKey = activeRotateAxisKeyRef.current;
+    const startEuler = rotateStateRef.current.startEuler;
+    const axisKey = rotateStateRef.current.activeAxisKey;
     if (axisKey === 'x') g.rotation.set(startEuler.x + signedAngle, startEuler.y, startEuler.z);
     if (axisKey === 'y') g.rotation.set(startEuler.x, startEuler.y + signedAngle, startEuler.z);
     if (axisKey === 'z') g.rotation.set(startEuler.x, startEuler.y, startEuler.z + signedAngle);
@@ -344,16 +363,16 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
     setActiveAxis(faceKey);
     setHoveredAxis(faceKey);
     isDraggingRef.current = true;
-    scaleStartCenterRef.current.copy(g.position);
-    scaleStartSizeRef.current.set(g.scale.x, g.scale.y, g.scale.z);
-    activeScaleAxisIndexRef.current = axisKey === 'x' ? 0 : axisKey === 'y' ? 1 : 2;
-    scaleFaceNormalWorldRef.current.copy(localNormal).applyQuaternion(g.quaternion).normalize();
+    scaleStateRef.current.startCenter.copy(g.position);
+    scaleStateRef.current.startSize.set(g.scale.x, g.scale.y, g.scale.z);
+    scaleStateRef.current.activeAxisIndex = axisKey === 'x' ? 0 : axisKey === 'y' ? 1 : 2;
+    scaleStateRef.current.faceNormalWorld.copy(localNormal).applyQuaternion(g.quaternion).normalize();
 
     const cameraForward = new THREE.Vector3();
     e.camera.getWorldDirection(cameraForward);
-    dragPlaneRef.current.setFromNormalAndCoplanarPoint(cameraForward, e.point);
-    if (!e.ray.intersectPlane(dragPlaneRef.current, scaleStartFacePointRef.current)) {
-      scaleStartFacePointRef.current.copy(e.point);
+    dragStateRef.current.plane.setFromNormalAndCoplanarPoint(cameraForward, e.point);
+    if (!e.ray.intersectPlane(dragStateRef.current.plane, scaleStateRef.current.startFacePoint)) {
+      scaleStateRef.current.startFacePoint.copy(e.point);
     }
 
     const initial = readTransform();
@@ -374,14 +393,14 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
     e.stopPropagation();
     const g = groupRef.current;
     if (!g) return;
-    if (!e.ray.intersectPlane(dragPlaneRef.current, scaleCurrentFacePointRef.current)) return;
-    const axisIndex = activeScaleAxisIndexRef.current;
-    const startSize = scaleStartSizeRef.current;
+    if (!e.ray.intersectPlane(dragStateRef.current.plane, scaleStateRef.current.currentFacePoint)) return;
+    const axisIndex = scaleStateRef.current.activeAxisIndex;
+    const startSize = scaleStateRef.current.startSize;
     const startSizeAxis = axisIndex === 0 ? startSize.x : axisIndex === 1 ? startSize.y : startSize.z;
-    const delta = scaleDeltaRef.current
-      .copy(scaleCurrentFacePointRef.current)
-      .sub(scaleStartFacePointRef.current)
-      .dot(scaleFaceNormalWorldRef.current);
+    const delta = scaleStateRef.current.delta
+      .copy(scaleStateRef.current.currentFacePoint)
+      .sub(scaleStateRef.current.startFacePoint)
+      .dot(scaleStateRef.current.faceNormalWorld);
     const nextSizeAxis = Math.max(SCALE_MIN_SIZE, startSizeAxis + delta);
     const appliedDelta = nextSizeAxis - startSizeAxis;
     g.scale.set(startSize.x, startSize.y, startSize.z);
@@ -389,8 +408,8 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
     if (axisIndex === 1) g.scale.y = nextSizeAxis;
     if (axisIndex === 2) g.scale.z = nextSizeAxis;
     g.position
-      .copy(scaleStartCenterRef.current)
-      .add(scaleDeltaRef.current.copy(scaleFaceNormalWorldRef.current).multiplyScalar(appliedDelta * 0.5));
+      .copy(scaleStateRef.current.startCenter)
+      .add(scaleStateRef.current.delta.copy(scaleStateRef.current.faceNormalWorld).multiplyScalar(appliedDelta * 0.5));
     g.updateMatrixWorld(true);
     const next = readTransform();
     if (next) updateLiveClippingTransform(viewportId, next);
