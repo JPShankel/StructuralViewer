@@ -14,8 +14,11 @@ export function ViewportPanel({ viewportId }: { viewportId: string }) {
   );
   const setPhysicalForViewport = useViewOptionsStore((s) => s.setPhysicalForViewport);
   const setAnalyticalForViewport = useViewOptionsStore((s) => s.setAnalyticalForViewport);
-  const clippingEnabled = useClippingBoxStore((s) => s.boxesByViewportId[viewportId]?.enabled ?? false);
-  const setClippingEnabled = useClippingBoxStore((s) => s.setEnabled);
+  // This toggle controls clipping behavior for this viewport only.
+  const viewportClippingEnabled = useClippingBoxStore(
+    (s) => s.boxesByViewportId[viewportId]?.enabled ?? false
+  );
+  const setViewportClippingEnabled = useClippingBoxStore((s) => s.setEnabled);
   const physicalChecked = viewportOptions.physical;
   const analyticalChecked = viewportOptions.analytical;
 
@@ -92,8 +95,8 @@ export function ViewportPanel({ viewportId }: { viewportId: string }) {
           <input
             type="checkbox"
             style={styles.checkbox}
-            checked={clippingEnabled}
-            onChange={(e) => setClippingEnabled(viewportId, e.target.checked)}
+            checked={viewportClippingEnabled}
+            onChange={(e) => setViewportClippingEnabled(viewportId, e.target.checked)}
           />
           <span>Clip</span>
         </label>

@@ -7,6 +7,11 @@ import { makeClippingPlanesFromBox } from './clipping-box-planes';
 import { getLiveClippingTransform } from './clipping-live-transform';
 import { SetClippingTransformCommand, dispatchClippingCommand } from './clipping-commands';
 
+type MaterialBinding = {
+  original: THREE.Material | THREE.Material[];
+  cloned: THREE.Material | THREE.Material[];
+};
+
 export function ClippingController({ viewportId }: { viewportId: string }) {
   const invalidate = useThree((s) => s.invalidate);
   const initViewportBox = useClippingBoxStore((s) => s.initViewportBox);
@@ -38,6 +43,77 @@ export function ClippingController({ viewportId }: { viewportId: string }) {
   const modelBoundsRef = useRef(new THREE.Box3());
   const boundsSizeRef = useRef(new THREE.Vector3());
   const boundsCenterRef = useRef(new THREE.Vector3());
+  const clonedMaterialsBySourceUuidRef = useRef(new Map<string, THREE.Material>());
+  const materialBindingByMeshRef = useRef(new WeakMap<THREE.Mesh, MaterialBinding>());
+  const trackedMeshesRef = useRef(new Set<THREE.Mesh>());
+
+  const createOrReuseMaterialClone = useCallback((sourceMaterial: THREE.Material): THREE.Material => {
+    const existing = clonedMaterialsBySourceUuidRef.current.get(sourceMaterial.uuid);
+    if (existing) {
+      return existing;
+    }
+    const clone = sourceMaterial.clone();
+    clone.clippingPlanes = [];
+    clone.needsUpdate = true;
+    clonedMaterialsBySourceUuidRef.current.set(sourceMaterial.uuid, clone);
+    return clone;
+  }, []);
+
+  const cloneMaterialLike = useCallback(
+    (source: THREE.Material | THREE.Material[]): THREE.Material | THREE.Material[] => {
+      if (Array.isArray(source)) {
+        return source.map((material) => createOrReuseMaterialClone(material));
+      }
+      return createOrReuseMaterialClone(source);
+    },
+    [createOrReuseMaterialClone]
+  );
+
+  const restoreViewportMaterials = useCallback(() => {
+    for (const mesh of trackedMeshesRef.current) {
+      const binding = materialBindingByMeshRef.current.get(mesh);
+      if (!binding) continue;
+      if (mesh.material !== binding.original) {
+        mesh.material = binding.original;
+      }
+      materialBindingByMeshRef.current.delete(mesh);
+    }
+    trackedMeshesRef.current.clear();
+  }, []);
+
+  const disposeViewportMaterialClones = useCallback(() => {
+    for (const material of clonedMaterialsBySourceUuidRef.current.values()) {
+      material.dispose();
+    }
+    clonedMaterialsBySourceUuidRef.current.clear();
+  }, []);
+
+  const restoreAndDisposeViewportScopedClippingMaterials = useCallback(() => {
+    restoreViewportMaterials();
+    disposeViewportMaterialClones();
+  }, [disposeViewportMaterialClones, restoreViewportMaterials]);
+
+  const ensureViewportScopedMaterial = useCallback(
+    (mesh: THREE.Mesh) => {
+      const binding = materialBindingByMeshRef.current.get(mesh);
+      if (!binding) {
+        const original = mesh.material;
+        const cloned = cloneMaterialLike(original);
+        mesh.material = cloned;
+        materialBindingByMeshRef.current.set(mesh, { original, cloned });
+        trackedMeshesRef.current.add(mesh);
+        return;
+      }
+
+      // React can replace mesh.material during updates; when that happens, rebind to fresh clones.
+      if (mesh.material !== binding.cloned) {
+        binding.original = mesh.material;
+        binding.cloned = cloneMaterialLike(mesh.material);
+        mesh.material = binding.cloned;
+      }
+    },
+    [cloneMaterialLike]
+  );
 
   const stopFitInvalidateLoop = useCallback(() => {
     if (fitInvalidateRafRef.current !== null) {
@@ -66,14 +142,22 @@ export function ClippingController({ viewportId }: { viewportId: string }) {
     enabledRef.current = enabled;
     if (!enabled) {
       stopFitInvalidateLoop();
+      restoreAndDisposeViewportScopedClippingMaterials();
     }
-  }, [enabled, stopFitInvalidateLoop]);
+  }, [enabled, restoreAndDisposeViewportScopedClippingMaterials, stopFitInvalidateLoop]);
 
   useEffect(() => {
     return () => {
       stopFitInvalidateLoop();
+      restoreAndDisposeViewportScopedClippingMaterials();
     };
-  }, [stopFitInvalidateLoop]);
+  }, [restoreAndDisposeViewportScopedClippingMaterials, stopFitInvalidateLoop]);
+
+  useEffect(() => {
+    if (!enabled) return;
+    // If model root swaps while clipping is active, clear stale bindings from old root.
+    restoreAndDisposeViewportScopedClippingMaterials();
+  }, [enabled, modelRoot, restoreAndDisposeViewportScopedClippingMaterials]);
 
   useEffect(() => {
     // Auto-fit once when clipping is enabled so box scale matches current model bounds.
@@ -113,6 +197,8 @@ export function ClippingController({ viewportId }: { viewportId: string }) {
   ]);
 
   useFrame(() => {
+    if (!enabled) return;
+
     if (enabled && pendingFitRef.current && fitRetryFramesRef.current > 0) {
       fitRetryFramesRef.current -= 1;
       if (modelRoot) {
@@ -144,39 +230,37 @@ export function ClippingController({ viewportId }: { viewportId: string }) {
 
     let clippingPlanes: THREE.Plane[] = [];
     let clipIntersection = false;
-    if (enabled) {
-      const live = getLiveClippingTransform(viewportId);
-      // Prefer live drag transform/object for per-frame clipping updates.
-      // Fall back to persisted store transform when not dragging.
-      const activeTransform =
-        live?.dragging && live.dragObject
-          ? {
-              position: [live.dragObject.position.x, live.dragObject.position.y, live.dragObject.position.z] as [
-                number,
-                number,
-                number,
-              ],
-              rotation: [live.dragObject.rotation.x, live.dragObject.rotation.y, live.dragObject.rotation.z] as [
-                number,
-                number,
-                number,
-              ],
-              size: [live.dragObject.scale.x, live.dragObject.scale.y, live.dragObject.scale.z] as [number, number, number],
-            }
-          : live?.dragging && live.transform
-            ? live.transform
-            : { position: boxPosition, rotation: boxRotation, size: boxSize };
-      // Convert current box transform into 6 world clipping planes.
-      const next = makeClippingPlanesFromBox(activeTransform, boxMode);
-      clipIntersection = next.clipIntersection;
-      clippingPlanes = clipPlanes;
-      // Reuse stable Plane objects and only copy coefficients each frame.
-      for (let i = 0; i < clipPlanes.length; i++) {
-        const targetPlane = clipPlanes[i];
-        const srcPlane = next.planes[i];
-        if (!targetPlane || !srcPlane) continue;
-        targetPlane.copy(srcPlane);
-      }
+    const live = getLiveClippingTransform(viewportId);
+    // Prefer live drag transform/object for per-frame clipping updates.
+    // Fall back to persisted store transform when not dragging.
+    const activeTransform =
+      live?.dragging && live.dragObject
+        ? {
+            position: [live.dragObject.position.x, live.dragObject.position.y, live.dragObject.position.z] as [
+              number,
+              number,
+              number,
+            ],
+            rotation: [live.dragObject.rotation.x, live.dragObject.rotation.y, live.dragObject.rotation.z] as [
+              number,
+              number,
+              number,
+            ],
+            size: [live.dragObject.scale.x, live.dragObject.scale.y, live.dragObject.scale.z] as [number, number, number],
+          }
+        : live?.dragging && live.transform
+          ? live.transform
+          : { position: boxPosition, rotation: boxRotation, size: boxSize };
+    // Convert current box transform into 6 world clipping planes.
+    const next = makeClippingPlanesFromBox(activeTransform, boxMode);
+    clipIntersection = next.clipIntersection;
+    clippingPlanes = clipPlanes;
+    // Reuse stable Plane objects and only copy coefficients each frame.
+    for (let i = 0; i < clipPlanes.length; i++) {
+      const targetPlane = clipPlanes[i];
+      const srcPlane = next.planes[i];
+      if (!targetPlane || !srcPlane) continue;
+      targetPlane.copy(srcPlane);
     }
     const applyMaterialClipping = (material: THREE.Material) => {
       const materialWithClipping = material as THREE.Material & {
@@ -197,6 +281,7 @@ export function ClippingController({ viewportId }: { viewportId: string }) {
     modelRoot?.traverse((object3d) => {
       const mesh = object3d as THREE.Mesh;
       if (!mesh.isMesh) return;
+      ensureViewportScopedMaterial(mesh);
       const { material } = mesh;
       if (!material) return;
       if (Array.isArray(material)) {

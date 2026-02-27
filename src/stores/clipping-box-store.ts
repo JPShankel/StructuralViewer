@@ -99,6 +99,7 @@ export const useClippingBoxStore = create<ClippingBoxStore>((set, get) => ({
   },
 
   setEnabled: (viewportId, enabled) => {
+    // Intentionally scoped to one viewport id; this is not a renderer-global switch.
     get().initViewportBox(viewportId);
     set((s) => ({
       boxesByViewportId: {
