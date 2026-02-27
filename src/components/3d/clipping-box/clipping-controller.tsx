@@ -13,6 +13,7 @@ type MaterialBinding = {
 };
 
 export function ClippingController({ viewportId }: { viewportId: string }) {
+  const isDev = import.meta.env.DEV;
   const invalidate = useThree((s) => s.invalidate);
   const initViewportBox = useClippingBoxStore((s) => s.initViewportBox);
   const setTransform = useClippingBoxStore((s) => s.setTransform);
@@ -44,8 +45,47 @@ export function ClippingController({ viewportId }: { viewportId: string }) {
   const boundsSizeRef = useRef(new THREE.Vector3());
   const boundsCenterRef = useRef(new THREE.Vector3());
   const clonedMaterialsBySourceUuidRef = useRef(new Map<string, THREE.Material>());
+  const managedCloneUuidsRef = useRef(new Set<string>());
   const materialBindingByMeshRef = useRef(new WeakMap<THREE.Mesh, MaterialBinding>());
   const trackedMeshesRef = useRef(new Set<THREE.Mesh>());
+
+  const getDiagnosticsSnapshot = useCallback(() => {
+    let bindings = 0;
+    for (const mesh of trackedMeshesRef.current) {
+      if (materialBindingByMeshRef.current.get(mesh)) {
+        bindings += 1;
+      }
+    }
+    return {
+      viewportId,
+      trackedMeshes: trackedMeshesRef.current.size,
+      bindings,
+      cloneCount: clonedMaterialsBySourceUuidRef.current.size,
+    };
+  }, [viewportId]);
+
+  const logDiagnostics = useCallback(
+    (reason: string) => {
+      if (!isDev) return;
+      // Keep logs transition-scoped to avoid noisy per-frame output.
+      console.debug('[ClippingController] lifecycle', reason, getDiagnosticsSnapshot());
+    },
+    [getDiagnosticsSnapshot, isDev]
+  );
+
+  const isManagedCloneMaterial = useCallback((material: THREE.Material): boolean => {
+    return managedCloneUuidsRef.current.has(material.uuid);
+  }, []);
+
+  const isManagedCloneMaterialLike = useCallback(
+    (material: THREE.Material | THREE.Material[]): boolean => {
+      if (Array.isArray(material)) {
+        return material.length > 0 && material.every((m) => isManagedCloneMaterial(m));
+      }
+      return isManagedCloneMaterial(material);
+    },
+    [isManagedCloneMaterial]
+  );
 
   const createOrReuseMaterialClone = useCallback((sourceMaterial: THREE.Material): THREE.Material => {
     const existing = clonedMaterialsBySourceUuidRef.current.get(sourceMaterial.uuid);
@@ -56,6 +96,7 @@ export function ClippingController({ viewportId }: { viewportId: string }) {
     clone.clippingPlanes = [];
     clone.needsUpdate = true;
     clonedMaterialsBySourceUuidRef.current.set(sourceMaterial.uuid, clone);
+    managedCloneUuidsRef.current.add(clone.uuid);
     return clone;
   }, []);
 
@@ -86,6 +127,7 @@ export function ClippingController({ viewportId }: { viewportId: string }) {
       material.dispose();
     }
     clonedMaterialsBySourceUuidRef.current.clear();
+    managedCloneUuidsRef.current.clear();
   }, []);
 
   const restoreAndDisposeViewportScopedClippingMaterials = useCallback(() => {
@@ -107,12 +149,17 @@ export function ClippingController({ viewportId }: { viewportId: string }) {
 
       // React can replace mesh.material during updates; when that happens, rebind to fresh clones.
       if (mesh.material !== binding.cloned) {
+        if (isManagedCloneMaterialLike(mesh.material)) {
+          // Ignore transient assignments to managed clones; keep original binding stable.
+          mesh.material = binding.cloned;
+          return;
+        }
         binding.original = mesh.material;
         binding.cloned = cloneMaterialLike(mesh.material);
         mesh.material = binding.cloned;
       }
     },
-    [cloneMaterialLike]
+    [cloneMaterialLike, isManagedCloneMaterialLike]
   );
 
   const stopFitInvalidateLoop = useCallback(() => {
@@ -143,21 +190,24 @@ export function ClippingController({ viewportId }: { viewportId: string }) {
     if (!enabled) {
       stopFitInvalidateLoop();
       restoreAndDisposeViewportScopedClippingMaterials();
+      logDiagnostics('disabled-cleanup');
     }
-  }, [enabled, restoreAndDisposeViewportScopedClippingMaterials, stopFitInvalidateLoop]);
+  }, [enabled, logDiagnostics, restoreAndDisposeViewportScopedClippingMaterials, stopFitInvalidateLoop]);
 
   useEffect(() => {
     return () => {
       stopFitInvalidateLoop();
       restoreAndDisposeViewportScopedClippingMaterials();
+      logDiagnostics('unmount-cleanup');
     };
-  }, [restoreAndDisposeViewportScopedClippingMaterials, stopFitInvalidateLoop]);
+  }, [logDiagnostics, restoreAndDisposeViewportScopedClippingMaterials, stopFitInvalidateLoop]);
 
   useEffect(() => {
     if (!enabled) return;
     // If model root swaps while clipping is active, clear stale bindings from old root.
     restoreAndDisposeViewportScopedClippingMaterials();
-  }, [enabled, modelRoot, restoreAndDisposeViewportScopedClippingMaterials]);
+    logDiagnostics('model-root-swap-cleanup');
+  }, [enabled, logDiagnostics, modelRoot, restoreAndDisposeViewportScopedClippingMaterials]);
 
   useEffect(() => {
     // Auto-fit once when clipping is enabled so box scale matches current model bounds.
@@ -199,7 +249,7 @@ export function ClippingController({ viewportId }: { viewportId: string }) {
   useFrame(() => {
     if (!enabled) return;
 
-    if (enabled && pendingFitRef.current && fitRetryFramesRef.current > 0) {
+    if (pendingFitRef.current && fitRetryFramesRef.current > 0) {
       fitRetryFramesRef.current -= 1;
       if (modelRoot) {
         const bounds = modelBoundsRef.current.setFromObject(modelRoot);
