@@ -11,9 +11,9 @@ export type CameraSnapshot = {
 
 export interface CameraSnapshotState {
   /** Per-viewport camera state for view snapshot creation. */
-  byViewportId: Record<string, CameraSnapshot>;
+  cameraSnapshotByViewportId: Record<string, CameraSnapshot>;
   /** Per-viewport camera readers used to capture snapshot on demand. */
-  cameraSnapshotReaderByViewportId: Record<string, () => CameraSnapshot>;
+  captureCameraSnapshotByViewportId: Record<string, () => CameraSnapshot>;
   /** When set, the viewport should apply this camera state on next frame (then clear). */
   pendingApplyByViewportId: Record<string, CameraSnapshot>;
   /** Incremented when a view is applied; canvas subscribes and calls invalidate() so frameloop="demand" runs a frame. */
@@ -21,7 +21,7 @@ export interface CameraSnapshotState {
 
   setCameraSnapshot: (viewportId: string, snapshot: CameraSnapshot) => void;
   getCameraSnapshot: (viewportId: string) => CameraSnapshot | undefined;
-  setCameraSnapshotReader: (viewportId: string, reader: (() => CameraSnapshot) | null) => void;
+  registerCameraSnapshotCapture: (viewportId: string, reader: (() => CameraSnapshot) | null) => void;
   refreshCameraSnapshot: (viewportId: string) => CameraSnapshot | undefined;
   setPendingCameraApply: (viewportId: string, snapshot: CameraSnapshot | null) => void;
   getPendingCameraApply: (viewportId: string) => CameraSnapshot | undefined;
@@ -30,38 +30,38 @@ export interface CameraSnapshotState {
 }
 
 export const useCameraSnapshotStore = create<CameraSnapshotState>((set, get) => ({
-  byViewportId: {},
-  cameraSnapshotReaderByViewportId: {},
+  cameraSnapshotByViewportId: {},
+  captureCameraSnapshotByViewportId: {},
   pendingApplyByViewportId: {},
   invalidateRequestToken: 0,
 
   setCameraSnapshot: (viewportId, snapshot) =>
     set((s) => ({
-      byViewportId: {
-        ...s.byViewportId,
+      cameraSnapshotByViewportId: {
+        ...s.cameraSnapshotByViewportId,
         [viewportId]: snapshot,
       },
     })),
 
-  getCameraSnapshot: (viewportId) => get().byViewportId[viewportId],
+  getCameraSnapshot: (viewportId) => get().cameraSnapshotByViewportId[viewportId],
 
-  setCameraSnapshotReader: (viewportId, reader) =>
+  registerCameraSnapshotCapture: (viewportId, reader) =>
     set((s) => {
       if (reader === null) {
-        const { [viewportId]: _, ...rest } = s.cameraSnapshotReaderByViewportId;
-        return { cameraSnapshotReaderByViewportId: rest };
+        const { [viewportId]: _, ...rest } = s.captureCameraSnapshotByViewportId;
+        return { captureCameraSnapshotByViewportId: rest };
       }
       return {
-        cameraSnapshotReaderByViewportId: {
-          ...s.cameraSnapshotReaderByViewportId,
+        captureCameraSnapshotByViewportId: {
+          ...s.captureCameraSnapshotByViewportId,
           [viewportId]: reader,
         },
       };
     }),
 
   refreshCameraSnapshot: (viewportId) => {
-    const reader = get().cameraSnapshotReaderByViewportId[viewportId];
-    if (!reader) return get().byViewportId[viewportId];
+    const reader = get().captureCameraSnapshotByViewportId[viewportId];
+    if (!reader) return get().cameraSnapshotByViewportId[viewportId];
 
     const snapshot = reader();
     get().setCameraSnapshot(viewportId, snapshot);
