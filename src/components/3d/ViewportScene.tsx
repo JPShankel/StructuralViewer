@@ -2,6 +2,7 @@ import { Suspense } from 'react';
 // import { useFrame, useThree } from '@react-three/fiber';
 import { View } from '@react-three/drei';
 
+import { CameraSnapshotSync } from './CameraSnapshotSync';
 import Loading from './Setup/Loading';
 import { EcsMeshEngine } from './EcsDataToThreeMeshPipeline/EcsMeshEngine';
 import Setup from './Setup/Setup';
@@ -42,7 +43,7 @@ export default function ViewportScene({ viewportId }: { viewportId: string }) {
       data-viewport-view="true"
     >
       {/* <RenderStatsLogger viewportId={viewportId} /> */}
-      
+      <CameraSnapshotSync viewportId={viewportId} />
       <Setup />
 
       <Suspense fallback={<Loading />}>
