@@ -49,6 +49,10 @@ const SCALE_DRAG_HIT_LENGTH = AXIS_HIT_LENGTH;
 const SCALE_SELECTED_FACE_OPACITY = 0.2;
 const SCALE_MIN_SIZE = 0.01;
 
+function InvisibleHitMaterial() {
+  return <meshBasicMaterial transparent opacity={0} depthWrite={false} depthTest={false} clippingPlanes={[]} />;
+}
+
 export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
   type AxisKey = 'x' | 'y' | 'z';
   type FaceKey = 'px' | 'nx' | 'py' | 'ny' | 'pz' | 'nz';
@@ -647,7 +651,7 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
               renderOrder={10002}
             >
               <cylinderGeometry args={[AXIS_DRAG_HIT_RADIUS, AXIS_DRAG_HIT_RADIUS, AXIS_HIT_LENGTH, 12]} />
-              <meshBasicMaterial transparent opacity={0} depthWrite={false} depthTest={false} clippingPlanes={[]} />
+              <InvisibleHitMaterial />
             </mesh>
           </group>
 
@@ -692,7 +696,7 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
               renderOrder={10002}
             >
               <cylinderGeometry args={[AXIS_DRAG_HIT_RADIUS, AXIS_DRAG_HIT_RADIUS, AXIS_HIT_LENGTH, 12]} />
-              <meshBasicMaterial transparent opacity={0} depthWrite={false} depthTest={false} clippingPlanes={[]} />
+              <InvisibleHitMaterial />
             </mesh>
           </group>
 
@@ -748,7 +752,7 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
               renderOrder={10002}
             >
               <cylinderGeometry args={[AXIS_DRAG_HIT_RADIUS, AXIS_DRAG_HIT_RADIUS, AXIS_HIT_LENGTH, 12]} />
-              <meshBasicMaterial transparent opacity={0} depthWrite={false} depthTest={false} clippingPlanes={[]} />
+              <InvisibleHitMaterial />
             </mesh>
           </group>
             </group>
@@ -784,7 +788,7 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
                 renderOrder={10002}
               >
                 <torusGeometry args={[ROTATE_RING_RADIUS, ROTATE_DRAG_HIT_TUBE, 18, 72]} />
-                <meshBasicMaterial transparent opacity={0} depthWrite={false} depthTest={false} clippingPlanes={[]} />
+                <InvisibleHitMaterial />
               </mesh>
             </group>
 
@@ -819,7 +823,7 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
                 renderOrder={10002}
               >
                 <torusGeometry args={[ROTATE_RING_RADIUS, ROTATE_DRAG_HIT_TUBE, 18, 72]} />
-                <meshBasicMaterial transparent opacity={0} depthWrite={false} depthTest={false} clippingPlanes={[]} />
+                <InvisibleHitMaterial />
               </mesh>
             </group>
 
@@ -853,7 +857,7 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
                 renderOrder={10002}
               >
                 <torusGeometry args={[ROTATE_RING_RADIUS, ROTATE_DRAG_HIT_TUBE, 18, 72]} />
-                <meshBasicMaterial transparent opacity={0} depthWrite={false} depthTest={false} clippingPlanes={[]} />
+                <InvisibleHitMaterial />
               </mesh>
             </group>
             </group>
@@ -871,7 +875,7 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
                   renderOrder={10002}
                 >
                   <boxGeometry args={cfg.hitArgs} />
-                  <meshBasicMaterial transparent opacity={0} depthWrite={false} depthTest={false} clippingPlanes={[]} />
+                  <InvisibleHitMaterial />
                 </mesh>
               </group>
             ))}
@@ -924,7 +928,7 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
                         renderOrder={10005}
                       >
                         <cylinderGeometry args={[SCALE_DRAG_HIT_RADIUS, SCALE_DRAG_HIT_RADIUS, SCALE_DRAG_HIT_LENGTH, 12]} />
-                        <meshBasicMaterial transparent opacity={0} depthWrite={false} depthTest={false} clippingPlanes={[]} />
+                        <InvisibleHitMaterial />
                       </mesh>
                     </group>
                   </group>
