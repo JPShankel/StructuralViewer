@@ -8,7 +8,6 @@ import { getLiveClippingTransform } from './clipping-live-transform';
 import { SetClippingTransformCommand, dispatchClippingCommand } from './clipping-commands';
 
 export function ClippingController({ viewportId }: { viewportId: string }) {
-  const gl = useThree((s) => s.gl);
   const invalidate = useThree((s) => s.invalidate);
   const initViewportBox = useClippingBoxStore((s) => s.initViewportBox);
   const setTransform = useClippingBoxStore((s) => s.setTransform);
@@ -64,12 +63,6 @@ export function ClippingController({ viewportId }: { viewportId: string }) {
   }, [initViewportBox, viewportId]);
 
   useEffect(() => {
-    if (gl instanceof THREE.WebGLRenderer) {
-      gl.localClippingEnabled = enabled;
-    }
-  }, [enabled, gl]);
-
-  useEffect(() => {
     enabledRef.current = enabled;
     if (!enabled) {
       stopFitInvalidateLoop();
@@ -120,9 +113,6 @@ export function ClippingController({ viewportId }: { viewportId: string }) {
   ]);
 
   useFrame(() => {
-    if (!(gl instanceof THREE.WebGLRenderer)) return;
-    gl.localClippingEnabled = enabled;
-
     if (enabled && pendingFitRef.current && fitRetryFramesRef.current > 0) {
       fitRetryFramesRef.current -= 1;
       if (modelRoot) {
