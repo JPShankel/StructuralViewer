@@ -162,7 +162,8 @@ export function LayersTab() {
   const expanded = useLayersVisibilityStore((s) => s.expanded);
   const toggleExpanded = useLayersVisibilityStore((s) => s.toggleExpanded);
 
-  const entityVisibility = useLayersVisibilityStore((s) => s.entityVisibility);
+  const viewportId = useActiveViewportId();
+  const entityVisibility = useLayersVisibilityStore((s) => s.entityVisibilityByViewport[viewportId] ?? {});
   const syncEntities = useLayersVisibilityStore((s) => s.syncEntities);
   const setEntitiesVisible = useLayersVisibilityStore((s) => s.setEntitiesVisible);
   const toggleEntityVisible = useLayersVisibilityStore((s) => s.toggleEntityVisible);
@@ -203,8 +204,8 @@ export function LayersTab() {
 
   useEffect(() => {
     if (allEntityIds.length === 0) return;
-    syncEntities(allEntityIds);
-  }, [allEntityIds, syncEntities]);
+    syncEntities(viewportId, allEntityIds);
+  }, [viewportId, allEntityIds, syncEntities]);
 
   const [modelOpen, setModelOpen] = useState<Record<string, boolean>>(() => ({}));
   const isModelOpen = useCallback(
@@ -238,7 +239,6 @@ export function LayersTab() {
   const setSelected = useSelectionStore((s) => s.setSelected);
   const hovered = useSelectionStore((s) => s.hovered);
   const setHovered = useSelectionStore((s) => s.setHovered);
-  const viewportId = useActiveViewportId();
   const viewportOptions = useViewOptionsStore(
     (s) => s.optionsByViewportId[viewportId] ?? { physical: true, analytical: false }
   );
@@ -357,7 +357,7 @@ export function LayersTab() {
         right={
           <IconButton
             title={visible ? 'Hide entity' : 'Show entity'}
-            onClick={() => toggleEntityVisible(appId)}
+            onClick={() => toggleEntityVisible(viewportId, appId)}
           >
             <EyeIcon off={!visible} />
           </IconButton>
@@ -386,7 +386,7 @@ export function LayersTab() {
             </IconButton>
             <IconButton
               title={allVisible ? 'Hide all in group' : 'Show all in group'}
-              onClick={() => setEntitiesVisible(entityIds, !allVisible)}
+              onClick={() => setEntitiesVisible(viewportId, entityIds, !allVisible)}
               disabled={entityIds.length === 0}
             >
               <EyeIcon off={!allVisible} />
@@ -545,7 +545,7 @@ export function LayersTab() {
         <div className={styles.layersBottomSection}>
           <button
             type="button"
-            onClick={() => setEntitiesVisible(modelEntityIds, true)}
+            onClick={() => setEntitiesVisible(viewportId, modelEntityIds, true)}
             disabled={modelEntityIds.length === 0}
             className={styles.buttonPrimary}
             title="Show all entities in this model"
