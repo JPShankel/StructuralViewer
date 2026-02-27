@@ -13,7 +13,7 @@ import {
   ORPHANED_MODEL_KEY,
   VIRTUALIZATION_THRESHOLD,
 } from './layers-tab.util';
-import { buildLayerNodes } from './layers-tab.builders';
+import { buildLayerNodes } from './layers-tab.util';
 import type { ScrollNode } from './layers-tab.types';
 
 /** Viewport id used when no active viewport is set (e.g. before workspace has mounted). */
