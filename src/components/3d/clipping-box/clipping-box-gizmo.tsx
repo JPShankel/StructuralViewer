@@ -16,6 +16,39 @@ import {
   dispatchClippingCommand,
 } from './clipping-commands';
 
+const styles = {
+  lineColor: '#6ea8ff',
+  xHandleColor: '#ff5d5d',
+  yHandleColor: '#4dd06b',
+  zHandleColor: '#5da7ff',
+  centerColor: '#8cd3ff',
+};
+const AXIS_LENGTH = 11;
+const AXIS_SHAFT_RADIUS = 0.5;
+const AXIS_HEAD_RADIUS = 1.1;
+const AXIS_HEAD_HEIGHT = 2.5;
+const CENTER_SIZE = 1.5;
+const AXIS_HIT_RADIUS = 1.9;
+const AXIS_HIT_LENGTH = AXIS_LENGTH + AXIS_HEAD_HEIGHT;
+const AXIS_DRAG_HIT_RADIUS = AXIS_HIT_RADIUS * 2;
+const ROTATE_RING_RADIUS = 8.5;
+const ROTATE_RING_TUBE = 0.28;
+const ROTATE_HIT_TUBE = 1.1;
+const ROTATE_DRAG_HIT_TUBE = ROTATE_HIT_TUBE * 2;
+const SCALE_FACE_OFFSET = 0.5;
+const SCALE_FACE_SIZE = 0.98;
+const SCALE_FACE_HIT_SIZE = 1.08;
+const SCALE_FACE_HIT_THICKNESS = 0.06;
+const SCALE_HIGHLIGHT_COLOR = '#5da7ff';
+const SCALE_DRAG_SHAFT_RADIUS = AXIS_SHAFT_RADIUS;
+const SCALE_DRAG_SHAFT_LENGTH = AXIS_LENGTH;
+const SCALE_DRAG_HEAD_RADIUS = AXIS_HEAD_RADIUS;
+const SCALE_DRAG_HEAD_LENGTH = AXIS_HEAD_HEIGHT;
+const SCALE_DRAG_HIT_RADIUS = AXIS_HIT_RADIUS;
+const SCALE_DRAG_HIT_LENGTH = AXIS_HIT_LENGTH;
+const SCALE_SELECTED_FACE_OPACITY = 0.2;
+const SCALE_MIN_SIZE = 0.01;
+
 export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
   type AxisKey = 'x' | 'y' | 'z';
   type FaceKey = 'px' | 'nx' | 'py' | 'ny' | 'pz' | 'nz';
@@ -62,40 +95,6 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
     };
   }, [edges, setGizmoDragging, viewportId]);
 
-  const styles = useMemo(() => {
-    return {
-      lineColor: '#6ea8ff',
-      xHandleColor: '#ff5d5d',
-      yHandleColor: '#4dd06b',
-      zHandleColor: '#5da7ff',
-      centerColor: '#8cd3ff',
-    };
-  }, []);
-  const AXIS_LENGTH = 11;
-  const AXIS_SHAFT_RADIUS = 0.5;
-  const AXIS_HEAD_RADIUS = 1.1;
-  const AXIS_HEAD_HEIGHT = 2.5;
-  const CENTER_SIZE = 1.5;
-  const AXIS_HIT_RADIUS = 1.9;
-  const AXIS_HIT_LENGTH = AXIS_LENGTH + AXIS_HEAD_HEIGHT;
-  const AXIS_DRAG_HIT_RADIUS = AXIS_HIT_RADIUS * 2;
-  const ROTATE_RING_RADIUS = 8.5;
-  const ROTATE_RING_TUBE = 0.28;
-  const ROTATE_HIT_TUBE = 1.1;
-  const ROTATE_DRAG_HIT_TUBE = ROTATE_HIT_TUBE * 2;
-  const SCALE_FACE_OFFSET = 0.5;
-  const SCALE_FACE_SIZE = 0.98;
-  const SCALE_FACE_HIT_SIZE = 1.08;
-  const SCALE_FACE_HIT_THICKNESS = 0.06;
-  const SCALE_HIGHLIGHT_COLOR = '#5da7ff';
-  const SCALE_DRAG_SHAFT_RADIUS = AXIS_SHAFT_RADIUS;
-  const SCALE_DRAG_SHAFT_LENGTH = AXIS_LENGTH;
-  const SCALE_DRAG_HEAD_RADIUS = AXIS_HEAD_RADIUS;
-  const SCALE_DRAG_HEAD_LENGTH = AXIS_HEAD_HEIGHT;
-  const SCALE_DRAG_HIT_RADIUS = AXIS_HIT_RADIUS;
-  const SCALE_DRAG_HIT_LENGTH = AXIS_HIT_LENGTH;
-  const SCALE_SELECTED_FACE_OPACITY = 0.2;
-  const SCALE_MIN_SIZE = 0.01;
   const dragStateRef = useRef({
     plane: new THREE.Plane(),
     startPoint: new THREE.Vector3(),
