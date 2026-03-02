@@ -160,6 +160,7 @@ function buildByLevel(
         idx.byLevelType[`${lvl.applicationId}::${typeId}`] ?? [],
       ] as [string, string[]])
       .filter(([, ids]) => ids.length > 0);
+    if (typeEntries.length === 0) return [];
     return buildLevelGroup(
       modelKey,
       keyPrefix,
