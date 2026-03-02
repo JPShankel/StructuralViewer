@@ -212,7 +212,9 @@ export function LeftSidebar({
                 tab === 'generation' ||
                 tab === 'renders'
                   ? styles.bodyNoPadding
-                  : ''
+                  : tab === 'layers'
+                    ? styles.bodyLayersTab
+                    : ''
               }`.trim()}
             >
         <TabContentErrorBoundary tabLabel={LEFT_TABS.find((t) => t.id === tab)?.label ?? tab}>

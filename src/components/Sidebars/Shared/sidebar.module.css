@@ -302,6 +302,10 @@
   padding: 0;
 }
 
+.bodyLayersTab {
+  padding-right: 2px;
+}
+
 .tabLoadingFallback {
   padding: 12px;
   display: flex;
