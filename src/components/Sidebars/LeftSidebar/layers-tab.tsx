@@ -130,7 +130,7 @@ function ViewOptionsGroup({
   );
 }
 
-export function LayersTab() {
+export default function LayersTab() {
   const ecsStatus = useEcsStore((s) => s.status);
   const entitiesByApplicationId = useEcsStore((s) => s.entitiesByApplicationId);
   const models = useEcsStore((s) => s.models);
