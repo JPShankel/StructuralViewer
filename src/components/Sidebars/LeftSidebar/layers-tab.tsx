@@ -437,7 +437,8 @@ export default function LayersTab() {
     dataLayerType?: 'level-group' | 'type-group'
   ) => {
     const open = expanded[groupKey] ?? false;
-    const allVisible = entityIds.length === 0 ? true : entityIds.every((id) => isEntityVisible(id));
+    const anyVisible =
+      entityIds.length === 0 ? true : entityIds.some((id) => isEntityVisible(id));
     const groupIcon =
       dataLayerType === 'level-group' ? (
         <Layers size={GROUP_ICON_SIZE} />
@@ -456,7 +457,7 @@ export default function LayersTab() {
               ? styles.layersRowIconType
               : undefined
         }
-        muted={!allVisible}
+        muted={!anyVisible}
         onClickLabel={() => toggleExpanded(groupKey)}
         dataLayerKey={dataLayerKey}
         dataLayerType={dataLayerType}
@@ -470,11 +471,11 @@ export default function LayersTab() {
               <GroupChevron open={open} />
             </IconButton>
             <IconButton
-              title={allVisible ? 'Hide all in group' : 'Show all in group'}
-              onClick={() => setEntitiesVisible(viewportId, entityIds, !allVisible)}
+              title={anyVisible ? 'Hide all in group' : 'Show all in group'}
+              onClick={() => setEntitiesVisible(viewportId, entityIds, !anyVisible)}
               disabled={entityIds.length === 0}
             >
-              <EyeIcon off={!allVisible} />
+              <EyeIcon off={!anyVisible} />
             </IconButton>
           </>
         }
