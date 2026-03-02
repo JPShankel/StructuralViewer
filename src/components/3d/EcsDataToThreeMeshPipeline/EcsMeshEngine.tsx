@@ -138,6 +138,7 @@ export function EcsMeshEngine({ viewportId }: { viewportId: string }) {
 
   // Global hover/selection is the source of truth for "which mesh is hovered/selected" (ids only).
   const hoveredTarget = useSelectionStore((s) => s.hovered);
+  const hoveredSource = useSelectionStore((s) => s.hoveredSource);
   const selectedTarget = useSelectionStore((s) => s.selected);
   const hoveredMeshKey = hoveredTarget?.meshKey ?? null;
   const selectedMeshKey = selectedTarget?.meshKey ?? null;
@@ -215,7 +216,7 @@ export function EcsMeshEngine({ viewportId }: { viewportId: string }) {
               key={b.bucketKey}
               bucket={b}
               entityVisibility={entityVisibility}
-              onHover={(target) => setHovered(target)}
+              onHover={(target) => setHovered(target, 'viewport')}
               onClearHover={() => setHovered(null)}
               onPick={(pick) => {
                 setSelected(pick.target);
@@ -228,7 +229,7 @@ export function EcsMeshEngine({ viewportId }: { viewportId: string }) {
               bucket={b}
               materialMode={uniqueMeshesMaterial as 'original' | 'red'}
               entityVisibility={entityVisibility}
-              onHover={(target) => setHovered(target)}
+              onHover={(target) => setHovered(target, 'viewport')}
               onUnhover={(meshKey) => clearHoveredIfMatches(meshKey)}
               onPick={(pick) => {
                 setSelected(pick.target);
@@ -243,6 +244,7 @@ export function EcsMeshEngine({ viewportId }: { viewportId: string }) {
           key={pick.target.meshKey}
           pick={pick}
           hoveredMeshKey={pick.target.meshKey}
+          hoveredSource={hoveredSource}
         />
       ))}
 

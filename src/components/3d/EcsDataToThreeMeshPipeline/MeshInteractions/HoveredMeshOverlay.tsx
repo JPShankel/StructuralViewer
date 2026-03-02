@@ -1,19 +1,23 @@
 import { Outlines } from '@react-three/drei';
 import * as THREE from 'three';
 
+import type { HoverSource } from '@/stores/selection-store';
 import type { Pick } from '../utils/types';
 import { getHighlightMaterialParams } from './getHighlightMaterial';
 
 export function HoveredMeshOverlay({
   pick,
   hoveredMeshKey,
+  hoveredSource,
 }: {
   pick: Pick;
   hoveredMeshKey: string | null;
+  hoveredSource: HoverSource | null;
 }) {
-  const { displayColor, emissive, emissiveIntensity } = getHighlightMaterialParams({
+  const { displayColor, emissive, emissiveIntensity, outlineColor } = getHighlightMaterialParams({
     meshKey: pick.target.meshKey,
     hoveredMeshKey,
+    hoveredSource,
   });
 
   return (
@@ -27,7 +31,7 @@ export function HoveredMeshOverlay({
         emissive={new THREE.Color(emissive)}
         emissiveIntensity={emissiveIntensity}
       />
-      <Outlines thickness={1.5} color="#7bdff2" />
+      <Outlines thickness={1.5} color={outlineColor} />
     </mesh>
   );
 }

@@ -389,8 +389,10 @@ export default function LayersTab() {
         muted={!visible}
         isSelected={isSelectedEntity}
         isHoveredFromViewport={isHoveredFromViewport}
-        onClickLabel={() => setSelected({ applicationId: appId, meshKey: appId })}
-        onMouseEnter={() => setHovered({ applicationId: appId, meshKey: appId })}
+        onClickLabel={() =>
+          setSelected(isSelectedEntity ? null : { applicationId: appId, meshKey: appId })
+        }
+        onMouseEnter={() => setHovered({ applicationId: appId, meshKey: appId }, 'sidebar')}
         onMouseLeave={() => setHovered(null)}
         dataLayerKey={dataLayerKey}
         dataLayerType={dataLayerType}
