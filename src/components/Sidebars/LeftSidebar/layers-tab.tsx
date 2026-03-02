@@ -1,17 +1,21 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useVirtualizer } from '@tanstack/react-virtual';
 import { Settings } from 'lucide-react';
 
 import { useEcsStore } from '@/contexts/ECSContext';
-import { buildLayersIndex } from './layers-index';
-import type { LayersIndex } from './layers-index';
+import { buildLayersIndex, type LayersIndex } from './layers-index';
 import { useLayersVisibilityStore, type LayersTreeArrangement } from '@/stores/layers-visibility-store';
 import { useSelectionStore } from '@/stores/selection-store';
 import { useViewOptionsStore } from '@/contexts/ViewOptionsContext';
-import type { HedralDbModelRow } from '@/types/db';
 import styles from '../Shared/sidebar.module.css';
-
-const DEFAULT_VIEWPORT_ID = 'default';
-const ORPHANED_MODEL_KEY = '__orphaned__';
+import {
+  DEFAULT_VIEWPORT_ID,
+  getNodeHeight,
+  ORPHANED_MODEL_KEY,
+  VIRTUALIZATION_THRESHOLD,
+} from './layers-tab.util';
+import { buildLayerNodes } from './layers-tab.util';
+import type { ScrollNode } from './layers-tab.types';
 
 /** Viewport id used when no active viewport is set (e.g. before workspace has mounted). */
 function useActiveViewportId(): string {
@@ -70,6 +74,9 @@ function Row({
   isHoveredFromViewport,
   onMouseEnter,
   onMouseLeave,
+  tabIndex,
+  dataLayerKey,
+  dataLayerType,
 }: {
   indent: number;
   label: string;
@@ -80,6 +87,9 @@ function Row({
   isHoveredFromViewport?: boolean;
   onMouseEnter?: () => void;
   onMouseLeave?: () => void;
+  tabIndex?: number;
+  dataLayerKey?: string;
+  dataLayerType?: string;
 }) {
   const rootClassName = [
     styles.layersRowRoot,
@@ -95,6 +105,9 @@ function Row({
       style={{ paddingLeft: 8 + indent * 14 }}
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
+      tabIndex={tabIndex}
+      data-layer-key={dataLayerKey}
+      data-layer-type={dataLayerType}
     >
       <div
         className={`${styles.layersRowLabel} ${muted ? styles.layersRowLabelMuted : ''} ${onClickLabel ? styles.layersRowLabelClickable : ''}`.trim()}
@@ -152,7 +165,7 @@ function ViewOptionsGroup({
   );
 }
 
-export function LayersTab() {
+export default function LayersTab() {
   const ecsStatus = useEcsStore((s) => s.status);
   const entitiesByApplicationId = useEcsStore((s) => s.entitiesByApplicationId);
   const models = useEcsStore((s) => s.models);
@@ -208,10 +221,6 @@ export function LayersTab() {
   }, [viewportId, allEntityIds, syncEntities]);
 
   const [modelOpen, setModelOpen] = useState<Record<string, boolean>>(() => ({}));
-  const isModelOpen = useCallback(
-    (modelId: string) => modelOpen[modelId] !== false,
-    [modelOpen]
-  );
   const setModelOpenById = useCallback((modelId: string, open: boolean) => {
     setModelOpen((prev) => ({ ...prev, [modelId]: open }));
   }, []);
@@ -239,13 +248,6 @@ export function LayersTab() {
   const setSelected = useSelectionStore((s) => s.setSelected);
   const hovered = useSelectionStore((s) => s.hovered);
   const setHovered = useSelectionStore((s) => s.setHovered);
-  const viewportOptions = useViewOptionsStore(
-    (s) => s.optionsByViewportId[viewportId] ?? { physical: true, analytical: false }
-  );
-  const setPhysicalForViewport = useViewOptionsStore((s) => s.setPhysicalForViewport);
-  const setAnalyticalForViewport = useViewOptionsStore((s) => s.setAnalyticalForViewport);
-  const physical = viewportOptions.physical;
-  const analytical = viewportOptions.analytical;
 
   function getUnassignedForIndex(idx: LayersIndex) {
     if (idx.levels.length === 0) {
@@ -268,6 +270,36 @@ export function LayersTab() {
     }
     return { unassignedIds, unassignedByType };
   }
+
+  const flatScrollNodes = useMemo(
+    () =>
+      buildLayerNodes({
+        models,
+        indexByModel,
+        modelOpen,
+        arrangement,
+        expanded,
+        getUnassignedForIndex,
+        hasOrphaned,
+      }),
+    [
+      models,
+      indexByModel,
+      modelOpen,
+      arrangement,
+      expanded,
+      getUnassignedForIndex,
+      hasOrphaned,
+    ]
+  );
+
+  const viewportOptions = useViewOptionsStore(
+    (s) => s.optionsByViewportId[viewportId] ?? { physical: true, analytical: false }
+  );
+  const setPhysicalForViewport = useViewOptionsStore((s) => s.setPhysicalForViewport);
+  const setAnalyticalForViewport = useViewOptionsStore((s) => s.setAnalyticalForViewport);
+  const physical = viewportOptions.physical;
+  const analytical = viewportOptions.analytical;
 
   if (ecsStatus !== 'ready') {
     return (
@@ -337,7 +369,13 @@ export function LayersTab() {
 
   const isEntityVisible = (applicationId: string) => entityVisibility[applicationId] ?? true;
 
-  const renderEntityRow = (idx: LayersIndex, appId: string, indent: number) => {
+  const renderEntityRow = (
+    idx: LayersIndex,
+    appId: string,
+    indent: number,
+    dataLayerKey?: string,
+    dataLayerType?: string
+  ) => {
     const e = idx.entitiesByApplicationId[appId];
     if (!e) return null;
     const visible = isEntityVisible(appId);
@@ -354,6 +392,8 @@ export function LayersTab() {
         onClickLabel={() => setSelected({ applicationId: appId, meshKey: appId })}
         onMouseEnter={() => setHovered({ applicationId: appId, meshKey: appId })}
         onMouseLeave={() => setHovered(null)}
+        dataLayerKey={dataLayerKey}
+        dataLayerType={dataLayerType}
         right={
           <IconButton
             title={visible ? 'Hide entity' : 'Show entity'}
@@ -366,7 +406,14 @@ export function LayersTab() {
     );
   };
 
-  const renderGroupRow = (groupKey: string, indent: number, label: string, entityIds: string[]) => {
+  const renderGroupRow = (
+    groupKey: string,
+    indent: number,
+    label: string,
+    entityIds: string[],
+    dataLayerKey?: string,
+    dataLayerType?: string
+  ) => {
     const open = expanded[groupKey] ?? true;
     const allVisible = entityIds.length === 0 ? true : entityIds.every((id) => isEntityVisible(id));
     return (
@@ -375,6 +422,8 @@ export function LayersTab() {
         label={label}
         muted={!allVisible}
         onClickLabel={() => toggleExpanded(groupKey)}
+        dataLayerKey={dataLayerKey}
+        dataLayerType={dataLayerType}
         right={
           <>
             <IconButton
@@ -397,227 +446,192 @@ export function LayersTab() {
     );
   };
 
-  const renderByLevel = (
-    keyPrefix: string,
-    idx: LayersIndex,
-    unassignedIds: string[],
-    unassignedByType: Map<string, string[]>
-  ) => {
-    if (idx.levels.length === 0) {
-      return renderByEntityType(keyPrefix, idx);
-    }
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+  // flatScrollNodes includes every entity-row; virtualization applies to rows, not just model blocks (HEDSWE-150).
+  const virtualizer = useVirtualizer({
+    count: flatScrollNodes.length,
+    getScrollElement: () => scrollContainerRef.current,
+    estimateSize: (index) => getNodeHeight(flatScrollNodes[index]),
+    getItemKey: (index) => flatScrollNodes[index].key,
+  });
 
-    return (
-      <div className={styles.layersTree}>
-        {idx.levels.map((lvl) => {
-          const levelEntityIds = idx.byLevel[lvl.applicationId] ?? [];
-          const levelKey = keyPrefix + `level:${lvl.applicationId}`;
-          const open = expanded[levelKey] ?? true;
+  const renderScrollNode = useCallback(
+    (node: ScrollNode) => {
+      if (!indexByModel) return null;
 
+      switch (node.type) {
+        case 'model-header':
           return (
-            <React.Fragment key={lvl.applicationId}>
-              {renderGroupRow(levelKey, 0, lvl.name, levelEntityIds)}
-              {open
-                ? idx.typeIds.map((typeId) => {
-                    const k = `${lvl.applicationId}::${typeId}`;
-                    const ids = idx.byLevelType[k] ?? [];
-                    const typeKey = keyPrefix + `level:${lvl.applicationId}:type:${typeId}`;
-                    const openType = expanded[typeKey] ?? false;
-                    return (
-                      <React.Fragment key={typeKey}>
-                        {renderGroupRow(typeKey, 1, `${typeId}`, ids)}
-                        {openType ? ids.map((id) => renderEntityRow(idx, id, 2)) : null}
-                      </React.Fragment>
-                    );
-                  })
-                : null}
-            </React.Fragment>
+            <button
+              type="button"
+              className={styles.layersViewOptionsTrigger}
+              onClick={() => setModelOpenById(node.modelId, !node.open)}
+              aria-expanded={node.open}
+              data-layer-key={node.key}
+              data-layer-type="model-header"
+            >
+              {node.open ? <GroupChevron open={true} /> : <GroupChevron open={false} />}
+              <span>{node.modelName}</span>
+            </button>
           );
-        })}
 
-        {unassignedIds.length > 0 ? (
-          (() => {
-            const groupKey = keyPrefix + 'level:__unassigned__';
-            const open = expanded[groupKey] ?? true;
-            return (
-              <React.Fragment key={groupKey}>
-                {renderGroupRow(groupKey, 0, 'Unassigned', unassignedIds)}
-                {open
-                  ? Array.from(unassignedByType.entries())
-                      .sort((a, b) => a[0].localeCompare(b[0]))
-                      .map(([typeId, ids]) => {
-                        const typeKey = keyPrefix + `level:__unassigned__:type:${typeId}`;
-                        const openType = expanded[typeKey] ?? false;
-                        return (
-                          <React.Fragment key={typeKey}>
-                            {renderGroupRow(typeKey, 1, `${typeId}`, ids)}
-                            {openType ? ids.map((id) => renderEntityRow(idx, id, 2)) : null}
-                          </React.Fragment>
-                        );
-                      })
-                  : null}
-              </React.Fragment>
-            );
-          })()
-        ) : null}
-      </div>
-    );
-  };
-
-  const renderByEntityType = (keyPrefix: string, idx: LayersIndex) => {
-    if (idx.typeIds.length === 0) return <div className={styles.layersEmpty}>No entities.</div>;
-    return (
-      <div className={styles.layersTree}>
-        {idx.typeIds.map((typeId) => {
-          const ids = idx.byType[typeId] ?? [];
-          const typeKey = keyPrefix + `type:${typeId}`;
-          const open = expanded[typeKey] ?? true;
+        case 'orphan-header':
           return (
-            <React.Fragment key={typeId}>
-              {renderGroupRow(typeKey, 0, typeId, ids)}
-              {open ? ids.map((id) => renderEntityRow(idx, id, 1)) : null}
-            </React.Fragment>
+            <button
+              type="button"
+              className={styles.layersViewOptionsTrigger}
+              onClick={() => setModelOpenById(ORPHANED_MODEL_KEY, !node.open)}
+              aria-expanded={node.open}
+              data-layer-key={node.key}
+              data-layer-type="orphan-header"
+            >
+              {node.open ? <GroupChevron open={true} /> : <GroupChevron open={false} />}
+              <span>Orphaned</span>
+            </button>
           );
-        })}
-      </div>
-    );
-  };
 
-  const viewOptionsBlock = (
-    <ViewOptionsGroup>
-      <div className={styles.checkboxGroup}>
-        <label className={styles.checkboxRow}>
-          <input
-            type="checkbox"
-            className={styles.checkboxInput}
-            checked={physical}
-            onChange={(e) => setPhysicalForViewport(viewportId, e.target.checked)}
-          />
-          <span>Physical</span>
-        </label>
-        <label className={styles.checkboxRow}>
-          <input
-            type="checkbox"
-            className={styles.checkboxInput}
-            checked={analytical}
-            onChange={(e) => setAnalyticalForViewport(viewportId, e.target.checked)}
-          />
-          <span>Analytical</span>
-        </label>
-      </div>
-    </ViewOptionsGroup>
+        case 'view-options':
+          return (
+            <div style={{ padding: '8px' }}>
+              <ViewOptionsGroup>
+                <div className={styles.checkboxGroup}>
+                  <label className={styles.checkboxRow}>
+                    <input
+                      type="checkbox"
+                      className={styles.checkboxInput}
+                      checked={physical}
+                      onChange={(e) => setPhysicalForViewport(viewportId, e.target.checked)}
+                    />
+                    <span>Physical</span>
+                  </label>
+                  <label className={styles.checkboxRow}>
+                    <input
+                      type="checkbox"
+                      className={styles.checkboxInput}
+                      checked={analytical}
+                      onChange={(e) => setAnalyticalForViewport(viewportId, e.target.checked)}
+                    />
+                    <span>Analytical</span>
+                  </label>
+                </div>
+              </ViewOptionsGroup>
+            </div>
+          );
+
+        case 'arrangement-selector':
+          return (
+            <div style={{ padding: '8px' }}>
+              <div className={styles.layersOptionsTreeLabel}>Options Tree</div>
+              <div className={styles.selectWrap}>
+                <select
+                  className={styles.select}
+                  value={arrangement}
+                  onChange={(e) => setArrangement(e.target.value as LayersTreeArrangement)}
+                  aria-label="Layers tree arrangement"
+                >
+                  <option value="by-level">By Level</option>
+                  <option value="by-entity-type">By Entity Type</option>
+                  <option value="by-category">By Category</option>
+                </select>
+              </div>
+            </div>
+          );
+
+        case 'level-group':
+          return renderGroupRow(node.groupKey, node.indent, node.levelName, node.entityIds, node.key, node.type);
+
+        case 'type-group':
+          return renderGroupRow(node.groupKey, node.indent, node.typeId, node.entityIds, node.key, node.type);
+
+        case 'entity-row': {
+          const idx = indexByModel[node.modelId];
+          if (!idx) return null;
+          return renderEntityRow(idx, node.entityId, node.indent, node.key, node.type);
+        }
+
+        case 'empty-message':
+          return <div className={styles.layersEmpty}>{node.message}</div>;
+
+        case 'model-actions':
+          return (
+            <div className={styles.layersBottomSection}>
+              <button
+                type="button"
+                onClick={() => setEntitiesVisible(viewportId, node.entityIds, true)}
+                disabled={node.entityIds.length === 0}
+                className={styles.buttonPrimary}
+                title="Show all entities in this model"
+              >
+                <EyeIcon off={false} /> Show All
+              </button>
+            </div>
+          );
+
+        default:
+          return null;
+      }
+    },
+    [
+      indexByModel,
+      setModelOpenById,
+      physical,
+      analytical,
+      viewportId,
+      setPhysicalForViewport,
+      setAnalyticalForViewport,
+      arrangement,
+      setArrangement,
+      isEntityVisible,
+      renderGroupRow,
+      renderEntityRow,
+      setEntitiesVisible,
+    ]
   );
 
-  const renderModelBlockInner = (modelKey: string, idx: LayersIndex) => {
-    const keyPrefix = `model:${modelKey}:`;
-    const { unassignedIds, unassignedByType } = getUnassignedForIndex(idx);
-    const modelEntityIds = idx.entities.map((e) => e.applicationId);
-
-    return (
-      <div key={modelKey} className={styles.layersModelBlock}>
-        {viewOptionsBlock}
-        <div className={styles.layersOptionsTreeBlock}>
-          <div className={styles.layersOptionsTreeLabel}>Options Tree</div>
-          <div className={styles.selectWrap}>
-            <select
-              className={styles.select}
-              value={arrangement}
-              onChange={(e) => setArrangement(e.target.value as LayersTreeArrangement)}
-              aria-label="Layers tree arrangement"
-            >
-              <option value="by-level">By Level</option>
-              <option value="by-entity-type">By Entity Type</option>
-              <option value="by-category">By Category</option>
-            </select>
-          </div>
-          <div className={styles.layersTreeScroll}>
-            <div className={styles.layersTreeInner}>
-              {idx.entities.length === 0 ? (
-                <div className={styles.layersEmpty}>No entities in this model.</div>
-              ) : arrangement === 'by-level' ? (
-                renderByLevel(keyPrefix, idx, unassignedIds, unassignedByType)
-              ) : (
-                renderByEntityType(keyPrefix, idx)
-              )}
-            </div>
-          </div>
-        </div>
-        <div className={styles.layersBottomSection}>
-          <button
-            type="button"
-            onClick={() => setEntitiesVisible(viewportId, modelEntityIds, true)}
-            disabled={modelEntityIds.length === 0}
-            className={styles.buttonPrimary}
-            title="Show all entities in this model"
-          >
-            <EyeIcon off={false} /> Show All
-          </button>
-        </div>
-      </div>
-    );
-  };
-
-  const renderModelBlock = (model: HedralDbModelRow) => {
-    const idx = indexByModel![model.id];
-    return renderModelBlockInner(model.id, idx);
-  };
+  /** Virtualization runs over the full flat list (including every entity-row). So 1k+ entities only render visible rows (HEDSWE-150). */
+  const useVirtualization = flatScrollNodes.length > VIRTUALIZATION_THRESHOLD;
 
   return (
     <div className={styles.layersRoot}>
       <div className={styles.layersTopSection}>
         <div className={styles.layersOptionsTreeLabel}>Models</div>
       </div>
-      <div className={styles.layersTreeScroll}>
-        <div className={styles.layersTreeInner}>
-          {models.map((model) => {
-            const open = isModelOpen(model.id);
-            return (
-              <div key={model.id}>
-                <button
-                  type="button"
-                  className={styles.layersViewOptionsTrigger}
-                  onClick={() => setModelOpenById(model.id, !open)}
-                  aria-expanded={open}
+      <div ref={scrollContainerRef} className={styles.layersTreeScroll}>
+        {useVirtualization ? (
+          <div
+            className={styles.layersTreeInner}
+            style={{
+              height: virtualizer.getTotalSize(),
+              position: 'relative',
+              width: '100%',
+            }}
+          >
+            {virtualizer.getVirtualItems().map((virtualRow) => {
+              const node = flatScrollNodes[virtualRow.index];
+              return (
+                <div
+                  key={node.key}
+                  data-layer-index={virtualRow.index}
+                  style={{
+                    position: 'absolute',
+                    top: 0,
+                    left: 0,
+                    width: '100%',
+                    transform: `translateY(${virtualRow.start}px)`,
+                  }}
                 >
-                  {open ? (
-                    <GroupChevron open={true} />
-                  ) : (
-                    <GroupChevron open={false} />
-                  )}
-                  <span>{model.name}</span>
-                </button>
-                {open ? (
-                  <div className={styles.layersModelBlockWrap}>{renderModelBlock(model)}</div>
-                ) : null}
-              </div>
-            );
-          })}
-          {hasOrphaned ? (() => {
-            const open = isModelOpen(ORPHANED_MODEL_KEY);
-            return (
-              <div key={ORPHANED_MODEL_KEY}>
-                <button
-                  type="button"
-                  className={styles.layersViewOptionsTrigger}
-                  onClick={() => setModelOpenById(ORPHANED_MODEL_KEY, !open)}
-                  aria-expanded={open}
-                >
-                  {open ? (
-                    <GroupChevron open={true} />
-                  ) : (
-                    <GroupChevron open={false} />
-                  )}
-                  <span>Orphaned</span>
-                </button>
-                {open ? (
-                  <div className={styles.layersModelBlockWrap}>
-                    {renderModelBlockInner(ORPHANED_MODEL_KEY, indexByModel![ORPHANED_MODEL_KEY])}
-                  </div>
-                ) : null}
-              </div>
-            );
-          })() : null}
-        </div>
+                  {renderScrollNode(node)}
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <div className={styles.layersTreeInner}>
+            {flatScrollNodes.map((node) => (
+              <div key={node.key}>{renderScrollNode(node)}</div>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

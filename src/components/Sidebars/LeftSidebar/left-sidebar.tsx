@@ -12,7 +12,7 @@
  * 3. If the tab body should have no padding (like Views/Design), add it to the condition that applies styles.bodyNoPadding.
  */
 
-import React, { useMemo, useRef, useState } from 'react';
+import React, { lazy, Suspense, useMemo, useRef, useState } from 'react';
 import {
   View,
   Layers,
@@ -24,13 +24,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { useEcsStore } from '@/contexts/ECSContext';
-import { LayersTab } from './layers-tab';
-import { ViewsTab } from './views-tab';
-import { DesignTab } from './design-tab';
-import { ComputeTab } from './compute-tab';
-import { WorkflowsTab } from './workflows-tab';
-import { GenerationTab } from './generation-tab';
-import { RendersTab } from './renders-tab';
+import { TabContentErrorBoundary } from './left-sidebar-error-boundary';
 import {
   sidebarTheme,
   leftSidebarBorder,
@@ -41,6 +35,14 @@ import {
   leftSidebarPill,
 } from '../Shared/sidebar-styles';
 import styles from '../Shared/sidebar.module.css';
+
+const LayersTab = lazy(() => import('./layers-tab'));
+const ViewsTab = lazy(() => import('./views-tab'));
+const DesignTab = lazy(() => import('./design-tab'));
+const ComputeTab = lazy(() => import('./compute-tab'));
+const WorkflowsTab = lazy(() => import('./workflows-tab'));
+const GenerationTab = lazy(() => import('./generation-tab'));
+const RendersTab = lazy(() => import('./renders-tab'));
 
 type LeftTab = 'views' | 'layers' | 'design' | 'compute' | 'workflows' | 'generation' | 'renders';
 
@@ -213,9 +215,18 @@ export function LeftSidebar({
                   : ''
               }`.trim()}
             >
-        {tab === 'layers' ? (
-          <LayersTab />
-        ) : tab === 'views' ? (
+        <TabContentErrorBoundary tabLabel={LEFT_TABS.find((t) => t.id === tab)?.label ?? tab}>
+          <Suspense
+            fallback={
+              <div className={styles.tabLoadingFallback}>
+                <div className={styles.title}>Loading…</div>
+                <div className={styles.tabLoadingFallbackHelp}>Loading tab content.</div>
+              </div>
+            }
+          >
+            {tab === 'layers' ? (
+              <LayersTab />
+            ) : tab === 'views' ? (
           viewsTabContent ?? <ViewsTab />
         ) : tab === 'design' ? (
           designTabContent ?? <DesignTab />
@@ -262,7 +273,9 @@ export function LeftSidebar({
               <span style={leftSidebarPill}>Filters</span>
             </div>
           </>
-        )}
+            )}
+          </Suspense>
+        </TabContentErrorBoundary>
             </div>
           </div>
         </div>
