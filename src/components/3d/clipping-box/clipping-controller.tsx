@@ -12,11 +12,15 @@ type MaterialBinding = {
   cloned: THREE.Material | THREE.Material[];
 };
 
+// Dev diagnostics: tracks first viewport that encountered a bucket material UUID.
+const bucketMaterialSeenByViewport = new Map<string, string>();
+
 export function ClippingController({ viewportId }: { viewportId: string }) {
   const isDev = import.meta.env.DEV;
   const invalidate = useThree((s) => s.invalidate);
   const initViewportBox = useClippingBoxStore((s) => s.initViewportBox);
   const setTransform = useClippingBoxStore((s) => s.setTransform);
+  const consumeAutoFitPending = useClippingBoxStore((s) => s.consumeAutoFitPending);
   const modelRoot = useClippingBoxStore((s) => s.modelRootByViewportId[viewportId] ?? null);
   const enabled = useClippingBoxStore((s) => s.boxesByViewportId[viewportId]?.enabled ?? false);
   const boxPosition = useClippingBoxStore(
@@ -36,7 +40,6 @@ export function ClippingController({ viewportId }: { viewportId: string }) {
       }),
     []
   );
-  const prevEnabledRef = useRef(false);
   const enabledRef = useRef(enabled);
   const pendingFitRef = useRef(false);
   const fitRetryFramesRef = useRef(0);
@@ -49,6 +52,7 @@ export function ClippingController({ viewportId }: { viewportId: string }) {
   const materialBindingByMeshRef = useRef(new WeakMap<THREE.Mesh, MaterialBinding>());
   const trackedMeshesRef = useRef(new Set<THREE.Mesh>());
   const warnedUnmanagedMeshUuidsRef = useRef(new Set<string>());
+  const overlapSeenRef = useRef(new Set<string>());
 
   const getDiagnosticsSnapshot = useCallback(() => {
     let bindings = 0;
@@ -214,9 +218,16 @@ export function ClippingController({ viewportId }: { viewportId: string }) {
     return () => {
       stopFitInvalidateLoop();
       restoreAndDisposeViewportScopedClippingMaterials();
+      if (isDev) {
+        for (const [materialUuid, ownerViewportId] of bucketMaterialSeenByViewport.entries()) {
+          if (ownerViewportId === viewportId) {
+            bucketMaterialSeenByViewport.delete(materialUuid);
+          }
+        }
+      }
       logDiagnostics('unmount-cleanup');
     };
-  }, [logDiagnostics, restoreAndDisposeViewportScopedClippingMaterials, stopFitInvalidateLoop]);
+  }, [isDev, logDiagnostics, restoreAndDisposeViewportScopedClippingMaterials, stopFitInvalidateLoop, viewportId]);
 
   useEffect(() => {
     if (!enabled) return;
@@ -226,8 +237,8 @@ export function ClippingController({ viewportId }: { viewportId: string }) {
   }, [enabled, logDiagnostics, modelRoot, restoreAndDisposeViewportScopedClippingMaterials]);
 
   useEffect(() => {
-    // Auto-fit once when clipping is enabled so box scale matches current model bounds.
-    if (enabled && !prevEnabledRef.current) {
+    // Auto-fit once on a true toggle-on transition, not on component remount.
+    if (enabled && consumeAutoFitPending(viewportId)) {
       pendingFitRef.current = true;
       fitRetryFramesRef.current = 90;
       startFitInvalidateLoop();
@@ -239,8 +250,7 @@ export function ClippingController({ viewportId }: { viewportId: string }) {
       stopFitInvalidateLoop();
       invalidate();
     }
-    prevEnabledRef.current = enabled;
-  }, [enabled, invalidate, startFitInvalidateLoop, stopFitInvalidateLoop]);
+  }, [consumeAutoFitPending, enabled, invalidate, startFitInvalidateLoop, stopFitInvalidateLoop, viewportId]);
 
   useEffect(() => {
     // In demand mode, clipping state transitions must explicitly request a frame.
@@ -347,6 +357,35 @@ export function ClippingController({ viewportId }: { viewportId: string }) {
     modelRoot?.traverse((object3d) => {
       const mesh = object3d as THREE.Mesh;
       if (!mesh.isMesh) return;
+      const isBucketMesh = mesh.name.startsWith('instanced:') || mesh.name.startsWith('mesh:');
+      if (isDev && isBucketMesh) {
+        const materialBeforeBinding = mesh.material;
+        if (materialBeforeBinding) {
+          const materialUuids = Array.isArray(materialBeforeBinding)
+            ? materialBeforeBinding.map((m) => m.uuid)
+            : [materialBeforeBinding.uuid];
+          for (const materialUuid of materialUuids) {
+            const previousViewportId = bucketMaterialSeenByViewport.get(materialUuid);
+            if (!previousViewportId) {
+              bucketMaterialSeenByViewport.set(materialUuid, viewportId);
+              continue;
+            }
+            if (previousViewportId !== viewportId) {
+              const dedupeKey = `${mesh.uuid}|${materialUuid}|${previousViewportId}|${viewportId}`;
+              if (!overlapSeenRef.current.has(dedupeKey)) {
+                overlapSeenRef.current.add(dedupeKey);
+                console.warn('[ClippingDiag] bucket material UUID overlap across viewports', {
+                  meshName: mesh.name,
+                  meshUuid: mesh.uuid,
+                  materialUuid,
+                  firstViewportId: previousViewportId,
+                  currentViewportId: viewportId,
+                });
+              }
+            }
+          }
+        }
+      }
       ensureViewportScopedMaterial(mesh);
       const { material } = mesh;
       if (!material) return;

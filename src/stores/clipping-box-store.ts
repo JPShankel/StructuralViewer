@@ -48,6 +48,8 @@ export interface ClippingBoxStore {
   isGizmoDraggingByViewportId: Record<string, boolean | undefined>;
   /** Runtime-only pointer to the viewport's model root group used by clipping controller */
   modelRootByViewportId: Record<string, Group | null | undefined>;
+  /** Set when clipping is newly enabled; consumed by controller to run one-time auto-fit */
+  autoFitPendingByViewportId: Record<string, boolean | undefined>;
 
   initViewportBox: (viewportId: string) => void;
   deleteViewportBox: (viewportId: string) => void;
@@ -57,6 +59,7 @@ export interface ClippingBoxStore {
   setMode: (viewportId: string, mode: ClippingBoxMode) => void;
   setGizmoDragging: (viewportId: string, dragging: boolean) => void;
   setModelRoot: (viewportId: string, modelRoot: Group | null) => void;
+  consumeAutoFitPending: (viewportId: string) => boolean;
   setTransform: (
     viewportId: string,
     next: Partial<Pick<ClippingBoxState, 'position' | 'rotation' | 'size'>>
@@ -67,6 +70,7 @@ export const useClippingBoxStore = create<ClippingBoxStore>((set, get) => ({
   boxesByViewportId: {},
   isGizmoDraggingByViewportId: {},
   modelRootByViewportId: {},
+  autoFitPendingByViewportId: {},
 
   initViewportBox: (viewportId) => {
     if (!viewportId) return;
@@ -83,17 +87,21 @@ export const useClippingBoxStore = create<ClippingBoxStore>((set, get) => ({
       const hasBox = !!s.boxesByViewportId[viewportId];
       const hasDragState = viewportId in s.isGizmoDraggingByViewportId;
       const hasModelRoot = viewportId in s.modelRootByViewportId;
-      if (!hasBox && !hasDragState && !hasModelRoot) return s;
+      const hasAutoFitState = viewportId in s.autoFitPendingByViewportId;
+      if (!hasBox && !hasDragState && !hasModelRoot && !hasAutoFitState) return s;
       const next = { ...s.boxesByViewportId };
       const nextDrag = { ...s.isGizmoDraggingByViewportId };
       const nextModelRoot = { ...s.modelRootByViewportId };
+      const nextAutoFit = { ...s.autoFitPendingByViewportId };
       delete next[viewportId];
       delete nextDrag[viewportId];
       delete nextModelRoot[viewportId];
+      delete nextAutoFit[viewportId];
       return {
         boxesByViewportId: next,
         isGizmoDraggingByViewportId: nextDrag,
         modelRootByViewportId: nextModelRoot,
+        autoFitPendingByViewportId: nextAutoFit,
       };
     });
   },
@@ -101,12 +109,20 @@ export const useClippingBoxStore = create<ClippingBoxStore>((set, get) => ({
   setEnabled: (viewportId, enabled) => {
     // Intentionally scoped to one viewport id; this is not a renderer-global switch.
     get().initViewportBox(viewportId);
-    set((s) => ({
-      boxesByViewportId: {
-        ...s.boxesByViewportId,
-        [viewportId]: { ...(s.boxesByViewportId[viewportId] ?? createDefaultBox()), enabled },
-      },
-    }));
+    set((s) => {
+      const cur = s.boxesByViewportId[viewportId] ?? createDefaultBox();
+      const shouldQueueAutoFit = enabled && !cur.enabled;
+      return {
+        boxesByViewportId: {
+          ...s.boxesByViewportId,
+          [viewportId]: { ...cur, enabled },
+        },
+        autoFitPendingByViewportId: {
+          ...s.autoFitPendingByViewportId,
+          [viewportId]: shouldQueueAutoFit ? true : false,
+        },
+      };
+    });
   },
 
   toggleEnabled: (viewportId) => {
@@ -117,6 +133,10 @@ export const useClippingBoxStore = create<ClippingBoxStore>((set, get) => ({
         boxesByViewportId: {
           ...s.boxesByViewportId,
           [viewportId]: { ...cur, enabled: !cur.enabled },
+        },
+        autoFitPendingByViewportId: {
+          ...s.autoFitPendingByViewportId,
+          [viewportId]: !cur.enabled,
         },
       };
     });
@@ -150,6 +170,19 @@ export const useClippingBoxStore = create<ClippingBoxStore>((set, get) => ({
         [viewportId]: modelRoot,
       },
     }));
+  },
+
+  consumeAutoFitPending: (viewportId) => {
+    if (!viewportId) return false;
+    const pending = !!get().autoFitPendingByViewportId[viewportId];
+    if (!pending) return false;
+    set((s) => ({
+      autoFitPendingByViewportId: {
+        ...s.autoFitPendingByViewportId,
+        [viewportId]: false,
+      },
+    }));
+    return true;
   },
 
   setTransform: (viewportId, next) => {
