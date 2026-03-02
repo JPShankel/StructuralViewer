@@ -414,7 +414,7 @@ export default function LayersTab() {
     dataLayerKey?: string,
     dataLayerType?: string
   ) => {
-    const open = expanded[groupKey] ?? true;
+    const open = expanded[groupKey] ?? false;
     const allVisible = entityIds.length === 0 ? true : entityIds.every((id) => isEntityVisible(id));
     return (
       <Row

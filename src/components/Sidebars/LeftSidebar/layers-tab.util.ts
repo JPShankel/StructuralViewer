@@ -26,9 +26,9 @@ const getNodeHeight = (node: ScrollNode | undefined): number =>
   (node && ROW_HEIGHTS[node.type]) ?? ROW_HEIGHT;
 
 const GROUP_DEFAULTS = {
-  'level-group': true,
+  'level-group': false,
   'type-nested': false,
-  'type-top': true,
+  'type-top': false,
 } as const;
 
 function buildEntityRows(
@@ -128,16 +128,18 @@ function buildByEntityType(
       },
     ];
   }
-  return idx.typeIds.flatMap((typeId) =>
-    buildTypeGroup(
-      modelKey,
-      typeId,
-      idx.byType[typeId] ?? [],
-      `${keyPrefix}type:${typeId}`,
-      0,
-      expanded
-    )
-  );
+  return idx.typeIds
+    .filter((typeId) => (idx.byType[typeId] ?? []).length > 0)
+    .flatMap((typeId) =>
+      buildTypeGroup(
+        modelKey,
+        typeId,
+        idx.byType[typeId] ?? [],
+        `${keyPrefix}type:${typeId}`,
+        0,
+        expanded
+      )
+    );
 }
 
 function buildByLevel(
@@ -152,10 +154,12 @@ function buildByLevel(
   }
 
   const levelNodes = idx.levels.flatMap((lvl) => {
-    const typeEntries: [string, string[]][] = idx.typeIds.map((typeId) => [
-      typeId,
-      idx.byLevelType[`${lvl.applicationId}::${typeId}`] ?? [],
-    ]);
+    const typeEntries: [string, string[]][] = idx.typeIds
+      .map((typeId) => [
+        typeId,
+        idx.byLevelType[`${lvl.applicationId}::${typeId}`] ?? [],
+      ] as [string, string[]])
+      .filter(([, ids]) => ids.length > 0);
     return buildLevelGroup(
       modelKey,
       keyPrefix,
@@ -167,9 +171,9 @@ function buildByLevel(
   });
 
   const { unassignedByType } = getUnassignedForIndex(idx);
-  const sorted = Array.from(unassignedByType.entries()).sort((a, b) =>
-    a[0].localeCompare(b[0])
-  );
+  const sorted = Array.from(unassignedByType.entries())
+    .filter(([, ids]) => ids.length > 0)
+    .sort((a, b) => a[0].localeCompare(b[0]));
 
   const unassignedNodes =
     sorted.length > 0
