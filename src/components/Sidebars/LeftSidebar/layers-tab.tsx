@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { Settings } from 'lucide-react';
+import { Box, Circle, Layers, Settings } from 'lucide-react';
 
 import { useEcsStore } from '@/contexts/ECSContext';
 import { buildLayersIndex, type LayersIndex } from './layers-index';
@@ -64,9 +64,13 @@ function IconButton({
   );
 }
 
+const GROUP_ICON_SIZE = 14;
+
 function Row({
   indent,
   label,
+  icon,
+  iconClassName,
   right,
   onClickLabel,
   muted,
@@ -80,6 +84,8 @@ function Row({
 }: {
   indent: number;
   label: string;
+  icon?: React.ReactNode;
+  iconClassName?: string;
   right?: React.ReactNode;
   onClickLabel?: () => void;
   muted?: boolean;
@@ -114,7 +120,19 @@ function Row({
         onClick={onClickLabel}
         title={label}
       >
-        {label}
+        {icon ? (
+          <span className={styles.layersRowLabelWithIcon}>
+            <span
+              className={[styles.layersRowIcon, iconClassName].filter(Boolean).join(' ')}
+              aria-hidden="true"
+            >
+              {icon}
+            </span>
+            <span className={styles.layersRowLabelText}>{label}</span>
+          </span>
+        ) : (
+          label
+        )}
       </div>
       {right ? <div className={styles.layersRowRight}>{right}</div> : null}
     </div>
@@ -386,6 +404,8 @@ export default function LayersTab() {
         key={appId}
         indent={indent}
         label={e.name}
+        icon={<Circle size={GROUP_ICON_SIZE} />}
+        iconClassName={styles.layersRowIconEntity}
         muted={!visible}
         isSelected={isSelectedEntity}
         isHoveredFromViewport={isHoveredFromViewport}
@@ -414,14 +434,28 @@ export default function LayersTab() {
     label: string,
     entityIds: string[],
     dataLayerKey?: string,
-    dataLayerType?: string
+    dataLayerType?: 'level-group' | 'type-group'
   ) => {
     const open = expanded[groupKey] ?? false;
     const allVisible = entityIds.length === 0 ? true : entityIds.every((id) => isEntityVisible(id));
+    const groupIcon =
+      dataLayerType === 'level-group' ? (
+        <Layers size={GROUP_ICON_SIZE} />
+      ) : dataLayerType === 'type-group' ? (
+        <Box size={GROUP_ICON_SIZE} />
+      ) : undefined;
     return (
       <Row
         indent={indent}
         label={label}
+        icon={groupIcon}
+        iconClassName={
+          dataLayerType === 'level-group'
+            ? styles.layersRowIconLevel
+            : dataLayerType === 'type-group'
+              ? styles.layersRowIconType
+              : undefined
+        }
         muted={!allVisible}
         onClickLabel={() => toggleExpanded(groupKey)}
         dataLayerKey={dataLayerKey}

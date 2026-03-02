@@ -935,6 +935,38 @@ select.dropdown {
   cursor: pointer;
 }
 
+.layersRowLabelWithIcon {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.layersRowIcon {
+  flex-shrink: 0;
+  color: inherit;
+  opacity: 0.85;
+}
+
+.layersRowIconLevel {
+  color: oklch(0.98 0 0);
+}
+
+.layersRowIconType {
+  color: oklch(0.75 0.15 45);
+}
+
+.layersRowIconEntity {
+  color: oklch(0.7 0.18 145);
+}
+
+.layersRowLabelText {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .layersRowRight {
   display: flex;
   align-items: center;
