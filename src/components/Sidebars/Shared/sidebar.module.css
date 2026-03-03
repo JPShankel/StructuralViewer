@@ -303,7 +303,7 @@
 }
 
 .bodyLayersTab {
-  padding-right: 2px;
+  padding-right: 0px;
 }
 
 .tabLoadingFallback {
@@ -809,6 +809,8 @@ select.dropdown {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+  padding-right: 8px;
+  margin-right: 0;
 }
 
 .layersTreeInner {
@@ -899,7 +901,7 @@ select.dropdown {
 
 .layersRowRootSelected {
   border-left: 3px solid var(--ls-primary);
-  background: var(--ls-selected-row-bg);
+  background: color-mix(in oklch, var(--ls-selected-row-bg) 60%, var(--ls-accent-hover));
 }
 
 .layersRowRootViewportHovered {
@@ -913,6 +915,11 @@ select.dropdown {
 
 .layersRowRootHoverable:hover {
   background: var(--ls-accent-hover);
+}
+
+/* Selected entity row when hovered in tree: darker than default selected */
+.layersRowRootSelected.layersRowRootHoverable:hover {
+  background: var(--ls-selected-row-bg);
 }
 
 .layersRowLabel {
