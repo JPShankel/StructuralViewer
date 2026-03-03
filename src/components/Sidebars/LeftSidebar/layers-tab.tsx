@@ -529,7 +529,7 @@ export default function LayersTab() {
 
         case 'view-options':
           return (
-            <div style={{ padding: '8px' }}>
+            <div className={styles.layersTreeViewOptionsBlock}>
               <ViewOptionsGroup>
                 <div className={styles.checkboxGroup}>
                   <label className={styles.checkboxRow}>
@@ -654,7 +654,9 @@ export default function LayersTab() {
                     top: 0,
                     left: 0,
                     width: '100%',
+                    height: virtualRow.size,
                     transform: `translateY(${virtualRow.start}px)`,
+                    overflow: 'hidden',
                   }}
                 >
                   {renderScrollNode(node)}
@@ -665,7 +667,15 @@ export default function LayersTab() {
         ) : (
           <div className={styles.layersTreeInner}>
             {flatScrollNodes.map((node) => (
-              <div key={node.key}>{renderScrollNode(node)}</div>
+              <div
+                key={node.key}
+                style={{
+                  height: getNodeHeight(node),
+                  overflow: 'hidden',
+                }}
+              >
+                {renderScrollNode(node)}
+              </div>
             ))}
           </div>
         )}

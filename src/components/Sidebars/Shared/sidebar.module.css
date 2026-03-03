@@ -1014,6 +1014,10 @@ select.dropdown {
   padding-left: 8px;
 }
 
+.layersTreeViewOptionsBlock {
+  padding: 0px 8px 8px 8px;
+}
+
 /* Design tab */
 .designRoot {
   display: flex;
