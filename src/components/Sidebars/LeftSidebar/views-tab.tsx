@@ -63,7 +63,7 @@ function ViewItem({
  * Lists views from the views store. When creating a new view, preserves camera,
  * physical/analytical options, and entity visibility from the active viewport.
  */
-export function ViewsTab() {
+export default function ViewsTab() {
   const views = useViewsStore((s) => s.views);
   const addView = useViewsStore((s) => s.addView);
   const removeView = useViewsStore((s) => s.removeView);

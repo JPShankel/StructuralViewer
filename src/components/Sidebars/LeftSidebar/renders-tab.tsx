@@ -7,7 +7,7 @@ import styles from '../Shared/sidebar.module.css';
  * Matches the full Renders tab UI presentation; generative render creation
  * and list are stubbed (unavailable without host app and render API).
  */
-export function RendersTab() {
+export default function RendersTab() {
   return (
     <div className={styles.rendersRoot}>
       <div style={leftSidebarWebModeNote}>
