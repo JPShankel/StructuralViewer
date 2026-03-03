@@ -4,6 +4,7 @@ import { Leva, useControls } from 'leva';
 import type { RefObject } from 'react';
 import { useSelectionStore } from '@/stores/selection-store';
 
+import OrbitIsDraggingState from './Setup/Controls/OrbitIsDraggingState';
 
 export function WorkspaceCanvasHost({
   eventSource,
@@ -71,6 +72,11 @@ export function WorkspaceCanvasHost({
           // so per-view Stats would mostly duplicate the same numbers.
           <Stats className="stats" parent={eventSource as RefObject<HTMLElement> | undefined} />
         )}
+        
+        {/* Keep drag-state tracking at the shared Canvas level so we only attach one listener set
+            for all <View> instances and avoid duplicated per-viewport event work. */}
+        <OrbitIsDraggingState />
+
         <View.Port />
 
         {/*
