@@ -2,7 +2,20 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import path from 'node:path';
 
-export default defineConfig(({ command }) => {
+export default defineConfig(async ({ command }) => {
+  const withAnalyzer = process.env.ANALYZE === '1';
+  const buildPlugins = [react()];
+  if (command !== 'serve' && withAnalyzer) {
+    const { visualizer } = await import('rollup-plugin-visualizer');
+    buildPlugins.push(
+      visualizer({
+        filename: 'dist/stats.html',
+        gzipSize: true,
+        open: false,
+      })
+    );
+  }
+
   // Dev server: serve the playground `index.html` + `src/main.tsx`
   if (command === 'serve') {
     return {
@@ -17,7 +30,7 @@ export default defineConfig(({ command }) => {
 
   // Build: package the library from `src/index.ts`
   return {
-    plugins: [react()],
+    plugins: buildPlugins,
     resolve: {
       alias: {
         '@': path.resolve(__dirname, './src'),

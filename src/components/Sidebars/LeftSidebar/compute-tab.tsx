@@ -19,7 +19,7 @@ import styles from '../Shared/sidebar.module.css';
  */
 const MOCK_WORKFLOWS = ['Choose a workflow...', 'Analyze Beams', 'Generate Structure', 'Check Design', 'Optimize'];
 
-export function ComputeTab() {
+export default function ComputeTab() {
   const [showSteps, setShowSteps] = useState(false);
   const [workflow, setWorkflow] = useState(MOCK_WORKFLOWS[0]);
   const [selectedModelId, setSelectedModelId] = useState('');
