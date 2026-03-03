@@ -906,11 +906,19 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
                       onPointerOver={handleAxisPointerOver(armedScaleConfig.key)}
                       onPointerOut={handleAxisPointerOut(armedScaleConfig.key)}
                     >
-                      <mesh position={[0, SCALE_DRAG_SHAFT_LENGTH * 0.5, 0]} renderOrder={10003}>
+                      <mesh
+                        position={[0, SCALE_DRAG_SHAFT_LENGTH * 0.5, 0]}
+                        visible={!isScaleDragActive}
+                        renderOrder={10003}
+                      >
                         <cylinderGeometry args={[SCALE_DRAG_SHAFT_RADIUS, SCALE_DRAG_SHAFT_RADIUS, SCALE_DRAG_SHAFT_LENGTH, 12]} />
                         <meshBasicMaterial color={armedScaleConfig.color} transparent opacity={0.95} depthTest={false} clippingPlanes={[]} />
                       </mesh>
-                      <mesh position={[0, SCALE_DRAG_SHAFT_LENGTH + SCALE_DRAG_HEAD_LENGTH * 0.5, 0]} renderOrder={10004}>
+                      <mesh
+                        position={[0, SCALE_DRAG_SHAFT_LENGTH + SCALE_DRAG_HEAD_LENGTH * 0.5, 0]}
+                        visible={!isScaleDragActive}
+                        renderOrder={10004}
+                      >
                         <coneGeometry args={[SCALE_DRAG_HEAD_RADIUS, SCALE_DRAG_HEAD_LENGTH, 14]} />
                         <meshBasicMaterial color={armedScaleConfig.color} transparent opacity={1} depthTest={false} clippingPlanes={[]} />
                       </mesh>
