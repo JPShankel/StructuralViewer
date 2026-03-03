@@ -39,14 +39,21 @@ export default function OrbitIsDraggingState() {
       emitOrbitDraggingIfChanged(false);
     };
 
+    const handlePointerCancel = () => {
+      isPointerDownRef.current = false;
+      emitOrbitDraggingIfChanged(false);
+    };
+
     connected?.addEventListener?.('pointerdown', handlePointerDown);
     window.addEventListener('pointermove', handlePointerMove);
     window.addEventListener('pointerup', handlePointerUp);
+    window.addEventListener('pointercancel', handlePointerCancel);
 
     return () => {
       connected?.removeEventListener?.('pointerdown', handlePointerDown);
       window.removeEventListener('pointermove', handlePointerMove);
       window.removeEventListener('pointerup', handlePointerUp);
+      window.removeEventListener('pointercancel', handlePointerCancel);
     };
   }, [connected, setOrbitIsDragging]);
 
