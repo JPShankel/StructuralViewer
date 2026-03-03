@@ -14,7 +14,8 @@ const VIEW_CUBE_SIZE = 96;
 const HALF_CUBE_SIZE = 0.5;
 const AXIS_LENGTH = 1.15;
 const AXIS_LABEL_OFFSET = AXIS_LENGTH + 0.14;
-const AXIS_LABEL_SCALE = 1.1;
+const AXIS_HANDLE_SCALE = 1.1;
+const AXIS_HANDLE_HOVER_SCALE = 1.25;
 const ANIMATION_DURATION_MS = 350;
 
 const FACE_NORMALS: Record<FaceId, THREE.Vector3> = {
@@ -81,26 +82,37 @@ function createAxesGroup(): { group: THREE.Group; geometry: THREE.BufferGeometry
   return { group, geometry, material };
 }
 
-function createAxisLabelSprite(text: 'X' | 'Y' | 'Z', colorHex: string): THREE.Sprite {
+function createAxisHandleSprite(text: 'X' | 'Y' | 'Z', colorHex: string, faceId: FaceId): THREE.Sprite {
   const canvas = document.createElement('canvas');
-  canvas.width = 64;
-  canvas.height = 64;
+  canvas.width = 96;
+  canvas.height = 96;
   const ctx = canvas.getContext('2d');
   if (ctx) {
-    ctx.clearRect(0, 0, 64, 64);
-    ctx.font = '700 36px Inter, Arial, sans-serif';
+    const center = 48;
+    const radius = 34;
+    ctx.clearRect(0, 0, 96, 96);
+    ctx.beginPath();
+    ctx.arc(center, center, radius, 0, Math.PI * 2);
+    ctx.fillStyle = colorHex;
+    ctx.fill();
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = 'rgba(11, 16, 28, 0.9)';
+    ctx.stroke();
+    ctx.font = '700 42px Inter, Arial, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.lineWidth = 4;
-    ctx.strokeStyle = 'rgba(8, 10, 18, 0.85)';
-    ctx.strokeText(text, 32, 32);
-    ctx.fillStyle = colorHex;
-    ctx.fillText(text, 32, 32);
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(8, 10, 18, 0.55)';
+    ctx.strokeText(text, center, center + 1);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(text, center, center + 1);
   }
   const texture = new THREE.CanvasTexture(canvas);
   const material = new THREE.SpriteMaterial({ map: texture, transparent: true, depthTest: false, depthWrite: false, toneMapped: false });
   const sprite = new THREE.Sprite(material);
-  sprite.scale.set(AXIS_LABEL_SCALE, AXIS_LABEL_SCALE, 1);
+  sprite.scale.set(AXIS_HANDLE_SCALE, AXIS_HANDLE_SCALE, 1);
+  sprite.userData.faceId = faceId;
+  sprite.userData.isAxisHandle = true;
   return sprite;
 }
 
@@ -130,15 +142,15 @@ export function ViewCubeOverlay({ camera, controls }: ViewCubeOverlayProps) {
     const root = new THREE.Group();
     const cubeGroup = new THREE.Group();
     const axes = createAxesGroup();
-    const axisLabels = [
-      createAxisLabelSprite('X', '#ff3b3b'),
-      createAxisLabelSprite('Y', '#43d66b'),
-      createAxisLabelSprite('Z', '#3e7bff'),
+    const axisHandles = [
+      createAxisHandleSprite('X', '#de4a4a', 'right'),
+      createAxisHandleSprite('Y', '#4bbf6f', 'front'),
+      createAxisHandleSprite('Z', '#3e7bff', 'top'),
     ];
-    axisLabels[0].position.set(AXIS_LABEL_OFFSET, 0, 0);
-    axisLabels[1].position.set(0, AXIS_LABEL_OFFSET, 0);
-    axisLabels[2].position.set(0, 0, AXIS_LABEL_OFFSET);
-    axisLabels.forEach((label) => axes.group.add(label));
+    axisHandles[0].position.set(AXIS_LABEL_OFFSET, 0, 0);
+    axisHandles[1].position.set(0, AXIS_LABEL_OFFSET, 0);
+    axisHandles[2].position.set(0, 0, AXIS_LABEL_OFFSET);
+    axisHandles.forEach((handle) => axes.group.add(handle));
     root.add(cubeGroup);
     root.add(axes.group);
     overlayScene.add(root);
@@ -160,6 +172,7 @@ export function ViewCubeOverlay({ camera, controls }: ViewCubeOverlayProps) {
 
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
+    const clickableObjects: THREE.Object3D[] = [...faces, ...axisHandles];
     let hoveredFace: FaceId | null = null;
     let rotateRaf: number | null = null;
     let animRaf: number | null = null;
@@ -191,6 +204,11 @@ export function ViewCubeOverlay({ camera, controls }: ViewCubeOverlayProps) {
         const id = face.userData.faceId as FaceId;
         (face.material as THREE.MeshBasicMaterial).color.setHex(faceId === id ? FACE_HOVER_COLORS[id] : FACE_COLORS[id]);
       }
+      for (const handle of axisHandles) {
+        const handleFace = handle.userData.faceId as FaceId;
+        const scale = faceId === handleFace ? AXIS_HANDLE_HOVER_SCALE : AXIS_HANDLE_SCALE;
+        handle.scale.set(scale, scale, 1);
+      }
       render();
     };
 
@@ -199,7 +217,7 @@ export function ViewCubeOverlay({ camera, controls }: ViewCubeOverlayProps) {
       pointer.x = ((x - rect.left) / rect.width) * 2 - 1;
       pointer.y = -((y - rect.top) / rect.height) * 2 + 1;
       raycaster.setFromCamera(pointer, overlayCamera);
-      const hit = raycaster.intersectObjects(faces, false)[0];
+      const hit = raycaster.intersectObjects(clickableObjects, false)[0];
       return (hit?.object.userData.faceId as FaceId | undefined) ?? null;
     };
 
@@ -239,8 +257,15 @@ export function ViewCubeOverlay({ camera, controls }: ViewCubeOverlayProps) {
       animRaf = requestAnimationFrame(step);
     };
 
-    const onMove = (e: MouseEvent) => setHoveredFace(getFaceAtPoint(e.clientX, e.clientY));
-    const onLeave = () => setHoveredFace(null);
+    const onMove = (e: MouseEvent) => {
+      const faceId = getFaceAtPoint(e.clientX, e.clientY);
+      canvas.style.cursor = faceId ? 'pointer' : 'default';
+      setHoveredFace(faceId);
+    };
+    const onLeave = () => {
+      canvas.style.cursor = 'default';
+      setHoveredFace(null);
+    };
     const onClick = (e: MouseEvent) => {
       const faceId = getFaceAtPoint(e.clientX, e.clientY);
       if (faceId) animateToFace(faceId);
@@ -266,8 +291,8 @@ export function ViewCubeOverlay({ camera, controls }: ViewCubeOverlayProps) {
       edgesMaterial.dispose();
       axes.geometry.dispose();
       axes.material.dispose();
-      axisLabels.forEach((label) => {
-        const mat = label.material as THREE.SpriteMaterial;
+      axisHandles.forEach((handle) => {
+        const mat = handle.material as THREE.SpriteMaterial;
         mat.map?.dispose();
         mat.dispose();
       });
