@@ -11,11 +11,14 @@ interface ViewCubeOverlayProps {
 type FaceId = 'front' | 'back' | 'left' | 'right' | 'top' | 'bottom';
 
 const VIEW_CUBE_SIZE = 96;
-const HALF_CUBE_SIZE = 0.5;
 const AXIS_LENGTH = 1.15;
 const AXIS_LABEL_OFFSET = AXIS_LENGTH + 0.14;
 const AXIS_HANDLE_SCALE = 1.1;
 const AXIS_HANDLE_HOVER_SCALE = 1.25;
+const AXIS_SPHERE_SCALE = 1;
+const AXIS_SPHERE_HOVER_SCALE = 1.15;
+const AXIS_SPHERE_OPACITY = 0.5;
+const AXIS_SPHERE_HOVER_OPACITY = 0.85;
 const ANIMATION_DURATION_MS = 350;
 
 const FACE_NORMALS: Record<FaceId, THREE.Vector3> = {
@@ -25,24 +28,6 @@ const FACE_NORMALS: Record<FaceId, THREE.Vector3> = {
   right: new THREE.Vector3(1, 0, 0),
   top: new THREE.Vector3(0, 0, 1),
   bottom: new THREE.Vector3(0, 0, -1),
-};
-
-const FACE_COLORS: Record<FaceId, number> = {
-  front: 0x8f96ad,
-  back: 0x6c7286,
-  left: 0x8790a8,
-  right: 0x8790a8,
-  top: 0xa0a8c2,
-  bottom: 0x676e82,
-};
-
-const FACE_HOVER_COLORS: Record<FaceId, number> = {
-  front: 0xb8c4ff,
-  back: 0xb8c4ff,
-  left: 0xb8c4ff,
-  right: 0xb8c4ff,
-  top: 0xb8c4ff,
-  bottom: 0xb8c4ff,
 };
 
 const FACE_DIRECTIONS: Record<FaceId, THREE.Vector3> = {
@@ -116,6 +101,23 @@ function createAxisHandleSprite(text: 'X' | 'Y' | 'Z', colorHex: string, faceId:
   return sprite;
 }
 
+function createAxisSphereHandle(colorHex: number, faceId: FaceId): THREE.Mesh {
+  const geometry = new THREE.SphereGeometry(0.2, 24, 24);
+  const material = new THREE.MeshBasicMaterial({
+    color: colorHex,
+    transparent: true,
+    opacity: AXIS_SPHERE_OPACITY,
+    toneMapped: false,
+    depthTest: false,
+    depthWrite: false,
+  });
+  const sphere = new THREE.Mesh(geometry, material);
+  sphere.scale.set(AXIS_SPHERE_SCALE, AXIS_SPHERE_SCALE, AXIS_SPHERE_SCALE);
+  sphere.userData.faceId = faceId;
+  sphere.userData.isAxisSphere = true;
+  return sphere;
+}
+
 export function ViewCubeOverlay({ camera, controls }: ViewCubeOverlayProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
 
@@ -140,39 +142,31 @@ export function ViewCubeOverlay({ camera, controls }: ViewCubeOverlayProps) {
     overlayCamera.position.set(0, 0, 5);
 
     const root = new THREE.Group();
-    const cubeGroup = new THREE.Group();
     const axes = createAxesGroup();
     const axisHandles = [
       createAxisHandleSprite('X', '#de4a4a', 'right'),
       createAxisHandleSprite('Y', '#4bbf6f', 'front'),
       createAxisHandleSprite('Z', '#3e7bff', 'top'),
     ];
+    const axisSpheres = [
+      createAxisSphereHandle(0xde4a4a, 'left'),
+      createAxisSphereHandle(0x4bbf6f, 'back'),
+      createAxisSphereHandle(0x3e7bff, 'bottom'),
+    ];
     axisHandles[0].position.set(AXIS_LABEL_OFFSET, 0, 0);
     axisHandles[1].position.set(0, AXIS_LABEL_OFFSET, 0);
     axisHandles[2].position.set(0, 0, AXIS_LABEL_OFFSET);
+    axisSpheres[0].position.set(-AXIS_LABEL_OFFSET, 0, 0);
+    axisSpheres[1].position.set(0, -AXIS_LABEL_OFFSET, 0);
+    axisSpheres[2].position.set(0, 0, -AXIS_LABEL_OFFSET);
     axisHandles.forEach((handle) => axes.group.add(handle));
-    root.add(cubeGroup);
+    axisSpheres.forEach((sphere) => axes.group.add(sphere));
     root.add(axes.group);
     overlayScene.add(root);
 
-    const faces = (Object.keys(FACE_NORMALS) as FaceId[]).map((faceId) => {
-      const material = new THREE.MeshBasicMaterial({ color: FACE_COLORS[faceId], side: THREE.FrontSide, toneMapped: false });
-      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), material);
-      mesh.userData.faceId = faceId;
-      const normal = FACE_NORMALS[faceId];
-      mesh.position.copy(normal.clone().multiplyScalar(HALF_CUBE_SIZE));
-      mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), normal);
-      cubeGroup.add(mesh);
-      return mesh;
-    });
-
-    const edgesGeometry = new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1));
-    const edgesMaterial = new THREE.LineBasicMaterial({ color: 0xe9eeff, toneMapped: false });
-    cubeGroup.add(new THREE.LineSegments(edgesGeometry, edgesMaterial));
-
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
-    const clickableObjects: THREE.Object3D[] = [...faces, ...axisHandles];
+    const clickableObjects: THREE.Object3D[] = [...axisHandles, ...axisSpheres];
     let hoveredFace: FaceId | null = null;
     let rotateRaf: number | null = null;
     let animRaf: number | null = null;
@@ -200,14 +194,18 @@ export function ViewCubeOverlay({ camera, controls }: ViewCubeOverlayProps) {
     const setHoveredFace = (faceId: FaceId | null) => {
       if (hoveredFace === faceId) return;
       hoveredFace = faceId;
-      for (const face of faces) {
-        const id = face.userData.faceId as FaceId;
-        (face.material as THREE.MeshBasicMaterial).color.setHex(faceId === id ? FACE_HOVER_COLORS[id] : FACE_COLORS[id]);
-      }
       for (const handle of axisHandles) {
         const handleFace = handle.userData.faceId as FaceId;
         const scale = faceId === handleFace ? AXIS_HANDLE_HOVER_SCALE : AXIS_HANDLE_SCALE;
         handle.scale.set(scale, scale, 1);
+      }
+      for (const sphere of axisSpheres) {
+        const sphereFace = sphere.userData.faceId as FaceId;
+        const sphereMaterial = sphere.material as THREE.MeshBasicMaterial;
+        const isHovered = faceId === sphereFace;
+        const scale = isHovered ? AXIS_SPHERE_HOVER_SCALE : AXIS_SPHERE_SCALE;
+        sphere.scale.set(scale, scale, scale);
+        sphereMaterial.opacity = isHovered ? AXIS_SPHERE_HOVER_OPACITY : AXIS_SPHERE_OPACITY;
       }
       render();
     };
@@ -283,18 +281,16 @@ export function ViewCubeOverlay({ camera, controls }: ViewCubeOverlayProps) {
       canvas.removeEventListener('mouseleave', onLeave);
       canvas.removeEventListener('click', onClick);
       if (container.contains(canvas)) container.removeChild(canvas);
-      faces.forEach((face) => {
-        face.geometry.dispose();
-        (face.material as THREE.MeshBasicMaterial).dispose();
-      });
-      edgesGeometry.dispose();
-      edgesMaterial.dispose();
       axes.geometry.dispose();
       axes.material.dispose();
       axisHandles.forEach((handle) => {
         const mat = handle.material as THREE.SpriteMaterial;
         mat.map?.dispose();
         mat.dispose();
+      });
+      axisSpheres.forEach((sphere) => {
+        sphere.geometry.dispose();
+        (sphere.material as THREE.MeshBasicMaterial).dispose();
       });
       renderer.dispose();
       renderer.getContext().getExtension('WEBGL_lose_context')?.loseContext();
