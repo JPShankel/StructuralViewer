@@ -14,7 +14,7 @@ const MODEL_HEADER_HEIGHT = 40;
 const TREE_SELECTOR_MARGIN = 16;
 
 /** Extra space between the View Options (Physical/Analytical) block and the Options Tree dropdown. */
-const VIEW_OPTIONS_MARGIN = 12;
+const VIEW_OPTIONS_MARGIN = 6;
 
 const ROW_HEIGHTS: Record<ScrollNode['type'], number> = {
   'model-header': MODEL_HEADER_HEIGHT,
