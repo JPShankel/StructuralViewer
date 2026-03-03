@@ -138,7 +138,6 @@ export function EcsMeshEngine({ viewportId }: { viewportId: string }) {
 
   // Global hover/selection is the source of truth for "which mesh is hovered/selected" (ids only).
   const hoveredTarget = useSelectionStore((s) => s.hovered);
-  const hoveredSource = useSelectionStore((s) => s.hoveredSource);
   const selectedTarget = useSelectionStore((s) => s.selected);
   const hoveredMeshKey = hoveredTarget?.meshKey ?? null;
   const selectedMeshKey = selectedTarget?.meshKey ?? null;
@@ -171,35 +170,10 @@ export function EcsMeshEngine({ viewportId }: { viewportId: string }) {
     return map;
   }, [buckets, entityVisibility]);
 
-  // Hover from viewport: exact meshKey match. Hover from options list: applicationId only (meshKey === applicationId) -> highlight all meshes for that entity. (Must be before early return to satisfy Rules of Hooks.)
-  const hoveredPicks = useMemo(() => {
-    if (!hoveredTarget) return [];
-    const exact = hoveredMeshKey ? pickByMeshKey.get(hoveredMeshKey) ?? null : null;
-    if (exact) return [exact];
-    const appId = hoveredTarget.applicationId;
-    if (!appId) return [];
-    const picks: Pick[] = [];
-    pickByMeshKey.forEach((pick) => {
-      if (pick.target.applicationId === appId) picks.push(pick);
-    });
-    return picks;
-  }, [hoveredTarget, hoveredMeshKey, pickByMeshKey]);
-
-  // Selection from viewport: exact meshKey match. Selection from options list: applicationId only -> highlight all meshes for that entity.
-  const selectedPicks = useMemo(() => {
-    if (!selectedTarget) return [];
-    const exact = selectedMeshKey ? pickByMeshKey.get(selectedMeshKey) ?? null : null;
-    if (exact) return [exact];
-    const appId = selectedTarget.applicationId;
-    if (!appId) return [];
-    const picks: Pick[] = [];
-    pickByMeshKey.forEach((pick) => {
-      if (pick.target.applicationId === appId) picks.push(pick);
-    });
-    return picks;
-  }, [selectedTarget, selectedMeshKey, pickByMeshKey]);
-
   if (buckets.length === 0) return null;
+
+  const stableHoveredPick = hoveredMeshKey ? (pickByMeshKey.get(hoveredMeshKey) ?? null) : null;
+  const stableSelectedPick = selectedMeshKey ? (pickByMeshKey.get(selectedMeshKey) ?? null) : null;
 
   // ______ Bucket rendering _____________________________________________________________________________________
   // If the number of instances is greater than the threshold, use instancing.
@@ -216,7 +190,7 @@ export function EcsMeshEngine({ viewportId }: { viewportId: string }) {
               key={b.bucketKey}
               bucket={b}
               entityVisibility={entityVisibility}
-              onHover={(target) => setHovered(target, 'viewport')}
+              onHover={(target) => setHovered(target)}
               onClearHover={() => setHovered(null)}
               onPick={(pick) => {
                 setSelected(pick.target);
@@ -229,7 +203,7 @@ export function EcsMeshEngine({ viewportId }: { viewportId: string }) {
               bucket={b}
               materialMode={uniqueMeshesMaterial as 'original' | 'red'}
               entityVisibility={entityVisibility}
-              onHover={(target) => setHovered(target, 'viewport')}
+              onHover={(target) => setHovered(target)}
               onUnhover={(meshKey) => clearHoveredIfMatches(meshKey)}
               onPick={(pick) => {
                 setSelected(pick.target);
@@ -239,22 +213,13 @@ export function EcsMeshEngine({ viewportId }: { viewportId: string }) {
         </group>
       </Bvh>
 
-      {hoveredPicks.map((pick) => (
-        <HoveredMeshOverlay
-          key={pick.target.meshKey}
-          pick={pick}
-          hoveredMeshKey={pick.target.meshKey}
-          hoveredSource={hoveredSource}
-        />
-      ))}
+      {stableHoveredPick && (
+        <HoveredMeshOverlay pick={stableHoveredPick} hoveredMeshKey={hoveredMeshKey} />
+      )}
 
-      {selectedPicks.map((pick) => (
-        <SelectedMeshOverlay
-          key={pick.target.meshKey}
-          pick={pick}
-          selectedMeshKey={pick.target.meshKey}
-        />
-      ))}
+      {stableSelectedPick && (
+        <SelectedMeshOverlay pick={stableSelectedPick} selectedMeshKey={selectedMeshKey} />
+      )}
     </>
   );
 }
