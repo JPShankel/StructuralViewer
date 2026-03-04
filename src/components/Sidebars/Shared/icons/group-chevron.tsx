@@ -1,4 +1,3 @@
-import React from 'react';
 
 export function GroupChevron({ open }: { open: boolean }) {
   return (
