@@ -1,4 +1,5 @@
 import React from 'react';
+import classNames from 'classnames';
 import styles from '../Shared/sidebar.module.css';
 
 export interface LayerRowProps {
@@ -34,14 +35,11 @@ export function LayerRow({
   dataLayerKey,
   dataLayerType,
 }: LayerRowProps) {
-  const rootClassName = [
-    styles.layersRowRoot,
-    isSelected ? styles.layersRowRootSelected : '',
-    isHoveredFromViewport ? styles.layersRowRootViewportHovered : '',
-    onMouseEnter ? styles.layersRowRootHoverable : '',
-  ]
-    .filter(Boolean)
-    .join(' ');
+  const rootClassName = classNames(styles.layersRowRoot, {
+    [styles.layersRowRootSelected]: isSelected,
+    [styles.layersRowRootViewportHovered]: isHoveredFromViewport,
+    [styles.layersRowRootHoverable]: !!onMouseEnter,
+  });
   return (
     <div
       className={rootClassName}
@@ -53,14 +51,17 @@ export function LayerRow({
       data-layer-type={dataLayerType}
     >
       <div
-        className={`${styles.layersRowLabel} ${muted ? styles.layersRowLabelMuted : ''} ${onClickLabel ? styles.layersRowLabelClickable : ''}`.trim()}
+        className={classNames(styles.layersRowLabel, {
+          [styles.layersRowLabelMuted]: muted,
+          [styles.layersRowLabelClickable]: !!onClickLabel,
+        })}
         onClick={onClickLabel}
         title={label}
       >
         {icon ? (
           <span className={styles.layersRowLabelWithIcon}>
             <span
-              className={[styles.layersRowIcon, iconClassName].filter(Boolean).join(' ')}
+              className={classNames(styles.layersRowIcon, iconClassName)}
               aria-hidden="true"
             >
               {icon}
