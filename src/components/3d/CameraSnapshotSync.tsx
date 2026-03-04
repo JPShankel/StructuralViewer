@@ -4,7 +4,6 @@ import { Vector3 } from 'three';
 import { useCameraSnapshotStore } from '@/stores/camera-snapshot-store';
 
 const DEFAULT_LOOK_DISTANCE = 100;
-const _dir = new Vector3();
 
 /**
  * Runs inside each viewport View.
@@ -37,12 +36,13 @@ export function CameraSnapshotSync({ viewportId }: { viewportId: string }) {
       if (ctrl?.target) {
         target = [ctrl.target.x, ctrl.target.y, ctrl.target.z];
       } else {
-        camera.getWorldDirection(_dir);
-        _dir.multiplyScalar(DEFAULT_LOOK_DISTANCE);
+        const dir = new Vector3();
+        camera.getWorldDirection(dir);
+        dir.multiplyScalar(DEFAULT_LOOK_DISTANCE);
         target = [
-          camera.position.x + _dir.x,
-          camera.position.y + _dir.y,
-          camera.position.z + _dir.z,
+          camera.position.x + dir.x,
+          camera.position.y + dir.y,
+          camera.position.z + dir.z,
         ];
       }
       return { position, target };
