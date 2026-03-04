@@ -648,15 +648,15 @@ export default function LayersTab() {
               return (
                 <div
                   key={node.key}
+                  ref={virtualRow.measureElement}
                   data-layer-index={virtualRow.index}
                   style={{
                     position: 'absolute',
                     top: 0,
                     left: 0,
                     width: '100%',
-                    height: virtualRow.size,
+                    minHeight: getNodeHeight(node),
                     transform: `translateY(${virtualRow.start}px)`,
-                    overflow: 'hidden',
                   }}
                 >
                   {renderScrollNode(node)}
@@ -670,8 +670,7 @@ export default function LayersTab() {
               <div
                 key={node.key}
                 style={{
-                  height: getNodeHeight(node),
-                  overflow: 'hidden',
+                  minHeight: getNodeHeight(node),
                 }}
               >
                 {renderScrollNode(node)}

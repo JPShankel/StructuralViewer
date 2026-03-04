@@ -891,6 +891,7 @@ select.dropdown {
   display: flex;
   align-items: center;
   gap: 8px;
+  min-height: 32px;
   padding: 6px 8px;
   border-radius: 4px;
   border: var(--ls-border-strong);
@@ -925,7 +926,6 @@ select.dropdown {
   min-width: 0;
   font-size: 12px;
   color: var(--ls-fg);
-  overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   cursor: default;
