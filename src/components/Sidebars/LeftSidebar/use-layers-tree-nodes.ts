@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { LayersIndex } from './layers-index';
 import { buildLayerNodes, ORPHANED_MODEL_KEY } from './layers-tab.util';
-import type { BuildLayerNodesParams, ScrollNode } from './layers-tab.types';
+import type { ScrollNode } from './layers-tab.types';
 
 export interface UseLayersTreeNodesParams {
   models: { id: string; name: string }[];
