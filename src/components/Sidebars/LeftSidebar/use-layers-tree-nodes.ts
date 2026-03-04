@@ -9,6 +9,7 @@ export interface UseLayersTreeNodesParams {
   arrangement: string;
   expanded: Record<string, boolean>;
   hasOrphaned: boolean;
+  viewOptions: { physical: boolean; analytical: boolean };
 }
 
 function getUnassignedForIndex(idx: LayersIndex) {
@@ -43,6 +44,7 @@ export function useLayersTreeNodes({
   arrangement,
   expanded,
   hasOrphaned,
+  viewOptions,
 }: UseLayersTreeNodesParams): {
   flatScrollNodes: ScrollNode[];
   modelOpen: Record<string, boolean>;
@@ -82,8 +84,9 @@ export function useLayersTreeNodes({
         expanded,
         getUnassignedForIndex,
         hasOrphaned,
+        viewOptions,
       }),
-    [models, indexByModel, modelOpen, arrangement, expanded, hasOrphaned]
+    [models, indexByModel, modelOpen, arrangement, expanded, hasOrphaned, viewOptions]
   );
 
   return { flatScrollNodes, modelOpen, setModelOpenById };
