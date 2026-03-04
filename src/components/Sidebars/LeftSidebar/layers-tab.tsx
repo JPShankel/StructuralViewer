@@ -648,7 +648,8 @@ export default function LayersTab() {
               return (
                 <div
                   key={node.key}
-                  ref={virtualRow.measureElement}
+                  ref={virtualizer.measureElement}
+                  data-index={virtualRow.index}
                   data-layer-index={virtualRow.index}
                   style={{
                     position: 'absolute',
