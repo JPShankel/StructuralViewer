@@ -5,7 +5,6 @@
   background: var(--ls-bg);
   color: var(--ls-fg);
   border-radius: var(--ls-radius);
-  overflow: hidden;
 }
 
 .titleRow {
@@ -184,7 +183,6 @@
   background: var(--ls-app-bg);
   border: var(--ls-border);
   border-radius: 0 6px 6px 0;
-  overflow: hidden;
   display: flex;
   flex-direction: column;
 }
