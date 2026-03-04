@@ -1,4 +1,3 @@
-import React from 'react';
 
 export function EyeIcon({ off }: { off: boolean }) {
   return (
