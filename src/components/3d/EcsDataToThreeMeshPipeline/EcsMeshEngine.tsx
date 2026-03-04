@@ -141,8 +141,6 @@ export function EcsMeshEngine({ viewportId }: { viewportId: string }) {
   // Global hover/selection is the source of truth for "which mesh is hovered/selected" (ids only).
   const hoveredTarget = useSelectionStore((s) => s.hovered);
   const selectedTarget = useSelectionStore((s) => s.selected);
-  const hoveredMeshKey = hoveredTarget?.meshKey ?? null;
-  const selectedMeshKey = selectedTarget?.meshKey ?? null;
 
   // ______ Bucket data _____________________________________________________________________________________
   const buckets = build?.buckets ?? [];
@@ -150,8 +148,10 @@ export function EcsMeshEngine({ viewportId }: { viewportId: string }) {
   // ______ selected/hovered mesh lookup _____________________________________________________________________________________
   // Build once per render-state change. This keeps hook order stable while avoiding
   // repeated O(bucket * targets) scans for hovered+selected lookups.
-  const pickByMeshKey = useMemo(() => {
-    const map = new Map<string, Pick>();
+  // pickByApplicationId: first Pick per applicationId so sidebar hover/selection (which set meshKey === applicationId) resolve in the 3D scene.
+  const { pickByMeshKey, pickByApplicationId } = useMemo(() => {
+    const byKey = new Map<string, Pick>();
+    const byAppId = new Map<string, Pick>();
     for (const b of buckets) {
       for (let i = 0; i < b.targets.length; i++) {
         const target = b.targets[i] as PickTarget | undefined;
@@ -160,22 +160,30 @@ export function EcsMeshEngine({ viewportId }: { viewportId: string }) {
         if (!matrix) continue;
         const visible = entityVisibility[target.applicationId] ?? true;
         if (!visible) continue;
-        if (!map.has(target.meshKey)) {
-          map.set(target.meshKey, {
-            geometry: b.geometry,
-            matrixWorld: matrix.clone(),
-            target,
-          });
-        }
+        const pick: Pick = {
+          geometry: b.geometry,
+          matrixWorld: matrix.clone(),
+          target,
+        };
+        if (!byKey.has(target.meshKey)) byKey.set(target.meshKey, pick);
+        if (!byAppId.has(target.applicationId)) byAppId.set(target.applicationId, pick);
       }
     }
-    return map;
+    return { pickByMeshKey: byKey, pickByApplicationId: byAppId };
   }, [buckets, entityVisibility]);
 
   if (buckets.length === 0) return null;
 
-  const stableHoveredPick = hoveredMeshKey ? (pickByMeshKey.get(hoveredMeshKey) ?? null) : null;
-  const stableSelectedPick = selectedMeshKey ? (pickByMeshKey.get(selectedMeshKey) ?? null) : null;
+  const stableHoveredPick =
+    hoveredTarget != null
+      ? (pickByMeshKey.get(hoveredTarget.meshKey) ?? pickByApplicationId.get(hoveredTarget.applicationId) ?? null)
+      : null;
+  const stableSelectedPick =
+    selectedTarget != null
+      ? (pickByMeshKey.get(selectedTarget.meshKey) ?? pickByApplicationId.get(selectedTarget.applicationId) ?? null)
+      : null;
+  const effectiveHoveredMeshKey = stableHoveredPick?.target.meshKey ?? null;
+  const effectiveSelectedMeshKey = stableSelectedPick?.target.meshKey ?? null;
 
   // ______ Bucket rendering _____________________________________________________________________________________
   // If the number of instances is greater than the threshold, use instancing.
@@ -218,11 +226,11 @@ export function EcsMeshEngine({ viewportId }: { viewportId: string }) {
       </Bvh>
 
       {stableHoveredPick && (
-        <HoveredMeshOverlay pick={stableHoveredPick} hoveredMeshKey={hoveredMeshKey} />
+        <HoveredMeshOverlay pick={stableHoveredPick} hoveredMeshKey={effectiveHoveredMeshKey} />
       )}
 
       {stableSelectedPick && (
-        <SelectedMeshOverlay pick={stableSelectedPick} selectedMeshKey={selectedMeshKey} />
+        <SelectedMeshOverlay pick={stableSelectedPick} selectedMeshKey={effectiveSelectedMeshKey} />
       )}
     </>
   );

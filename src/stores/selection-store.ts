@@ -9,11 +9,15 @@ export type PickTarget = {
   meshKey: string;
 };
 
+export type HoverSource = 'viewport' | 'sidebar';
+
 export interface SelectionState {
   hovered: PickTarget | null;
+  /** When hovered is set, indicates whether hover came from 3D viewport or layout/sidebar. */
+  hoveredSource: HoverSource | null;
   selected: PickTarget | null;
 
-  setHovered: (target: PickTarget | null) => void;
+  setHovered: (target: PickTarget | null, source?: HoverSource) => void;
   clearHoveredIfMatches: (meshKey: string) => void;
 
   setSelected: (target: PickTarget | null) => void;
@@ -25,12 +29,17 @@ export type SelectionStore = ReturnType<typeof createSelectionStore>;
 export function createSelectionStore() {
   return createStore<SelectionState>((set, get) => ({
     hovered: null,
+    hoveredSource: null,
     selected: null,
 
-    setHovered: (target) => set({ hovered: target }),
+    setHovered: (target, source) =>
+      set({
+        hovered: target,
+        hoveredSource: target == null ? null : source ?? 'viewport',
+      }),
     clearHoveredIfMatches: (meshKey) => {
       const h = get().hovered;
-      if (h?.meshKey === meshKey) set({ hovered: null });
+      if (h?.meshKey === meshKey) set({ hovered: null, hoveredSource: null });
     },
 
     setSelected: (target) => set({ selected: target }),
