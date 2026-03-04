@@ -859,14 +859,22 @@ select.dropdown {
 .layersIconButton {
   width: 24px;
   height: 24px;
+  padding: 0;
   border-radius: 4px;
   border: var(--ls-border);
   background: var(--ls-accent-soft);
-  display: grid;
-  place-items: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 0;
   color: var(--ls-fg);
   cursor: pointer;
   flex: 0 0 auto;
+}
+
+.layersIconButton svg {
+  display: block;
+  flex-shrink: 0;
 }
 
 .layersIconButton:hover:not(:disabled) {
