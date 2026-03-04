@@ -61,7 +61,14 @@ export function LayersTree({ nodes, renderNode, className }: LayersTreeProps) {
       ) : (
         <div className={styles.layersTreeInner}>
           {nodes.map((node) => (
-            <div key={node.key}>{renderNode(node)}</div>
+            <div
+              key={node.key}
+              style={{
+                minHeight: getNodeHeight(node),
+              }}
+            >
+              {renderNode(node)}
+            </div>
           ))}
         </div>
       )}
