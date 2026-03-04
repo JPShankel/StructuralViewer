@@ -41,12 +41,15 @@ export function LayersTree({ nodes, renderNode, className }: LayersTreeProps) {
             return (
               <div
                 key={node.key}
+                ref={virtualizer.measureElement}
                 data-layer-index={virtualRow.index}
+                data-index={virtualRow.index}
                 style={{
                   position: 'absolute',
                   top: 0,
                   left: 0,
                   width: '100%',
+                  minHeight: getNodeHeight(node),
                   transform: `translateY(${virtualRow.start}px)`,
                 }}
               >
