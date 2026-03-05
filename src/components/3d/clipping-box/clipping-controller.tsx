@@ -356,6 +356,12 @@ export function ClippingController({ viewportId }: { viewportId: string }) {
     let clippingPlanes: THREE.Plane[] = [];
     let clipIntersection = false;
     const live = getLiveClippingTransform(viewportId);
+    // Read the latest store snapshot in-frame to avoid a one-frame stale fallback
+    // after live drag state is cleared but before selector-driven re-render lands.
+    const latestBox = useClippingBoxStore.getState().boxesByViewportId[viewportId];
+    const latestPosition = latestBox?.position ?? boxPosition;
+    const latestRotation = latestBox?.rotation ?? boxRotation;
+    const latestSize = latestBox?.size ?? boxSize;
     // Prefer live drag transform/object for per-frame clipping updates.
     // Fall back to persisted store transform when not dragging.
     const activeTransform =
@@ -375,7 +381,7 @@ export function ClippingController({ viewportId }: { viewportId: string }) {
           }
         : live?.dragging && live.transform
           ? live.transform
-          : { position: boxPosition, rotation: boxRotation, size: boxSize };
+          : { position: latestPosition, rotation: latestRotation, size: latestSize };
     // Convert current box transform into 6 world clipping planes.
     const next = makeClippingPlanesFromBox(activeTransform, boxMode);
     clipIntersection = next.clipIntersection;
