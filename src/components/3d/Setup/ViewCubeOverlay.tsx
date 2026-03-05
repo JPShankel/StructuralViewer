@@ -93,7 +93,14 @@ function createAxisHandleSprite(text: 'X' | 'Y' | 'Z', colorHex: string, faceId:
     ctx.fillText(text, center, center + 1);
   }
   const texture = new THREE.CanvasTexture(canvas);
-  const material = new THREE.SpriteMaterial({ map: texture, transparent: true, depthTest: false, depthWrite: false, toneMapped: false });
+  const material = new THREE.SpriteMaterial({
+    map: texture,
+    transparent: true,
+    alphaTest: 0.25,
+    depthTest: true,
+    depthWrite: false,
+    toneMapped: false,
+  });
   const sprite = new THREE.Sprite(material);
   sprite.scale.set(AXIS_HANDLE_SCALE, AXIS_HANDLE_SCALE, 1);
   sprite.userData.faceId = faceId;
@@ -108,7 +115,7 @@ function createAxisSphereHandle(colorHex: number, faceId: FaceId): THREE.Mesh {
     transparent: true,
     opacity: AXIS_SPHERE_OPACITY,
     toneMapped: false,
-    depthTest: false,
+    depthTest: true,
     depthWrite: false,
   });
   const sphere = new THREE.Mesh(geometry, material);
