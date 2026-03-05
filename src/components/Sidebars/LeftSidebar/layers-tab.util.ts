@@ -10,11 +10,17 @@ const VIRTUALIZATION_THRESHOLD = 80;
 const ROW_HEIGHT = 32;
 const MODEL_HEADER_HEIGHT = 40;
 
+/** Extra space between the arrangement dropdown and the tree list. */
+const TREE_SELECTOR_MARGIN = 16;
+
+/** Extra space between the View Options (Physical/Analytical) block and the Options Tree dropdown. */
+const VIEW_OPTIONS_MARGIN = 6;
+
 const ROW_HEIGHTS: Record<ScrollNode['type'], number> = {
   'model-header': MODEL_HEADER_HEIGHT,
   'orphan-header': MODEL_HEADER_HEIGHT,
-  'view-options': 80,
-  'arrangement-selector': 60,
+  'view-options': 80 + VIEW_OPTIONS_MARGIN,
+  'arrangement-selector': 60 + TREE_SELECTOR_MARGIN,
   'model-actions': 50,
   'empty-message': 40,
   'level-group': ROW_HEIGHT,
@@ -26,9 +32,9 @@ const getNodeHeight = (node: ScrollNode | undefined): number =>
   (node && ROW_HEIGHTS[node.type]) ?? ROW_HEIGHT;
 
 const GROUP_DEFAULTS = {
-  'level-group': true,
+  'level-group': false,
   'type-nested': false,
-  'type-top': true,
+  'type-top': false,
 } as const;
 
 function buildEntityRows(
@@ -128,16 +134,18 @@ function buildByEntityType(
       },
     ];
   }
-  return idx.typeIds.flatMap((typeId) =>
-    buildTypeGroup(
-      modelKey,
-      typeId,
-      idx.byType[typeId] ?? [],
-      `${keyPrefix}type:${typeId}`,
-      0,
-      expanded
-    )
-  );
+  return idx.typeIds
+    .filter((typeId) => (idx.byType[typeId] ?? []).length > 0)
+    .flatMap((typeId) =>
+      buildTypeGroup(
+        modelKey,
+        typeId,
+        idx.byType[typeId] ?? [],
+        `${keyPrefix}type:${typeId}`,
+        0,
+        expanded
+      )
+    );
 }
 
 function buildByLevel(
@@ -152,10 +160,13 @@ function buildByLevel(
   }
 
   const levelNodes = idx.levels.flatMap((lvl) => {
-    const typeEntries: [string, string[]][] = idx.typeIds.map((typeId) => [
-      typeId,
-      idx.byLevelType[`${lvl.applicationId}::${typeId}`] ?? [],
-    ]);
+    const typeEntries: [string, string[]][] = idx.typeIds
+      .map((typeId) => [
+        typeId,
+        idx.byLevelType[`${lvl.applicationId}::${typeId}`] ?? [],
+      ] as [string, string[]])
+      .filter(([, ids]) => ids.length > 0);
+    if (typeEntries.length === 0) return [];
     return buildLevelGroup(
       modelKey,
       keyPrefix,
@@ -167,9 +178,9 @@ function buildByLevel(
   });
 
   const { unassignedByType } = getUnassignedForIndex(idx);
-  const sorted = Array.from(unassignedByType.entries()).sort((a, b) =>
-    a[0].localeCompare(b[0])
-  );
+  const sorted = Array.from(unassignedByType.entries())
+    .filter(([, ids]) => ids.length > 0)
+    .sort((a, b) => a[0].localeCompare(b[0]));
 
   const unassignedNodes =
     sorted.length > 0

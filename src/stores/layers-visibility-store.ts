@@ -117,7 +117,7 @@ export const useLayersVisibilityStore = create<LayersVisibilityState>((set) => (
 
   setExpanded: (groupKey, expanded) => set((s) => ({ ...s, expanded: { ...s.expanded, [groupKey]: expanded } })),
   toggleExpanded: (groupKey) =>
-    set((s) => ({ ...s, expanded: { ...s.expanded, [groupKey]: !(s.expanded[groupKey] ?? true) } })),
+    set((s) => ({ ...s, expanded: { ...s.expanded, [groupKey]: !(s.expanded[groupKey] ?? false) } })),
 
   showAll: (viewportId) =>
     set((s) => {

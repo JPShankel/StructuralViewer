@@ -6,12 +6,14 @@ import type { Bucket, Pick, PickTarget } from '../utils/types';
 export function InstancedMeshBucket({
   bucket,
   entityVisibility,
+  interactionsEnabled,
   onPick,
   onHover,
   onClearHover,
 }: {
   bucket: Bucket;
   entityVisibility: Record<string, boolean>;
+  interactionsEnabled: boolean;
   onPick: (pick: Pick) => void;
   onHover: (target: PickTarget) => void;
   onClearHover: () => void;
@@ -48,6 +50,7 @@ export function InstancedMeshBucket({
       frustumCulled={false}
       name={`instanced:${bucket.bucketKey}`}
       onPointerMove={(e) => {
+        if (!interactionsEnabled) return;
         e.stopPropagation();
         const mesh = ref.current;
         const instanceId = (e as any)?.instanceId;
@@ -57,10 +60,12 @@ export function InstancedMeshBucket({
         onHover(target);
       }}
       onPointerOut={(e) => {
+        if (!interactionsEnabled) return;
         e.stopPropagation();
         onClearHover();
       }}
       onPointerDown={(e) => {
+        if (!interactionsEnabled) return;
         e.stopPropagation();
         const mesh = ref.current;
         const instanceId = (e as any)?.instanceId;
