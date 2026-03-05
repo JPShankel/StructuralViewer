@@ -44,7 +44,7 @@ export default function ViewportScene({ viewportId }: { viewportId: string }) {
     >
       {/* <RenderStatsLogger viewportId={viewportId} /> */}
       <CameraSnapshotSync viewportId={viewportId} />
-      <Setup />
+      <Setup viewportId={viewportId} />
 
       <Suspense fallback={<Loading />}>
         {/* Scene objects rendered in this viewport (replicated per <View> by design). */}
