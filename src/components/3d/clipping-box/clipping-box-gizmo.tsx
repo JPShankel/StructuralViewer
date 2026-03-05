@@ -59,6 +59,12 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
   type TransformHandleKey = 'tx' | 'ty' | 'tz' | 'rx' | 'ry' | 'rz';
   type HandleKey = TransformHandleKey | FaceKey;
   type EulerTuple = [number, number, number];
+  const isDev = import.meta.env.DEV;
+  const clipDiag = (event: string, payload?: Record<string, unknown>) => {
+    if (!isDev) return;
+    const t = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    console.debug('[ClipDiag][Gizmo]', { t, viewportId, event, ...(payload ?? {}) });
+  };
 
   const initViewportBox = useClippingBoxStore((s) => s.initViewportBox);
   const setTransform = useClippingBoxStore((s) => s.setTransform);
@@ -133,11 +139,31 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
     if (!box) return;
     const g = groupRef.current;
     if (!g) return;
-    if (isDraggingRef.current) return;
+    if (isDraggingRef.current) {
+      clipDiag('layoutSync:skipped-dragging', {
+        storeBox: { position: box.position, rotation: box.rotation, size: box.size },
+      });
+      return;
+    }
+    clipDiag('layoutSync:apply', {
+      storeBox: { position: box.position, rotation: box.rotation, size: box.size },
+      groupBefore: {
+        position: [g.position.x, g.position.y, g.position.z],
+        rotation: [g.rotation.x, g.rotation.y, g.rotation.z],
+        size: [g.scale.x, g.scale.y, g.scale.z],
+      },
+    });
     g.position.set(box.position[0], box.position[1], box.position[2]);
     g.rotation.set(box.rotation[0], box.rotation[1], box.rotation[2]);
     g.scale.set(box.size[0], box.size[1], box.size[2]);
     g.updateMatrixWorld(true);
+    clipDiag('layoutSync:applied', {
+      groupAfter: {
+        position: [g.position.x, g.position.y, g.position.z],
+        rotation: [g.rotation.x, g.rotation.y, g.rotation.z],
+        size: [g.scale.x, g.scale.y, g.scale.z],
+      },
+    });
   }, [
     box?.position[0],
     box?.position[1],
@@ -248,6 +274,13 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
     );
     const initial = readTransform();
     if (initial) {
+      clipDiag('drag:start-translate', {
+        axisKey,
+        storeBox: box
+          ? { position: box.position, rotation: box.rotation, size: box.size }
+          : null,
+        initialGroupTransform: initial,
+      });
       // Begin live preview and keep pre-drag snapshot for undoable commit.
       dragStartTransformRef.current = initial;
       beginLiveClippingDrag(viewportId, initial);
@@ -261,6 +294,7 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
 
   const moveCustomDrag = (e: ThreeEvent<PointerEvent>) => {
     if (!isDraggingRef.current) return;
+    if (!isTransformHandle(activeAxis) || activeAxis[0] !== 't') return;
     e.stopPropagation();
     const g = groupRef.current;
     if (!g) return;
@@ -312,6 +346,13 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
 
     const initial = readTransform();
     if (initial) {
+      clipDiag('drag:start-rotate', {
+        axisKey,
+        storeBox: box
+          ? { position: box.position, rotation: box.rotation, size: box.size }
+          : null,
+        initialGroupTransform: initial,
+      });
       // Begin live preview and keep pre-drag snapshot for undoable commit.
       dragStartTransformRef.current = initial;
       beginLiveClippingDrag(viewportId, initial);
@@ -325,6 +366,7 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
 
   const moveRotateDrag = (e: ThreeEvent<PointerEvent>) => {
     if (!isDraggingRef.current) return;
+    if (!isTransformHandle(activeAxis) || activeAxis[0] !== 'r') return;
     e.stopPropagation();
     const g = groupRef.current;
     if (!g) return;
@@ -380,6 +422,13 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
 
     const initial = readTransform();
     if (initial) {
+      clipDiag('drag:start-scale', {
+        faceKey,
+        storeBox: box
+          ? { position: box.position, rotation: box.rotation, size: box.size }
+          : null,
+        initialGroupTransform: initial,
+      });
       // Begin live preview and keep pre-drag snapshot for undoable commit.
       dragStartTransformRef.current = initial;
       beginLiveClippingDrag(viewportId, initial);
@@ -393,6 +442,7 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
 
   const moveScaleDrag = (e: ThreeEvent<PointerEvent>) => {
     if (!isDraggingRef.current) return;
+    if (!isScaleHandle(activeAxis)) return;
     e.stopPropagation();
     const g = groupRef.current;
     if (!g) return;
@@ -430,6 +480,11 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
     }
     const finalTransform = readTransform();
     const beforeTransform = dragStartTransformRef.current;
+    clipDiag('drag:end', {
+      activeAxis,
+      beforeTransform,
+      finalTransform,
+    });
     if (beforeTransform && finalTransform) {
       // Commit final transform through command bus so drag result is undoable.
       dispatchClippingCommand(

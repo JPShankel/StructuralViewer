@@ -13,6 +13,14 @@ type LiveClippingState = {
 };
 
 const liveByViewportId = new Map<string, LiveClippingState>();
+const lastUpdateLogAtByViewportId = new Map<string, number>();
+const isDev = import.meta.env.DEV;
+
+function clipDiag(viewportId: string, event: string, payload?: Record<string, unknown>) {
+  if (!isDev) return;
+  const t = typeof performance !== 'undefined' ? performance.now() : Date.now();
+  console.debug('[ClipDiag][Live]', { t, viewportId, event, ...(payload ?? {}) });
+}
 
 function cloneTransform(transform: LiveClippingTransform): LiveClippingTransform {
   return {
@@ -24,6 +32,7 @@ function cloneTransform(transform: LiveClippingTransform): LiveClippingTransform
 
 export function beginLiveClippingDrag(viewportId: string, initial: LiveClippingTransform) {
   if (!viewportId) return;
+  clipDiag(viewportId, 'begin', { initial });
   liveByViewportId.set(viewportId, {
     dragging: true,
     transform: cloneTransform(initial),
@@ -36,11 +45,25 @@ export function updateLiveClippingTransform(viewportId: string, next: LiveClippi
   const current = liveByViewportId.get(viewportId);
   if (!current?.dragging) return;
   current.transform = cloneTransform(next);
+  if (isDev) {
+    const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    const last = lastUpdateLogAtByViewportId.get(viewportId) ?? 0;
+    // Throttle noisy per-pointer updates while preserving temporal visibility.
+    if (now - last >= 120) {
+      lastUpdateLogAtByViewportId.set(viewportId, now);
+      clipDiag(viewportId, 'update', {
+        hasDragObject: !!current.dragObject,
+        transform: current.transform,
+      });
+    }
+  }
 }
 
 export function endLiveClippingDrag(viewportId: string) {
   if (!viewportId) return;
+  clipDiag(viewportId, 'end');
   liveByViewportId.delete(viewportId);
+  lastUpdateLogAtByViewportId.delete(viewportId);
 }
 
 export function setLiveClippingDragObject(viewportId: string, object: THREE.Object3D | null) {
@@ -48,6 +71,7 @@ export function setLiveClippingDragObject(viewportId: string, object: THREE.Obje
   const current = liveByViewportId.get(viewportId);
   if (!current?.dragging) return;
   current.dragObject = object;
+  clipDiag(viewportId, 'setDragObject', { hasObject: !!object });
 }
 
 export function getLiveClippingTransform(viewportId: string): LiveClippingState | null {

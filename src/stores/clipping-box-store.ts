@@ -22,6 +22,14 @@ const DEFAULT_BOX: ClippingBoxState = {
   size: [100, 100, 20],
 };
 
+const isDev = import.meta.env.DEV;
+
+function clipDiag(viewportId: string, event: string, payload?: Record<string, unknown>) {
+  if (!isDev) return;
+  const t = typeof performance !== 'undefined' ? performance.now() : Date.now();
+  console.debug('[ClipDiag][Store]', { t, viewportId, event, ...(payload ?? {}) });
+}
+
 /** Creates a fresh ClippingBoxState with cloned arrays to avoid shared references */
 function createDefaultBox(): ClippingBoxState {
   return {
@@ -111,15 +119,33 @@ export const useClippingBoxStore = create<ClippingBoxStore>((set, get) => ({
     get().initViewportBox(viewportId);
     set((s) => {
       const cur = s.boxesByViewportId[viewportId] ?? createDefaultBox();
-      const shouldQueueAutoFit = enabled && !cur.enabled;
+      const isEnabling = enabled && !cur.enabled;
+      const nextBox = isEnabling
+        ? {
+            ...cur,
+            enabled: true,
+            // Start each enabled session from a deterministic baseline immediately.
+            position: [...DEFAULT_BOX.position] as [number, number, number],
+            rotation: [...DEFAULT_BOX.rotation] as [number, number, number],
+            size: [...DEFAULT_BOX.size] as [number, number, number],
+          }
+        : { ...cur, enabled };
+      clipDiag(viewportId, 'setEnabled', {
+        enabledBefore: cur.enabled,
+        enabledAfter: nextBox.enabled,
+        isEnabling,
+        beforeTransform: { position: cur.position, rotation: cur.rotation, size: cur.size },
+        afterTransform: { position: nextBox.position, rotation: nextBox.rotation, size: nextBox.size },
+        autoFitPendingAfter: isEnabling,
+      });
       return {
         boxesByViewportId: {
           ...s.boxesByViewportId,
-          [viewportId]: { ...cur, enabled },
+          [viewportId]: nextBox,
         },
         autoFitPendingByViewportId: {
           ...s.autoFitPendingByViewportId,
-          [viewportId]: shouldQueueAutoFit ? true : false,
+          [viewportId]: isEnabling,
         },
       };
     });
@@ -129,14 +155,33 @@ export const useClippingBoxStore = create<ClippingBoxStore>((set, get) => ({
     get().initViewportBox(viewportId);
     set((s) => {
       const cur = s.boxesByViewportId[viewportId] ?? createDefaultBox();
+      const isEnabling = !cur.enabled;
+      const nextBox = isEnabling
+        ? {
+            ...cur,
+            enabled: true,
+            // Mirror setEnabled behavior for deterministic session reset.
+            position: [...DEFAULT_BOX.position] as [number, number, number],
+            rotation: [...DEFAULT_BOX.rotation] as [number, number, number],
+            size: [...DEFAULT_BOX.size] as [number, number, number],
+          }
+        : { ...cur, enabled: false };
+      clipDiag(viewportId, 'toggleEnabled', {
+        enabledBefore: cur.enabled,
+        enabledAfter: nextBox.enabled,
+        isEnabling,
+        beforeTransform: { position: cur.position, rotation: cur.rotation, size: cur.size },
+        afterTransform: { position: nextBox.position, rotation: nextBox.rotation, size: nextBox.size },
+        autoFitPendingAfter: isEnabling,
+      });
       return {
         boxesByViewportId: {
           ...s.boxesByViewportId,
-          [viewportId]: { ...cur, enabled: !cur.enabled },
+          [viewportId]: nextBox,
         },
         autoFitPendingByViewportId: {
           ...s.autoFitPendingByViewportId,
-          [viewportId]: !cur.enabled,
+          [viewportId]: isEnabling,
         },
       };
     });
@@ -175,6 +220,7 @@ export const useClippingBoxStore = create<ClippingBoxStore>((set, get) => ({
   consumeAutoFitPending: (viewportId) => {
     if (!viewportId) return false;
     const pending = !!get().autoFitPendingByViewportId[viewportId];
+    clipDiag(viewportId, 'consumeAutoFitPending:read', { pending });
     if (!pending) return false;
     set((s) => ({
       autoFitPendingByViewportId: {
@@ -182,6 +228,7 @@ export const useClippingBoxStore = create<ClippingBoxStore>((set, get) => ({
         [viewportId]: false,
       },
     }));
+    clipDiag(viewportId, 'consumeAutoFitPending:consume', { pendingBefore: true, pendingAfter: false });
     return true;
   },
 
@@ -189,14 +236,24 @@ export const useClippingBoxStore = create<ClippingBoxStore>((set, get) => ({
     get().initViewportBox(viewportId);
     set((s) => {
       const cur = s.boxesByViewportId[viewportId] ?? createDefaultBox();
+      const nextTransform = {
+        position: next.position ?? cur.position,
+        rotation: next.rotation ?? cur.rotation,
+        size: next.size ? clampSize(next.size) : cur.size,
+      };
+      clipDiag(viewportId, 'setTransform', {
+        beforeTransform: { position: cur.position, rotation: cur.rotation, size: cur.size },
+        patch: next,
+        afterTransform: nextTransform,
+      });
       return {
         boxesByViewportId: {
           ...s.boxesByViewportId,
           [viewportId]: {
             ...cur,
-            position: next.position ?? cur.position,
-            rotation: next.rotation ?? cur.rotation,
-            size: next.size ? clampSize(next.size) : cur.size,
+            position: nextTransform.position,
+            rotation: nextTransform.rotation,
+            size: nextTransform.size,
           },
         },
       };

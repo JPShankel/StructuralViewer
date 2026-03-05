@@ -17,6 +17,14 @@ const bucketMaterialSeenByViewport = new Map<string, string>();
 
 export function ClippingController({ viewportId }: { viewportId: string }) {
   const isDev = import.meta.env.DEV;
+  const clipDiag = useCallback(
+    (event: string, payload?: Record<string, unknown>) => {
+      if (!isDev) return;
+      const t = typeof performance !== 'undefined' ? performance.now() : Date.now();
+      console.debug('[ClipDiag][Controller]', { t, viewportId, event, ...(payload ?? {}) });
+    },
+    [isDev, viewportId]
+  );
   const invalidate = useThree((s) => s.invalidate);
   const initViewportBox = useClippingBoxStore((s) => s.initViewportBox);
   const setTransform = useClippingBoxStore((s) => s.setTransform);
@@ -53,6 +61,7 @@ export function ClippingController({ viewportId }: { viewportId: string }) {
   const trackedMeshesRef = useRef(new Set<THREE.Mesh>());
   const warnedUnmanagedMeshUuidsRef = useRef(new Set<string>());
   const overlapSeenRef = useRef(new Set<string>());
+  const debugActiveSourceFramesRemainingRef = useRef(0);
 
   const getDiagnosticsSnapshot = useCallback(() => {
     let bindings = 0;
@@ -241,16 +250,44 @@ export function ClippingController({ viewportId }: { viewportId: string }) {
     if (enabled && consumeAutoFitPending(viewportId)) {
       pendingFitRef.current = true;
       fitRetryFramesRef.current = 90;
+      debugActiveSourceFramesRemainingRef.current = 12;
+      clipDiag('autoFit:queued', {
+        fitRetryFrames: fitRetryFramesRef.current,
+        storeTransform: {
+          position: boxPosition,
+          rotation: boxRotation,
+          size: boxSize,
+        },
+      });
       startFitInvalidateLoop();
       invalidate();
     }
     if (!enabled) {
       pendingFitRef.current = false;
       fitRetryFramesRef.current = 0;
+      debugActiveSourceFramesRemainingRef.current = 0;
+      clipDiag('enabled:false', {
+        storeTransform: {
+          position: boxPosition,
+          rotation: boxRotation,
+          size: boxSize,
+        },
+      });
       stopFitInvalidateLoop();
       invalidate();
     }
-  }, [consumeAutoFitPending, enabled, invalidate, startFitInvalidateLoop, stopFitInvalidateLoop, viewportId]);
+  }, [
+    boxPosition,
+    boxRotation,
+    boxSize,
+    clipDiag,
+    consumeAutoFitPending,
+    enabled,
+    invalidate,
+    startFitInvalidateLoop,
+    stopFitInvalidateLoop,
+    viewportId,
+  ]);
 
   useEffect(() => {
     // In demand mode, clipping state transitions must explicitly request a frame.
@@ -296,6 +333,10 @@ export function ClippingController({ viewportId }: { viewportId: string }) {
                 setTransform
               )
             );
+            clipDiag('autoFit:commit', {
+              before: { position: boxPosition, rotation: boxRotation, size: boxSize },
+              after: { position: nextPosition, rotation: nextRotation, size: nextSize },
+            });
             pendingFitRef.current = false;
             fitRetryFramesRef.current = 0;
             stopFitInvalidateLoop();
@@ -333,6 +374,15 @@ export function ClippingController({ viewportId }: { viewportId: string }) {
         : live?.dragging && live.transform
           ? live.transform
           : { position: latestPosition, rotation: latestRotation, size: latestSize };
+    if (isDev && debugActiveSourceFramesRemainingRef.current > 0) {
+      debugActiveSourceFramesRemainingRef.current -= 1;
+      const source = live?.dragging && live.dragObject ? 'live.dragObject' : live?.dragging && live.transform ? 'live.transform' : 'store.latest';
+      clipDiag('activeTransformSource', {
+        source,
+        liveDragging: !!live?.dragging,
+        activeTransform,
+      });
+    }
     // Convert current box transform into 6 world clipping planes.
     const next = makeClippingPlanesFromBox(activeTransform, boxMode);
     clipIntersection = next.clipIntersection;
