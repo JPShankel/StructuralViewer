@@ -47,10 +47,12 @@ export default function LayersTab() {
   const setEntitiesVisible = useLayersVisibilityStore((s) => s.setEntitiesVisible);
   const toggleEntityVisible = useLayersVisibilityStore((s) => s.toggleEntityVisible);
 
-  const selected = useSelectionStore((s) => s.selected);
-  const setSelected = useSelectionStore((s) => s.setSelected);
-  const hovered = useSelectionStore((s) => s.hovered);
-  const setHovered = useSelectionStore((s) => s.setHovered);
+  const { selected, setSelected, hovered, setHovered } = useSelectionStore((state) => ({
+    selected: state.selected,
+    setSelected: state.setSelected,
+    hovered: state.hovered,
+    setHovered: state.setHovered,
+  }));
 
   const indexByModel = useMemo(() => {
     if (ecsStatus !== 'ready' || models.length === 0) return null;
