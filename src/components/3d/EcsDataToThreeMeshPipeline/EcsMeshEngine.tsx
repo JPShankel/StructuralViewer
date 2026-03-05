@@ -78,13 +78,15 @@ export function EcsMeshEngine({ viewportId }: { viewportId: string }) {
   const physicalEnabled = viewportOptions.physical;
   const analyticalEnabled = viewportOptions.analytical;
   const entityVisibility = useLayersVisibilityStore((s) => s.entityVisibilityByViewport[viewportId] ?? {});
-  // While clipping gizmo is active, mesh picking must be disabled so gizmo handles win pointer intent.
-  const disablePicking = useClippingBoxStore((s) => s.boxesByViewportId[viewportId]?.enabled ?? false);
+  
+  // Disable mesh interaction cases
+  const clippingEnabled = useClippingBoxStore((s) => s.boxesByViewportId[viewportId]?.enabled ?? false);
+  const orbitIsDragging = useOrbitDragStore((s) => s.orbitIsDragging);
+  const interactionsEnabled = !orbitIsDragging && !clippingEnabled;
 
   const setSelected = useSelectionStore((s) => s.setSelected);
   const setHovered = useSelectionStore((s) => s.setHovered);
   const clearHoveredIfMatches = useSelectionStore((s) => s.clearHoveredIfMatches);
-  const orbitIsDragging = useOrbitDragStore((s) => s.orbitIsDragging);
 
   const { uniqueMeshesMaterial } = useControls('ECS Instancing', {
     uniqueMeshesMaterial: {
@@ -142,10 +144,10 @@ export function EcsMeshEngine({ viewportId }: { viewportId: string }) {
   }, [analyticalEnabled, entitiesByApplicationId, physicalEnabled, status]);
 
   useEffect(() => {
-    if (disablePicking) {
+    if (clippingEnabled) {
       setHovered(null);
     }
-  }, [disablePicking, setHovered]);
+  }, [clippingEnabled, setHovered]);
 
   // Global hover/selection is the source of truth for "which mesh is hovered/selected" (ids only).
   const hoveredTarget = useSelectionStore((s) => s.hovered);
@@ -208,9 +210,8 @@ export function EcsMeshEngine({ viewportId }: { viewportId: string }) {
             <InstancedMeshBucket
               key={b.bucketKey}
               bucket={b}
-              disablePicking={disablePicking}
               entityVisibility={entityVisibility}
-              interactionsEnabled={!orbitIsDragging}
+              interactionsEnabled={interactionsEnabled}
               onHover={(target) => setHovered(target)}
               onClearHover={() => setHovered(null)}
               onPick={(pick) => {
@@ -222,10 +223,9 @@ export function EcsMeshEngine({ viewportId }: { viewportId: string }) {
             <UniqueMeshBucket
               key={`${b.bucketKey}:unique`}
               bucket={b}
-              disablePicking={disablePicking}
               materialMode={uniqueMeshesMaterial as 'original' | 'red'}
               entityVisibility={entityVisibility}
-              interactionsEnabled={!orbitIsDragging}
+              interactionsEnabled={interactionsEnabled}
               onHover={(target) => setHovered(target)}
               onUnhover={(meshKey) => clearHoveredIfMatches(meshKey)}
               onPick={(pick) => {
