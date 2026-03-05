@@ -77,6 +77,8 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
   }, [initViewportBox, viewportId]);
 
   const groupRef = useRef<THREE.Group>(null);
+  const transformHandlesScaleRef = useRef<THREE.Group>(null);
+  const scaleDragHandleScaleRef = useRef<THREE.Group>(null);
   const isDraggingRef = useRef(false);
   const dragInvalidateRafRef = useRef<number | null>(null);
   const edges = useMemo(() => {
@@ -157,6 +159,7 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
     g.rotation.set(box.rotation[0], box.rotation[1], box.rotation[2]);
     g.scale.set(box.size[0], box.size[1], box.size[2]);
     g.updateMatrixWorld(true);
+    syncHandleCompensationFromGroup(g);
     clipDiag('layoutSync:applied', {
       groupAfter: {
         position: [g.position.x, g.position.y, g.position.z],
@@ -199,6 +202,18 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
       rotation: [g.rotation.x, g.rotation.y, g.rotation.z],
       size: [g.scale.x, g.scale.y, g.scale.z],
     };
+  };
+
+  const syncHandleCompensationFromGroup = (g: THREE.Group) => {
+    const sx = Math.max(SCALE_MIN_SIZE, g.scale.x);
+    const sy = Math.max(SCALE_MIN_SIZE, g.scale.y);
+    const sz = Math.max(SCALE_MIN_SIZE, g.scale.z);
+    if (transformHandlesScaleRef.current) {
+      transformHandlesScaleRef.current.scale.set(1 / sx, 1 / sy, 1 / sz);
+    }
+    if (scaleDragHandleScaleRef.current) {
+      scaleDragHandleScaleRef.current.scale.set(1 / sx, 1 / sy, 1 / sz);
+    }
   };
 
   const projectToAxis = (point: THREE.Vector3, origin: THREE.Vector3, axis: THREE.Vector3): number => {
@@ -256,6 +271,7 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
     e.stopPropagation();
     const g = groupRef.current;
     if (!g) return;
+    syncHandleCompensationFromGroup(g);
     setAxisByKey(axisKey);
     setActiveAxis(highlightKey);
     setHoveredAxis(highlightKey);
@@ -309,6 +325,7 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
       dragStateRef.current.axisDelta.copy(dragStateRef.current.axis).multiplyScalar(delta)
     );
     g.updateMatrixWorld(true);
+    syncHandleCompensationFromGroup(g);
     const next = readTransform();
     if (next) updateLiveClippingTransform(viewportId, next);
     invalidate();
@@ -323,6 +340,7 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
     e.stopPropagation();
     const g = groupRef.current;
     if (!g) return;
+    syncHandleCompensationFromGroup(g);
     setAxisByKey(axisKey);
     setActiveAxis(highlightKey);
     setHoveredAxis(highlightKey);
@@ -392,6 +410,7 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
     if (axisKey === 'z') g.rotation.set(startEuler.x, startEuler.y, startEuler.z + signedAngle);
 
     g.updateMatrixWorld(true);
+    syncHandleCompensationFromGroup(g);
     const next = readTransform();
     if (next) updateLiveClippingTransform(viewportId, next);
     invalidate();
@@ -402,6 +421,7 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
     e.stopPropagation();
     const g = groupRef.current;
     if (!g) return;
+    syncHandleCompensationFromGroup(g);
     const axisKey = getFaceAxisKey(faceKey);
     const localNormal = getFaceLocalNormal(faceKey);
     setArmedScaleFace(faceKey);
@@ -464,6 +484,7 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
       .copy(scaleStateRef.current.startCenter)
       .add(scaleStateRef.current.delta.copy(scaleStateRef.current.faceNormalWorld).multiplyScalar(appliedDelta * 0.5));
     g.updateMatrixWorld(true);
+    syncHandleCompensationFromGroup(g);
     const next = readTransform();
     if (next) updateLiveClippingTransform(viewportId, next);
     invalidate();
@@ -541,7 +562,6 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
     );
   };
   const isScaleDragActive = isScaleHandle(activeAxis);
-
   const axisOpacity = (axisKey: HandleKey) => {
     const isFaceHandle =
       axisKey === 'px' ||
@@ -642,7 +662,7 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
         </lineSegments>
         {!isScaleDragActive && (
           <>
-            <group scale={[1 / box.size[0], 1 / box.size[1], 1 / box.size[2]]}>
+            <group ref={transformHandlesScaleRef} scale={[1 / box.size[0], 1 / box.size[1], 1 / box.size[2]]}>
           <mesh renderOrder={10000}>
             <boxGeometry args={[CENTER_SIZE, CENTER_SIZE, CENTER_SIZE]} />
             <meshBasicMaterial
@@ -955,7 +975,7 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
                   />
                 </mesh>
                 <group position={armedScaleConfig.position}>
-                  <group scale={[1 / box.size[0], 1 / box.size[1], 1 / box.size[2]]}>
+                  <group ref={scaleDragHandleScaleRef} scale={[1 / box.size[0], 1 / box.size[1], 1 / box.size[2]]}>
                     <group
                       rotation={armedScaleConfig.dragRotation}
                       onPointerOver={handleAxisPointerOver(armedScaleConfig.key)}
@@ -963,7 +983,6 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
                     >
                       <mesh
                         position={[0, SCALE_DRAG_SHAFT_LENGTH * 0.5, 0]}
-                        visible={!isScaleDragActive}
                         renderOrder={10003}
                       >
                         <cylinderGeometry args={[SCALE_DRAG_SHAFT_RADIUS, SCALE_DRAG_SHAFT_RADIUS, SCALE_DRAG_SHAFT_LENGTH, 12]} />
@@ -971,7 +990,6 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
                       </mesh>
                       <mesh
                         position={[0, SCALE_DRAG_SHAFT_LENGTH + SCALE_DRAG_HEAD_LENGTH * 0.5, 0]}
-                        visible={!isScaleDragActive}
                         renderOrder={10004}
                       >
                         <coneGeometry args={[SCALE_DRAG_HEAD_RADIUS, SCALE_DRAG_HEAD_LENGTH, 14]} />
