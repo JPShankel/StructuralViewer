@@ -143,12 +143,6 @@ export function EcsMeshEngine({ viewportId }: { viewportId: string }) {
     }
   }, [analyticalEnabled, entitiesByApplicationId, physicalEnabled, status]);
 
-  useEffect(() => {
-    if (clippingEnabled) {
-      setHovered(null);
-    }
-  }, [clippingEnabled, setHovered]);
-
   // Global hover/selection is the source of truth for "which mesh is hovered/selected" (ids only).
   const hoveredTarget = useSelectionStore((s) => s.hovered);
   const selectedTarget = useSelectionStore((s) => s.selected);
