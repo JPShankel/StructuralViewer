@@ -14,7 +14,11 @@ export default function Setup({ viewportId }: { viewportId: string }) {
       {/* set shadows={true} on the Canvas to enable shadows */}
       {/* <ShadowCatcher /> */}
 
+<<<<<<< HEAD
       <ViewportCamera />
+=======
+      <ViewportCamera viewportId={viewportId} />
+>>>>>>> main
       <Controls viewportId={viewportId} />
     </>
   );
