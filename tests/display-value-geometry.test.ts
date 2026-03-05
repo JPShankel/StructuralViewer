@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { buildBufferGeometryFromInlineMeshDb, decodeLegacyFacesToIndices } from '../src/runtime/three/ecs/display-value-geometry';
-import { INCHES_TO_METERS } from '../src/runtime/three/ecs/coordinates';
+import { buildBufferGeometryFromInlineMeshDb, decodeLegacyFacesToIndices } from '../src/utils/display-value-geometry';
+import { INCHES_TO_METERS } from '../src/utils/coordinate-utils';
 
 describe('display-value geometry (inline mesh)', () => {
   it('decodes legacy triangle faces and preserves winding after handedness flip', () => {

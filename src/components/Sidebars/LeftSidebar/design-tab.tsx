@@ -23,7 +23,7 @@ import styles from '../Shared/sidebar.module.css';
  * Matches the full Design tab UI presentation; Check Design, Optimize, and
  * Create Calculation Package are stubbed (unavailable without host ECS and run-design).
  */
-export function DesignTab() {
+export default function DesignTab() {
   const [showResults, setShowResults] = useState(true);
   const [showOptimizeResults, setShowOptimizeResults] = useState(true);
   const [showSavedOptions, setShowSavedOptions] = useState(true);

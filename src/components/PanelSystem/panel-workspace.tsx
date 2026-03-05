@@ -1,9 +1,11 @@
-import React, { useCallback, useMemo, useReducer, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useReducer, useState } from 'react';
 import classNames from 'classnames';
 import type { DragPayload, LeafNode, PanelId, SplitNode, SplitPath, WorkspaceNode } from './workspace-types';
 import { createInitialWorkspaceState, workspaceReducer, type TileSide } from './workspace-reducer';
 import { getPanelDefinition } from './panel-registry';
 import { useViewOptionsStore } from '@/contexts/ViewOptionsContext';
+import { useLayersVisibilityStore } from '@/stores/layers-visibility-store';
+import { useViewportRuntimeStore } from '@/stores/viewport-runtime-store';
 
 import styles from './panel-workspace.module.css';
 
@@ -328,6 +330,13 @@ export function PanelWorkspace() {
   const totalTabs = useMemo(() => countTabs(state.root), [state.root]);
   const [isAnyDragActive, setIsAnyDragActive] = useState(false);
   const clearViewportOptions = useViewOptionsStore((s) => s.clearViewportOptions);
+  const clearViewportVisibility = useLayersVisibilityStore((s) => s.clearViewportVisibility);
+  const clearViewportRuntime = useViewportRuntimeStore((s) => s.clearViewportRuntime);
+  const setActiveViewportTabId = useViewOptionsStore((s) => s.setActiveViewportTabId);
+
+  useEffect(() => {
+    setActiveViewportTabId(state.activeViewportTabId);
+  }, [state.activeViewportTabId, setActiveViewportTabId]);
 
   const onAddTab = useCallback((panelId: PanelId) => {
     dispatch({ type: 'ADD_TAB', panelId, panelType: 'viewport' });
@@ -345,8 +354,10 @@ export function PanelWorkspace() {
     if (totalTabs <= 1) return; // don't allow closing the last remaining tab
     // Each viewport tab owns its camera instance; drop it when the tab is closed.
     clearViewportOptions(tabId);
+    clearViewportVisibility(tabId);
+    clearViewportRuntime(tabId);
     dispatch({ type: 'CLOSE_TAB', panelId, tabId });
-  }, [clearViewportOptions, totalTabs]);
+  }, [clearViewportOptions, clearViewportVisibility, clearViewportRuntime, totalTabs]);
 
   const onHeaderDrop = useCallback((targetPanelId: PanelId, payload: DragPayload) => {
     didAnyDrop = true;

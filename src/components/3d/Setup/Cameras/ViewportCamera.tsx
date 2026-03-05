@@ -2,10 +2,12 @@ import { PerspectiveCamera } from '@react-three/drei';
 import { useThree } from '@react-three/fiber';
 import { useEffect, useRef } from 'react';
 import type { PerspectiveCamera as ThreePerspectiveCamera } from 'three';
+import { useViewportRuntimeStore } from '@/stores/viewport-runtime-store';
 
-export default function ViewportCamera() {
+export default function ViewportCamera({ viewportId }: { viewportId: string }) {
   const cameraRef = useRef<ThreePerspectiveCamera | null>(null);
   const invalidate = useThree((s) => s.invalidate);
+  const setViewportCamera = useViewportRuntimeStore((s) => s.setViewportCamera);
 
   useEffect(() => {
     const camera = cameraRef.current;
@@ -20,6 +22,15 @@ export default function ViewportCamera() {
     const raf = requestAnimationFrame(() => invalidate());
     return () => cancelAnimationFrame(raf);
   }, [invalidate]);
+
+  useEffect(() => {
+    const camera = cameraRef.current;
+    if (!camera) return;
+    setViewportCamera(viewportId, camera);
+    return () => {
+      setViewportCamera(viewportId, null);
+    };
+  }, [setViewportCamera, viewportId]);
 
   return (
     <>

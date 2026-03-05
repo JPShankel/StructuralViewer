@@ -21,7 +21,7 @@ Hedral Viewer **v2** is a React + Three.js-based 3D building model viewer with a
 **v2 emphasizes modularity and testability through:**
 
 1. **Engine-agnostic core logic** (`/src/core/`) - Selection, visibility, ECS independent of Three.js
-2. **Runtime encapsulation** (`/src/runtime/three/`) - Three.js implementation as a pluggable runtime
+2. **Runtime encapsulation** (`/src/three/`) - Three.js implementation as a pluggable runtime
 3. **Pure visualizers** (`/src/visualizers/`) - ECS → Three.js object generation with minimal side effects
 4. **Clear contracts** - Well-defined interfaces between layers (ViewerRuntime, SelectionService, GuidIndex, etc.)
 
@@ -78,15 +78,6 @@ hedral-viewer-v2/
 │   │   ├── loaders/                 # Model loading (standalone mode)
 │   │   ├── layout/                  # Panel layout management
 │   │   └── serialization/           # ECS data serialization
-│   ├── runtime/                     # Runtime implementations
-│   │   └── three/                   # Three.js runtime
-│   │       ├── ViewerRuntime.ts     # Main runtime interface
-│   │       ├── scene/               # SceneManager
-│   │       ├── camera/              # CameraController
-│   │       ├── renderer/            # RendererManager
-│   │       ├── postfx/              # Outline/highlight, SSAO, etc.
-│   │       ├── input/               # Picking + interactions
-│   │       └── indexing/            # GUID → runtime object index
 │   ├── visualizers/                 # ECS-to-graphics renderers
 │   │   ├── GeometryVisualizer/      # Renders geometry components
 │   │   ├── SetoutVisualizer/        # Renders setout components
@@ -254,7 +245,7 @@ These contain UI-only components that should call into hooks/contexts and not de
 
 ---
 
-## `/src/runtime/three/` - Three.js Runtime Engine
+## `/src/three/` - Three.js Runtime Engine
 
 **NEW in v2**: The "engine layer" is now explicitly separated and encapsulated. This is where Three.js objects, render loop, input handling, and post-processing live.
 

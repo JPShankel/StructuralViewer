@@ -5,7 +5,6 @@
   background: var(--ls-bg);
   color: var(--ls-fg);
   border-radius: var(--ls-radius);
-  overflow: hidden;
 }
 
 .titleRow {
@@ -184,7 +183,6 @@
   background: var(--ls-app-bg);
   border: var(--ls-border);
   border-radius: 0 6px 6px 0;
-  overflow: hidden;
   display: flex;
   flex-direction: column;
 }
@@ -300,6 +298,23 @@
 
 .bodyNoPadding {
   padding: 0;
+}
+
+.bodyLayersTab {
+  padding-right: 0px;
+}
+
+.tabLoadingFallback {
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tabLoadingFallbackHelp {
+  font-size: 12px;
+  color: var(--ls-muted-fg);
+  line-height: 1.45;
 }
 
 /* ========== Common (layout & controls) ========== */
@@ -739,6 +754,22 @@ select.dropdown {
   height: 100%;
 }
 
+.viewsListRow {
+  background: transparent;
+}
+
+.viewsListRow:hover {
+  background: var(--ls-accent-hover);
+}
+
+.viewsListRowSelected {
+  background: var(--ls-accent-soft);
+}
+
+.viewsListRowSelected:hover {
+  background: var(--ls-accent-hover);
+}
+
 /* Layers tab */
 .layersRoot {
   display: flex;
@@ -749,6 +780,20 @@ select.dropdown {
 
 .layersTopSection {
   flex-shrink: 0;
+}
+
+.layersOptionsTreeBlock {
+  border: var(--ls-border-strong);
+  border-radius: 6px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+}
+
+.layersOptionsTreeBlock .layersTreeScroll {
+  flex: 1;
+  min-height: 120px;
 }
 
 .layersOptionsTreeLabel {
@@ -762,10 +807,28 @@ select.dropdown {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+  padding-right: 8px;
+  margin-right: 0;
 }
 
 .layersTreeInner {
   margin-top: 4px;
+}
+
+.layersModelBlockWrap {
+  padding-left: 8px;
+  margin-bottom: 8px;
+}
+
+.layersModelBlock {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.layersModelBlock .layersTreeScroll {
+  flex: 1;
+  min-height: 120px;
 }
 
 .layersTree {
@@ -796,14 +859,22 @@ select.dropdown {
 .layersIconButton {
   width: 24px;
   height: 24px;
+  padding: 0;
   border-radius: 4px;
   border: var(--ls-border);
   background: var(--ls-accent-soft);
-  display: grid;
-  place-items: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 0;
   color: var(--ls-fg);
   cursor: pointer;
   flex: 0 0 auto;
+}
+
+.layersIconButton svg {
+  display: block;
+  flex-shrink: 0;
 }
 
 .layersIconButton:hover:not(:disabled) {
@@ -828,8 +899,34 @@ select.dropdown {
   display: flex;
   align-items: center;
   gap: 8px;
+  min-height: 32px;
   padding: 6px 8px;
   border-radius: 4px;
+  border: var(--ls-border-strong);
+  box-sizing: border-box;
+}
+
+.layersRowRootSelected {
+  border-left: 3px solid var(--ls-primary);
+  background: color-mix(in oklch, var(--ls-selected-row-bg) 60%, var(--ls-accent-hover));
+}
+
+.layersRowRootViewportHovered {
+  border-left: 3px solid var(--ls-primary);
+  background: var(--ls-accent-hover);
+}
+
+.layersRowRootHoverable {
+  border: 2px solid var(--ls-border-strong-color);
+}
+
+.layersRowRootHoverable:hover {
+  background: var(--ls-accent-hover);
+}
+
+/* Selected entity row when hovered in tree: darker than default selected */
+.layersRowRootSelected.layersRowRootHoverable:hover {
+  background: var(--ls-selected-row-bg);
 }
 
 .layersRowLabel {
@@ -837,7 +934,6 @@ select.dropdown {
   min-width: 0;
   font-size: 12px;
   color: var(--ls-fg);
-  overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   cursor: default;
@@ -850,6 +946,38 @@ select.dropdown {
 
 .layersRowLabelClickable {
   cursor: pointer;
+}
+
+.layersRowLabelWithIcon {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.layersRowIcon {
+  flex-shrink: 0;
+  color: inherit;
+  opacity: 0.85;
+}
+
+.layersRowIconLevel {
+  color: oklch(0.98 0 0);
+}
+
+.layersRowIconType {
+  color: oklch(0.75 0.15 45);
+}
+
+.layersRowIconEntity {
+  color: oklch(0.7 0.18 145);
+}
+
+.layersRowLabelText {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .layersRowRight {
@@ -890,6 +1018,10 @@ select.dropdown {
 
 .layersViewOptionsContent {
   padding-left: 8px;
+}
+
+.layersTreeViewOptionsBlock {
+  padding: 0 8px 8px 8px;
 }
 
 /* Design tab */

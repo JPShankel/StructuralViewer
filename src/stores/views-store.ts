@@ -1,8 +1,20 @@
 import { create } from 'zustand';
+import type { CameraSnapshot } from './camera-snapshot-store';
+import type { ViewportGeometryOptions } from './view-options-store';
+
+/** Snapshot of viewport state preserved when creating a view. */
+export interface ViewSnapshot {
+  /** Full camera transform (position + orientation quaternion). */
+  camera?: CameraSnapshot;
+  viewportOptions?: ViewportGeometryOptions;
+  /** Entity applicationId -> visible */
+  entityVisibility?: Record<string, boolean>;
+}
 
 export interface ViewItem {
   id: string;
   name: string;
+  snapshot?: ViewSnapshot;
 }
 
 export interface ViewsState {
@@ -10,7 +22,7 @@ export interface ViewsState {
   nextId: number;
   addView: (view: Omit<ViewItem, 'id'>) => string;
   removeView: (id: string) => void;
-  updateView: (id: string, patch: Partial<Pick<ViewItem, 'name'>>) => void;
+  updateView: (id: string, patch: Partial<Pick<ViewItem, 'name' | 'snapshot'>>) => void;
   getViews: () => ViewItem[];
 }
 

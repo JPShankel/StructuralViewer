@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { buildLayersIndex } from '../src/runtime/ecs/layers-index';
+import { buildLayersIndex } from '../src/components/Sidebars/LeftSidebar/layers-index';
 import type { HedralDbEntityRow } from '../src/types/db';
 
 function row(overrides: Partial<HedralDbEntityRow>): HedralDbEntityRow {
@@ -8,6 +8,7 @@ function row(overrides: Partial<HedralDbEntityRow>): HedralDbEntityRow {
     id: overrides.id ?? 'hash',
     applicationId: overrides.applicationId ?? 'app',
     projectId: overrides.projectId ?? 'p1',
+    modelId: overrides.modelId ?? 'default',
     type: overrides.type ?? null,
     jsonData: overrides.jsonData ?? '{"id":"hash","appId":"app","projId":"p1","uc":[],"cs":{},"tags":[]}',
     createdAt: overrides.createdAt ?? '2026-02-04T00:00:00Z',

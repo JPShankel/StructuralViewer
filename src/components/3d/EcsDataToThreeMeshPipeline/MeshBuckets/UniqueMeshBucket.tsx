@@ -6,6 +6,7 @@ import type { Bucket, Pick, PickTarget } from '../utils/types';
 export function UniqueMeshBucket({
   bucket,
   entityVisibility,
+  interactionsEnabled,
   onPick,
   onHover,
   onUnhover,
@@ -13,6 +14,7 @@ export function UniqueMeshBucket({
 }: {
   bucket: Bucket;
   entityVisibility: Record<string, boolean>;
+  interactionsEnabled: boolean;
   onPick: (pick: Pick) => void;
   onHover: (target: PickTarget) => void;
   onUnhover: (meshKey: string) => void;
@@ -44,14 +46,17 @@ export function UniqueMeshBucket({
             frustumCulled={false}
             name={`mesh:${bucket.bucketKey}:${i}`}
             onPointerOver={(e) => {
+              if (!interactionsEnabled) return;
               e.stopPropagation();
               onHover(target);
             }}
             onPointerOut={(e) => {
+              if (!interactionsEnabled) return;
               e.stopPropagation();
               onUnhover(target.meshKey);
             }}
             onPointerDown={(e) => {
+              if (!interactionsEnabled) return;
               e.stopPropagation();
               const obj: any = e.object;
               if (!obj?.geometry) return;

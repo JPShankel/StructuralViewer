@@ -15,12 +15,27 @@ export interface HedralDbProjectRow {
   isDeleted: boolean;
 }
 
+/** Model row: groups entities within a project (e.g. Structural, Analytical). */
+export interface HedralDbModelRow {
+  id: string;
+  projectId: string;
+  name: string;
+  type: string;
+  description: string | null;
+  entityStoreId: string | null;
+  createdAt: string;
+  updatedAt: string;
+  isDeleted: boolean;
+}
+
 export interface HedralDbEntityRow {
   /** Content hash ID (changes when entity content changes) */
   id: string;
   /** Stable logical identity (persists across versions) */
   applicationId: string;
   projectId: string;
+  /** Model this entity belongs to (use DEFAULT_MODEL_ID for legacy DBs without model_id) */
+  modelId: string;
   /** Optional primary entity type (e.g. Beam, Column, Level) */
   type: string | null;
   /** Serialized entity JSON payload */

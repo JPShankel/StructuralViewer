@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Play, RefreshCw, ChevronDown, ChevronRight, ArrowRight, ArrowLeft } from 'lucide-react';
+import { useEcsStore } from '@/contexts/ECSContext';
 import {
   leftSidebarLabelSmall,
   leftSidebarButtonSmall,
@@ -17,15 +18,37 @@ import styles from '../Shared/sidebar.module.css';
  */
 const MOCK_WORKFLOWS = ['Choose a workflow...', 'Analyze Beams', 'Generate Structure', 'Check Design', 'Optimize'];
 
-export function WorkflowsTab() {
+export default function WorkflowsTab() {
   const [showInput, setShowInput] = useState(false);
   const [showSteps, setShowSteps] = useState(false);
   const [workflow, setWorkflow] = useState(MOCK_WORKFLOWS[0]);
+  const [selectedModelId, setSelectedModelId] = useState('');
+  const models = useEcsStore((s) => s.models);
 
   return (
     <div className={styles.workflowsRoot}>
       <div style={leftSidebarWebModeNote}>
         Web mode: shared workflows run in the host app with Rhino Worker.
+      </div>
+
+      {/* Model Selection */}
+      <div>
+        <div className={styles.workflowsSectionHeaderRow}>
+          <label style={leftSidebarLabelSmall}>Model</label>
+        </div>
+        <select
+          className={styles.dropdown}
+          value={selectedModelId}
+          onChange={(e) => setSelectedModelId(e.target.value)}
+          aria-label="Select model"
+        >
+          <option value="">{models.length === 0 ? 'No models' : 'Select model...'}</option>
+          {models.map((m) => (
+            <option key={m.id} value={m.id}>
+              {m.name}
+            </option>
+          ))}
+        </select>
       </div>
 
       {/* Workflow Selection */}
