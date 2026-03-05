@@ -14,11 +14,6 @@ type MaterialBinding = {
 
 // Dev diagnostics: tracks first viewport that encountered a bucket material UUID.
 const bucketMaterialSeenByViewport = new Map<string, string>();
-const DEBUG_CLIP_FLASH = import.meta.env.DEV;
-
-function materialLikeUuids(material: THREE.Material | THREE.Material[]): string[] {
-  return Array.isArray(material) ? material.map((m) => m.uuid) : [material.uuid];
-}
 
 export function ClippingController({ viewportId }: { viewportId: string }) {
   const isDev = import.meta.env.DEV;
@@ -114,14 +109,6 @@ export function ClippingController({ viewportId }: { viewportId: string }) {
   const createOrReuseMaterialClone = useCallback((sourceMaterial: THREE.Material): THREE.Material => {
     const existing = clonedMaterialsBySourceUuidRef.current.get(sourceMaterial.uuid);
     if (existing) {
-      if (DEBUG_CLIP_FLASH) {
-        console.debug('[ClipFlashDiag] clone-reused', {
-          viewportId,
-          sourceMaterialUuid: sourceMaterial.uuid,
-          cloneMaterialUuid: existing.uuid,
-          cloneCount: clonedMaterialsBySourceUuidRef.current.size,
-        });
-      }
       return existing;
     }
     const clone = sourceMaterial.clone();
@@ -129,16 +116,8 @@ export function ClippingController({ viewportId }: { viewportId: string }) {
     clone.needsUpdate = true;
     clonedMaterialsBySourceUuidRef.current.set(sourceMaterial.uuid, clone);
     managedCloneUuidsRef.current.add(clone.uuid);
-    if (DEBUG_CLIP_FLASH) {
-      console.debug('[ClipFlashDiag] clone-created', {
-        viewportId,
-        sourceMaterialUuid: sourceMaterial.uuid,
-        cloneMaterialUuid: clone.uuid,
-        cloneCount: clonedMaterialsBySourceUuidRef.current.size,
-      });
-    }
     return clone;
-  }, [viewportId]);
+  }, []);
 
   const cloneMaterialLike = useCallback(
     (source: THREE.Material | THREE.Material[]): THREE.Material | THREE.Material[] => {
@@ -185,15 +164,6 @@ export function ClippingController({ viewportId }: { viewportId: string }) {
         mesh.material = cloned;
         materialBindingByMeshRef.current.set(mesh, { original, cloned });
         trackedMeshesRef.current.add(mesh);
-        if (DEBUG_CLIP_FLASH) {
-          console.debug('[ClipFlashDiag] binding-created', {
-            viewportId,
-            meshName: mesh.name,
-            meshUuid: mesh.uuid,
-            originalMaterialUuids: materialLikeUuids(original),
-            clonedMaterialUuids: materialLikeUuids(cloned),
-          });
-        }
         return;
       }
 
@@ -204,24 +174,12 @@ export function ClippingController({ viewportId }: { viewportId: string }) {
           mesh.material = binding.cloned;
           return;
         }
-        const previousClonedMaterialUuids = materialLikeUuids(binding.cloned);
-        const incomingMaterialUuids = materialLikeUuids(mesh.material);
         binding.original = mesh.material;
         binding.cloned = cloneMaterialLike(mesh.material);
         mesh.material = binding.cloned;
-        if (DEBUG_CLIP_FLASH) {
-          console.debug('[ClipFlashDiag] binding-rebound', {
-            viewportId,
-            meshName: mesh.name,
-            meshUuid: mesh.uuid,
-            previousClonedMaterialUuids,
-            incomingMaterialUuids,
-            resultingClonedMaterialUuids: materialLikeUuids(binding.cloned),
-          });
-        }
       }
     },
-    [cloneMaterialLike, isManagedCloneMaterialLike, viewportId]
+    [cloneMaterialLike, isManagedCloneMaterialLike]
   );
 
   const stopFitInvalidateLoop = useCallback(() => {
@@ -316,13 +274,6 @@ export function ClippingController({ viewportId }: { viewportId: string }) {
 
   useFrame(() => {
     if (!enabled) return;
-    const frameTimestampMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
-    const frameClipWriteStats = {
-      materialsVisited: 0,
-      planesChanged: 0,
-      intersectionChanged: 0,
-      needsUpdateWrites: 0,
-    };
 
     if (pendingFitRef.current && fitRetryFramesRef.current > 0) {
       fitRetryFramesRef.current -= 1;
@@ -399,18 +350,14 @@ export function ClippingController({ viewportId }: { viewportId: string }) {
         clipIntersection?: boolean;
         needsUpdate?: boolean;
       };
-      frameClipWriteStats.materialsVisited += 1;
       const planesChanged = materialWithClipping.clippingPlanes !== clippingPlanes;
       const intersectionChanged = materialWithClipping.clipIntersection !== clipIntersection;
-      if (planesChanged) frameClipWriteStats.planesChanged += 1;
-      if (intersectionChanged) frameClipWriteStats.intersectionChanged += 1;
       if (!planesChanged && !intersectionChanged) return;
       // Materials clip fragments where plane distance is negative;
       // clipIntersection controls union vs intersection of the 6 half-spaces.
       materialWithClipping.clippingPlanes = clippingPlanes;
       materialWithClipping.clipIntersection = clipIntersection;
       materialWithClipping.needsUpdate = true;
-      frameClipWriteStats.needsUpdateWrites += 1;
     };
 
     modelRoot?.traverse((object3d) => {
@@ -459,18 +406,6 @@ export function ClippingController({ viewportId }: { viewportId: string }) {
       }
       applyMaterialClipping(material);
     });
-
-    if (DEBUG_CLIP_FLASH && frameClipWriteStats.needsUpdateWrites > 0) {
-      const snapshot = getDiagnosticsSnapshot();
-      console.debug('[ClipFlashDiag] frame-clipping-write-pressure', {
-        viewportId,
-        frameTimestampMs,
-        ...frameClipWriteStats,
-        trackedMeshes: snapshot.trackedMeshes,
-        bindings: snapshot.bindings,
-        cloneCount: snapshot.cloneCount,
-      });
-    }
   });
 
   return null;
