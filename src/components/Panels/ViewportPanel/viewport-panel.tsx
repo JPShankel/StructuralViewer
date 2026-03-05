@@ -4,11 +4,14 @@
 
 import React, { useMemo } from 'react';
 import ViewportScene from '@/components/3d/ViewportScene';
-<<<<<<< HEAD
+import { ViewCubeOverlay } from '@/components/3d/Setup/ViewCubeOverlay';
 import { useViewOptionsStore } from '@/contexts/ViewOptionsContext';
 import { useClippingBoxStore } from '@/stores/clipping-box-store';
+import { useViewportRuntimeStore } from '@/stores/viewport-runtime-store';
 
 export function ViewportPanel({ viewportId }: { viewportId: string }) {
+  const camera = useViewportRuntimeStore((s) => s.runtimeByViewportId[viewportId]?.camera ?? null);
+  const controls = useViewportRuntimeStore((s) => s.runtimeByViewportId[viewportId]?.controls ?? null);
   const viewportOptions = useViewOptionsStore(
     (s) => s.optionsByViewportId[viewportId] ?? { physical: true, analytical: false }
   );
@@ -65,14 +68,6 @@ export function ViewportPanel({ viewportId }: { viewportId: string }) {
       } as React.CSSProperties,
     };
   }, []);
-=======
-import { ViewCubeOverlay } from '@/components/3d/Setup/ViewCubeOverlay';
-import { useViewportRuntimeStore } from '@/stores/viewport-runtime-store';
-
-export function ViewportPanel({ viewportId }: { viewportId: string }) {
-  const camera = useViewportRuntimeStore((s) => s.runtimeByViewportId[viewportId]?.camera ?? null);
-  const controls = useViewportRuntimeStore((s) => s.runtimeByViewportId[viewportId]?.controls ?? null);
->>>>>>> main
 
   return (
     <div style={styles.root} id="viewport-panel-root">
