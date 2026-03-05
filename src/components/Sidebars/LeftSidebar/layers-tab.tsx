@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { Settings } from 'lucide-react';
+import { Box, Circle, Layers, Settings } from 'lucide-react';
 
 import { useEcsStore } from '@/contexts/ECSContext';
 import { buildLayersIndex, type LayersIndex } from './layers-index';
 import { useLayersVisibilityStore, type LayersTreeArrangement } from '@/stores/layers-visibility-store';
+import { useSelectionStore } from '@/stores/selection-store';
 import { useViewOptionsStore } from '@/contexts/ViewOptionsContext';
 import styles from '../Shared/sidebar.module.css';
 import {
@@ -63,29 +64,53 @@ function IconButton({
   );
 }
 
+const GROUP_ICON_SIZE = 14;
+
 function Row({
   indent,
   label,
+  icon,
+  iconClassName,
   right,
   onClickLabel,
   muted,
+  isSelected,
+  isHoveredFromViewport,
+  onMouseEnter,
+  onMouseLeave,
   tabIndex,
-  'data-layer-key': dataLayerKey,
-  'data-layer-type': dataLayerType,
+  dataLayerKey,
+  dataLayerType,
 }: {
   indent: number;
   label: string;
+  icon?: React.ReactNode;
+  iconClassName?: string;
   right?: React.ReactNode;
   onClickLabel?: () => void;
   muted?: boolean;
+  isSelected?: boolean;
+  isHoveredFromViewport?: boolean;
+  onMouseEnter?: () => void;
+  onMouseLeave?: () => void;
   tabIndex?: number;
-  'data-layer-key'?: string;
-  'data-layer-type'?: string;
+  dataLayerKey?: string;
+  dataLayerType?: string;
 }) {
+  const rootClassName = [
+    styles.layersRowRoot,
+    isSelected ? styles.layersRowRootSelected : '',
+    isHoveredFromViewport ? styles.layersRowRootViewportHovered : '',
+    onMouseEnter ? styles.layersRowRootHoverable : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
   return (
     <div
-      className={styles.layersRowRoot}
+      className={rootClassName}
       style={{ paddingLeft: 8 + indent * 14 }}
+      onMouseEnter={onMouseEnter}
+      onMouseLeave={onMouseLeave}
       tabIndex={tabIndex}
       data-layer-key={dataLayerKey}
       data-layer-type={dataLayerType}
@@ -95,7 +120,19 @@ function Row({
         onClick={onClickLabel}
         title={label}
       >
-        {label}
+        {icon ? (
+          <span className={styles.layersRowLabelWithIcon}>
+            <span
+              className={[styles.layersRowIcon, iconClassName].filter(Boolean).join(' ')}
+              aria-hidden="true"
+            >
+              {icon}
+            </span>
+            <span className={styles.layersRowLabelText}>{label}</span>
+          </span>
+        ) : (
+          label
+        )}
       </div>
       {right ? <div className={styles.layersRowRight}>{right}</div> : null}
     </div>
@@ -225,6 +262,11 @@ export default function LayersTab() {
     });
   }, [hasOrphaned]);
 
+  const selected = useSelectionStore((s) => s.selected);
+  const setSelected = useSelectionStore((s) => s.setSelected);
+  const hovered = useSelectionStore((s) => s.hovered);
+  const setHovered = useSelectionStore((s) => s.setHovered);
+
   function getUnassignedForIndex(idx: LayersIndex) {
     if (idx.levels.length === 0) {
       return { unassignedIds: [] as string[], unassignedByType: new Map<string, string[]>() };
@@ -345,16 +387,35 @@ export default function LayersTab() {
 
   const isEntityVisible = (applicationId: string) => entityVisibility[applicationId] ?? true;
 
-  const renderEntityRow = (idx: LayersIndex, appId: string, indent: number) => {
+  const renderEntityRow = (
+    idx: LayersIndex,
+    appId: string,
+    indent: number,
+    dataLayerKey?: string,
+    dataLayerType?: string
+  ) => {
     const e = idx.entitiesByApplicationId[appId];
     if (!e) return null;
     const visible = isEntityVisible(appId);
+    const isSelectedEntity = selected?.applicationId === appId;
+    const isHoveredFromViewport = hovered?.applicationId === appId;
     return (
       <Row
         key={appId}
         indent={indent}
         label={e.name}
+        icon={<Circle size={GROUP_ICON_SIZE} />}
+        iconClassName={styles.layersRowIconEntity}
         muted={!visible}
+        isSelected={isSelectedEntity}
+        isHoveredFromViewport={isHoveredFromViewport}
+        onClickLabel={() =>
+          setSelected(isSelectedEntity ? null : { applicationId: appId, meshKey: appId })
+        }
+        onMouseEnter={() => setHovered({ applicationId: appId, meshKey: appId }, 'sidebar')}
+        onMouseLeave={() => setHovered(null)}
+        dataLayerKey={dataLayerKey}
+        dataLayerType={dataLayerType}
         right={
           <IconButton
             title={visible ? 'Hide entity' : 'Show entity'}
@@ -367,15 +428,39 @@ export default function LayersTab() {
     );
   };
 
-  const renderGroupRow = (groupKey: string, indent: number, label: string, entityIds: string[]) => {
-    const open = expanded[groupKey] ?? true;
-    const allVisible = entityIds.length === 0 ? true : entityIds.every((id) => isEntityVisible(id));
+  const renderGroupRow = (
+    groupKey: string,
+    indent: number,
+    label: string,
+    entityIds: string[],
+    dataLayerKey?: string,
+    dataLayerType?: 'level-group' | 'type-group'
+  ) => {
+    const open = expanded[groupKey] ?? false;
+    const anyVisible =
+      entityIds.length === 0 ? true : entityIds.some((id) => isEntityVisible(id));
+    const groupIcon =
+      dataLayerType === 'level-group' ? (
+        <Layers size={GROUP_ICON_SIZE} />
+      ) : dataLayerType === 'type-group' ? (
+        <Box size={GROUP_ICON_SIZE} />
+      ) : undefined;
     return (
       <Row
         indent={indent}
         label={label}
-        muted={!allVisible}
+        icon={groupIcon}
+        iconClassName={
+          dataLayerType === 'level-group'
+            ? styles.layersRowIconLevel
+            : dataLayerType === 'type-group'
+              ? styles.layersRowIconType
+              : undefined
+        }
+        muted={!anyVisible}
         onClickLabel={() => toggleExpanded(groupKey)}
+        dataLayerKey={dataLayerKey}
+        dataLayerType={dataLayerType}
         right={
           <>
             <IconButton
@@ -386,11 +471,11 @@ export default function LayersTab() {
               <GroupChevron open={open} />
             </IconButton>
             <IconButton
-              title={allVisible ? 'Hide all in group' : 'Show all in group'}
-              onClick={() => setEntitiesVisible(viewportId, entityIds, !allVisible)}
+              title={anyVisible ? 'Hide all in group' : 'Show all in group'}
+              onClick={() => setEntitiesVisible(viewportId, entityIds, !anyVisible)}
               disabled={entityIds.length === 0}
             >
-              <EyeIcon off={!allVisible} />
+              <EyeIcon off={!anyVisible} />
             </IconButton>
           </>
         }
@@ -444,7 +529,7 @@ export default function LayersTab() {
 
         case 'view-options':
           return (
-            <div style={{ padding: '8px' }}>
+            <div className={styles.layersTreeViewOptionsBlock}>
               <ViewOptionsGroup>
                 <div className={styles.checkboxGroup}>
                   <label className={styles.checkboxRow}>
@@ -490,15 +575,15 @@ export default function LayersTab() {
           );
 
         case 'level-group':
-          return renderGroupRow(node.groupKey, node.indent, node.levelName, node.entityIds);
+          return renderGroupRow(node.groupKey, node.indent, node.levelName, node.entityIds, node.key, node.type);
 
         case 'type-group':
-          return renderGroupRow(node.groupKey, node.indent, node.typeId, node.entityIds);
+          return renderGroupRow(node.groupKey, node.indent, node.typeId, node.entityIds, node.key, node.type);
 
         case 'entity-row': {
           const idx = indexByModel[node.modelId];
           if (!idx) return null;
-          return renderEntityRow(idx, node.entityId, node.indent);
+          return renderEntityRow(idx, node.entityId, node.indent, node.key, node.type);
         }
 
         case 'empty-message':
@@ -563,12 +648,15 @@ export default function LayersTab() {
               return (
                 <div
                   key={node.key}
+                  ref={virtualizer.measureElement}
+                  data-index={virtualRow.index}
                   data-layer-index={virtualRow.index}
                   style={{
                     position: 'absolute',
                     top: 0,
                     left: 0,
                     width: '100%',
+                    minHeight: getNodeHeight(node),
                     transform: `translateY(${virtualRow.start}px)`,
                   }}
                 >
@@ -580,7 +668,14 @@ export default function LayersTab() {
         ) : (
           <div className={styles.layersTreeInner}>
             {flatScrollNodes.map((node) => (
-              <div key={node.key}>{renderScrollNode(node)}</div>
+              <div
+                key={node.key}
+                style={{
+                  minHeight: getNodeHeight(node),
+                }}
+              >
+                {renderScrollNode(node)}
+              </div>
             ))}
           </div>
         )}
