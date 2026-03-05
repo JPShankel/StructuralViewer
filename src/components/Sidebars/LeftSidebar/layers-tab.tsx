@@ -1,186 +1,32 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useVirtualizer } from '@tanstack/react-virtual';
-import { Box, Circle, Layers, Settings } from 'lucide-react';
+import { useCallback, useEffect, useMemo } from 'react';
+import { Box, Circle, Layers } from 'lucide-react';
 
 import { useEcsStore } from '@/contexts/ECSContext';
 import { buildLayersIndex, type LayersIndex } from './layers-index';
-import { useLayersVisibilityStore, type LayersTreeArrangement } from '@/stores/layers-visibility-store';
+import {
+  useLayersVisibilityStore,
+  type LayersTreeArrangement,
+} from '@/stores/layers-visibility-store';
 import { useSelectionStore } from '@/stores/selection-store';
 import { useViewOptionsStore } from '@/contexts/ViewOptionsContext';
 import styles from '../Shared/sidebar.module.css';
-import {
-  DEFAULT_VIEWPORT_ID,
-  getNodeHeight,
-  ORPHANED_MODEL_KEY,
-  VIRTUALIZATION_THRESHOLD,
-} from './layers-tab.util';
-import { buildLayerNodes } from './layers-tab.util';
+import { DEFAULT_VIEWPORT_ID, ORPHANED_MODEL_KEY } from './layers-tab.util';
 import type { ScrollNode } from './layers-tab.types';
-
-/** Viewport id used when no active viewport is set (e.g. before workspace has mounted). */
-function useActiveViewportId(): string {
-  const activeViewportTabId = useViewOptionsStore((s) => s.activeViewportTabId);
-  return activeViewportTabId ?? DEFAULT_VIEWPORT_ID;
-}
-
-function EyeIcon({ off }: { off: boolean }) {
-  // Minimal inline icon (no external deps).
-  return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path
-        d="M2.5 12s3.5-7 9.5-7 9.5 7 9.5 7-3.5 7-9.5 7-9.5-7-9.5-7Z"
-        stroke="currentColor"
-        strokeWidth="1.7"
-        opacity={off ? 0.55 : 0.95}
-      />
-      {!off ? (
-        <>
-          <circle cx="12" cy="12" r="2.8" stroke="currentColor" strokeWidth="1.7" />
-        </>
-      ) : (
-        <>
-          <path d="M4 4l16 16" stroke="currentColor" strokeWidth="1.7" />
-        </>
-      )}
-    </svg>
-  );
-}
-
-function IconButton({
-  title,
-  onClick,
-  disabled,
-  children,
-}: {
-  title: string;
-  onClick: () => void;
-  disabled?: boolean;
-  children: React.ReactNode;
-}) {
-  return (
-    <button type="button" title={title} onClick={onClick} disabled={disabled} className={styles.layersIconButton}>
-      {children}
-    </button>
-  );
-}
+import { LayerRow } from './layer-row';
+import { ViewOptionsGroup } from './view-options-group';
+import { LayersTree } from './layers-tree';
+import { useLayersTreeNodes } from './use-layers-tree-nodes';
+import {
+  EyeIcon,
+  GroupChevron,
+  LayersIconButton,
+} from './layers-tree-primitives';
 
 const GROUP_ICON_SIZE = 14;
 
-function Row({
-  indent,
-  label,
-  icon,
-  iconClassName,
-  right,
-  onClickLabel,
-  muted,
-  isSelected,
-  isHoveredFromViewport,
-  onMouseEnter,
-  onMouseLeave,
-  tabIndex,
-  dataLayerKey,
-  dataLayerType,
-}: {
-  indent: number;
-  label: string;
-  icon?: React.ReactNode;
-  iconClassName?: string;
-  right?: React.ReactNode;
-  onClickLabel?: () => void;
-  muted?: boolean;
-  isSelected?: boolean;
-  isHoveredFromViewport?: boolean;
-  onMouseEnter?: () => void;
-  onMouseLeave?: () => void;
-  tabIndex?: number;
-  dataLayerKey?: string;
-  dataLayerType?: string;
-}) {
-  const rootClassName = [
-    styles.layersRowRoot,
-    isSelected ? styles.layersRowRootSelected : '',
-    isHoveredFromViewport ? styles.layersRowRootViewportHovered : '',
-    onMouseEnter ? styles.layersRowRootHoverable : '',
-  ]
-    .filter(Boolean)
-    .join(' ');
-  return (
-    <div
-      className={rootClassName}
-      style={{ paddingLeft: 8 + indent * 14 }}
-      onMouseEnter={onMouseEnter}
-      onMouseLeave={onMouseLeave}
-      tabIndex={tabIndex}
-      data-layer-key={dataLayerKey}
-      data-layer-type={dataLayerType}
-    >
-      <div
-        className={`${styles.layersRowLabel} ${muted ? styles.layersRowLabelMuted : ''} ${onClickLabel ? styles.layersRowLabelClickable : ''}`.trim()}
-        onClick={onClickLabel}
-        title={label}
-      >
-        {icon ? (
-          <span className={styles.layersRowLabelWithIcon}>
-            <span
-              className={[styles.layersRowIcon, iconClassName].filter(Boolean).join(' ')}
-              aria-hidden="true"
-            >
-              {icon}
-            </span>
-            <span className={styles.layersRowLabelText}>{label}</span>
-          </span>
-        ) : (
-          label
-        )}
-      </div>
-      {right ? <div className={styles.layersRowRight}>{right}</div> : null}
-    </div>
-  );
-}
-
-function GroupChevron({ open }: { open: boolean }) {
-  return (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path
-        d={open ? 'M6 9l6 6 6-6' : 'M9 6l6 6-6 6'}
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
-function ViewOptionsGroup({
-  children,
-  defaultOpen = true,
-}: {
-  children: React.ReactNode;
-  defaultOpen?: boolean;
-}) {
-  const [open, setOpen] = useState(defaultOpen);
-
-  return (
-    <div>
-      <button
-        type="button"
-        className={styles.layersViewOptionsTrigger}
-        onClick={() => setOpen((o) => !o)}
-        aria-expanded={open}
-      >
-        {open ? (
-          <GroupChevron open={true} />
-        ) : (
-          <GroupChevron open={false} />
-        )}
-        <Settings size={14} style={{ flexShrink: 0 }} />
-        <span>View Options</span>
-      </button>
-      {open ? <div className={styles.layersViewOptionsContent}>{children}</div> : null}
-    </div>
-  );
+function useActiveViewportId(): string {
+  const activeViewportTabId = useViewOptionsStore((s) => s.activeViewportTabId);
+  return activeViewportTabId ?? DEFAULT_VIEWPORT_ID;
 }
 
 export default function LayersTab() {
@@ -194,30 +40,37 @@ export default function LayersTab() {
   const toggleExpanded = useLayersVisibilityStore((s) => s.toggleExpanded);
 
   const viewportId = useActiveViewportId();
-  const entityVisibility = useLayersVisibilityStore((s) => s.entityVisibilityByViewport[viewportId] ?? {});
+  const entityVisibility = useLayersVisibilityStore(
+    (s) => s.entityVisibilityByViewport[viewportId] ?? {}
+  );
   const syncEntities = useLayersVisibilityStore((s) => s.syncEntities);
   const setEntitiesVisible = useLayersVisibilityStore((s) => s.setEntitiesVisible);
   const toggleEntityVisible = useLayersVisibilityStore((s) => s.toggleEntityVisible);
+
+  const { selected, setSelected, hovered, setHovered } = useSelectionStore((state) => ({
+    selected: state.selected,
+    setSelected: state.setSelected,
+    hovered: state.hovered,
+    setHovered: state.setHovered,
+  }));
 
   const indexByModel = useMemo(() => {
     if (ecsStatus !== 'ready' || models.length === 0) return null;
     const out: Record<string, LayersIndex> = {};
     const orphanedEntities: typeof entitiesByApplicationId = {};
     for (const model of models) {
-      const filtered: Record<string, typeof entitiesByApplicationId[string]> = {};
+      const filtered: Record<string, (typeof entitiesByApplicationId)[string]> = {};
       for (const [appId, row] of Object.entries(entitiesByApplicationId)) {
         if (row.modelId === model.id) filtered[appId] = row;
       }
       out[model.id] = buildLayersIndex(filtered);
     }
-    // Collect orphaned entities
-    const modelIds = new Set(models.map(m => m.id));
+    const modelIds = new Set(models.map((m) => m.id));
     for (const [appId, row] of Object.entries(entitiesByApplicationId)) {
       if (!modelIds.has(row.modelId)) {
         orphanedEntities[appId] = row;
       }
     }
-    // Add orphaned entities to a special section or default model
     if (Object.keys(orphanedEntities).length > 0) {
       out[ORPHANED_MODEL_KEY] = buildLayersIndex(orphanedEntities);
     }
@@ -238,78 +91,15 @@ export default function LayersTab() {
     syncEntities(viewportId, allEntityIds);
   }, [viewportId, allEntityIds, syncEntities]);
 
-  const [modelOpen, setModelOpen] = useState<Record<string, boolean>>(() => ({}));
-  const setModelOpenById = useCallback((modelId: string, open: boolean) => {
-    setModelOpen((prev) => ({ ...prev, [modelId]: open }));
-  }, []);
-  useEffect(() => {
-    if (models.length === 0) return;
-    setModelOpen((prev) => {
-      const next = { ...prev };
-      for (const m of models) {
-        if (!(m.id in next)) next[m.id] = true;
-      }
-      return next;
-    });
-  }, [models]);
-
-  const hasOrphaned = indexByModel != null && ORPHANED_MODEL_KEY in indexByModel;
-  useEffect(() => {
-    if (!hasOrphaned) return;
-    setModelOpen((prev) => {
-      if (ORPHANED_MODEL_KEY in prev) return prev;
-      return { ...prev, [ORPHANED_MODEL_KEY]: true };
-    });
-  }, [hasOrphaned]);
-
-  const selected = useSelectionStore((s) => s.selected);
-  const setSelected = useSelectionStore((s) => s.setSelected);
-  const hovered = useSelectionStore((s) => s.hovered);
-  const setHovered = useSelectionStore((s) => s.setHovered);
-
-  function getUnassignedForIndex(idx: LayersIndex) {
-    if (idx.levels.length === 0) {
-      return { unassignedIds: [] as string[], unassignedByType: new Map<string, string[]>() };
-    }
-    const levelIdSet = new Set(idx.levels.map((l) => l.applicationId));
-    const unassignedIds = idx.entities
-      .filter((e) => !e.levelIds.some((id) => levelIdSet.has(id)))
-      .map((e) => e.applicationId);
-    const unassignedByType = new Map<string, string[]>();
-    for (const id of unassignedIds) {
-      const e = idx.entitiesByApplicationId[id];
-      if (!e) continue;
-      const arr = unassignedByType.get(e.typeId) ?? [];
-      arr.push(id);
-      unassignedByType.set(e.typeId, arr);
-    }
-    for (const [, arr] of unassignedByType) {
-      arr.sort((a, b) => (idx.entitiesByApplicationId[a]?.name ?? '').localeCompare(idx.entitiesByApplicationId[b]?.name ?? ''));
-    }
-    return { unassignedIds, unassignedByType };
-  }
-
-  const flatScrollNodes = useMemo(
-    () =>
-      buildLayerNodes({
-        models,
-        indexByModel,
-        modelOpen,
-        arrangement,
-        expanded,
-        getUnassignedForIndex,
-        hasOrphaned,
-      }),
-    [
-      models,
-      indexByModel,
-      modelOpen,
-      arrangement,
-      expanded,
-      getUnassignedForIndex,
-      hasOrphaned,
-    ]
-  );
+  const hasOrphaned =
+    indexByModel != null && ORPHANED_MODEL_KEY in indexByModel;
+  const { flatScrollNodes, setModelOpenById } = useLayersTreeNodes({
+    models,
+    indexByModel,
+    arrangement,
+    expanded,
+    hasOrphaned,
+  });
 
   const viewportOptions = useViewOptionsStore(
     (s) => s.optionsByViewportId[viewportId] ?? { physical: true, analytical: false }
@@ -347,7 +137,9 @@ export default function LayersTab() {
           </ViewOptionsGroup>
           <div className={styles.layersOptionsTreeLabel}>Options Tree</div>
         </div>
-        <div className={styles.layersHelpBlock}>Load a project to see levels and entity visibility.</div>
+        <div className={styles.layersHelpBlock}>
+          Load a project to see levels and entity visibility.
+        </div>
       </div>
     );
   }
@@ -385,7 +177,8 @@ export default function LayersTab() {
     );
   }
 
-  const isEntityVisible = (applicationId: string) => entityVisibility[applicationId] ?? true;
+  const isEntityVisible = (applicationId: string) =>
+    entityVisibility[applicationId] ?? true;
 
   const renderEntityRow = (
     idx: LayersIndex,
@@ -400,7 +193,7 @@ export default function LayersTab() {
     const isSelectedEntity = selected?.applicationId === appId;
     const isHoveredFromViewport = hovered?.applicationId === appId;
     return (
-      <Row
+      <LayerRow
         key={appId}
         indent={indent}
         label={e.name}
@@ -410,19 +203,23 @@ export default function LayersTab() {
         isSelected={isSelectedEntity}
         isHoveredFromViewport={isHoveredFromViewport}
         onClickLabel={() =>
-          setSelected(isSelectedEntity ? null : { applicationId: appId, meshKey: appId })
+          setSelected(
+            isSelectedEntity ? null : { applicationId: appId, meshKey: appId }
+          )
         }
-        onMouseEnter={() => setHovered({ applicationId: appId, meshKey: appId }, 'sidebar')}
+        onMouseEnter={() =>
+          setHovered({ applicationId: appId, meshKey: appId }, 'sidebar')
+        }
         onMouseLeave={() => setHovered(null)}
         dataLayerKey={dataLayerKey}
         dataLayerType={dataLayerType}
         right={
-          <IconButton
+          <LayersIconButton
             title={visible ? 'Hide entity' : 'Show entity'}
             onClick={() => toggleEntityVisible(viewportId, appId)}
           >
             <EyeIcon off={!visible} />
-          </IconButton>
+          </LayersIconButton>
         }
       />
     );
@@ -438,7 +235,7 @@ export default function LayersTab() {
   ) => {
     const open = expanded[groupKey] ?? false;
     const anyVisible =
-      entityIds.length === 0 ? true : entityIds.some((id) => isEntityVisible(id));
+      entityIds.length === 0 || entityIds.some((id) => isEntityVisible(id));
     const groupIcon =
       dataLayerType === 'level-group' ? (
         <Layers size={GROUP_ICON_SIZE} />
@@ -446,7 +243,7 @@ export default function LayersTab() {
         <Box size={GROUP_ICON_SIZE} />
       ) : undefined;
     return (
-      <Row
+      <LayerRow
         indent={indent}
         label={label}
         icon={groupIcon}
@@ -463,34 +260,27 @@ export default function LayersTab() {
         dataLayerType={dataLayerType}
         right={
           <>
-            <IconButton
+            <LayersIconButton
               title={open ? 'Collapse' : 'Expand'}
               onClick={() => toggleExpanded(groupKey)}
               disabled={entityIds.length === 0}
             >
               <GroupChevron open={open} />
-            </IconButton>
-            <IconButton
+            </LayersIconButton>
+            <LayersIconButton
               title={anyVisible ? 'Hide all in group' : 'Show all in group'}
-              onClick={() => setEntitiesVisible(viewportId, entityIds, !anyVisible)}
+              onClick={() =>
+                setEntitiesVisible(viewportId, entityIds, !anyVisible)
+              }
               disabled={entityIds.length === 0}
             >
               <EyeIcon off={!anyVisible} />
-            </IconButton>
+            </LayersIconButton>
           </>
         }
       />
     );
   };
-
-  const scrollContainerRef = useRef<HTMLDivElement>(null);
-  // flatScrollNodes includes every entity-row; virtualization applies to rows, not just model blocks (HEDSWE-150).
-  const virtualizer = useVirtualizer({
-    count: flatScrollNodes.length,
-    getScrollElement: () => scrollContainerRef.current,
-    estimateSize: (index) => getNodeHeight(flatScrollNodes[index]),
-    getItemKey: (index) => flatScrollNodes[index].key,
-  });
 
   const renderScrollNode = useCallback(
     (node: ScrollNode) => {
@@ -507,7 +297,7 @@ export default function LayersTab() {
               data-layer-key={node.key}
               data-layer-type="model-header"
             >
-              {node.open ? <GroupChevron open={true} /> : <GroupChevron open={false} />}
+              <GroupChevron open={node.open} />
               <span>{node.modelName}</span>
             </button>
           );
@@ -522,7 +312,7 @@ export default function LayersTab() {
               data-layer-key={node.key}
               data-layer-type="orphan-header"
             >
-              {node.open ? <GroupChevron open={true} /> : <GroupChevron open={false} />}
+              <GroupChevron open={node.open} />
               <span>Orphaned</span>
             </button>
           );
@@ -537,7 +327,9 @@ export default function LayersTab() {
                       type="checkbox"
                       className={styles.checkboxInput}
                       checked={physical}
-                      onChange={(e) => setPhysicalForViewport(viewportId, e.target.checked)}
+                      onChange={(e) =>
+                        setPhysicalForViewport(viewportId, e.target.checked)
+                      }
                     />
                     <span>Physical</span>
                   </label>
@@ -546,7 +338,9 @@ export default function LayersTab() {
                       type="checkbox"
                       className={styles.checkboxInput}
                       checked={analytical}
-                      onChange={(e) => setAnalyticalForViewport(viewportId, e.target.checked)}
+                      onChange={(e) =>
+                        setAnalyticalForViewport(viewportId, e.target.checked)
+                      }
                     />
                     <span>Analytical</span>
                   </label>
@@ -563,7 +357,9 @@ export default function LayersTab() {
                 <select
                   className={styles.select}
                   value={arrangement}
-                  onChange={(e) => setArrangement(e.target.value as LayersTreeArrangement)}
+                  onChange={(e) =>
+                    setArrangement(e.target.value as LayersTreeArrangement)
+                  }
                   aria-label="Layers tree arrangement"
                 >
                   <option value="by-level">By Level</option>
@@ -575,15 +371,35 @@ export default function LayersTab() {
           );
 
         case 'level-group':
-          return renderGroupRow(node.groupKey, node.indent, node.levelName, node.entityIds, node.key, node.type);
+          return renderGroupRow(
+            node.groupKey,
+            node.indent,
+            node.levelName,
+            node.entityIds,
+            node.key,
+            node.type
+          );
 
         case 'type-group':
-          return renderGroupRow(node.groupKey, node.indent, node.typeId, node.entityIds, node.key, node.type);
+          return renderGroupRow(
+            node.groupKey,
+            node.indent,
+            node.typeId,
+            node.entityIds,
+            node.key,
+            node.type
+          );
 
         case 'entity-row': {
           const idx = indexByModel[node.modelId];
           if (!idx) return null;
-          return renderEntityRow(idx, node.entityId, node.indent, node.key, node.type);
+          return renderEntityRow(
+            idx,
+            node.entityId,
+            node.indent,
+            node.key,
+            node.type
+          );
         }
 
         case 'empty-message':
@@ -594,7 +410,9 @@ export default function LayersTab() {
             <div className={styles.layersBottomSection}>
               <button
                 type="button"
-                onClick={() => setEntitiesVisible(viewportId, node.entityIds, true)}
+                onClick={() =>
+                  setEntitiesVisible(viewportId, node.entityIds, true)
+                }
                 disabled={node.entityIds.length === 0}
                 className={styles.buttonPrimary}
                 title="Show all entities in this model"
@@ -619,69 +437,27 @@ export default function LayersTab() {
       arrangement,
       setArrangement,
       isEntityVisible,
-      renderGroupRow,
-      renderEntityRow,
+      expanded,
+      toggleExpanded,
       setEntitiesVisible,
+      toggleEntityVisible,
+      selected,
+      setSelected,
+      hovered,
+      setHovered,
     ]
   );
-
-  /** Virtualization runs over the full flat list (including every entity-row). So 1k+ entities only render visible rows (HEDSWE-150). */
-  const useVirtualization = flatScrollNodes.length > VIRTUALIZATION_THRESHOLD;
 
   return (
     <div className={styles.layersRoot}>
       <div className={styles.layersTopSection}>
         <div className={styles.layersOptionsTreeLabel}>Models</div>
       </div>
-      <div ref={scrollContainerRef} className={styles.layersTreeScroll}>
-        {useVirtualization ? (
-          <div
-            className={styles.layersTreeInner}
-            style={{
-              height: virtualizer.getTotalSize(),
-              position: 'relative',
-              width: '100%',
-            }}
-          >
-            {virtualizer.getVirtualItems().map((virtualRow) => {
-              const node = flatScrollNodes[virtualRow.index];
-              return (
-                <div
-                  key={node.key}
-                  ref={virtualizer.measureElement}
-                  data-index={virtualRow.index}
-                  data-layer-index={virtualRow.index}
-                  style={{
-                    position: 'absolute',
-                    top: 0,
-                    left: 0,
-                    width: '100%',
-                    minHeight: getNodeHeight(node),
-                    transform: `translateY(${virtualRow.start}px)`,
-                  }}
-                >
-                  {renderScrollNode(node)}
-                </div>
-              );
-            })}
-          </div>
-        ) : (
-          <div className={styles.layersTreeInner}>
-            {flatScrollNodes.map((node) => (
-              <div
-                key={node.key}
-                style={{
-                  minHeight: getNodeHeight(node),
-                }}
-              >
-                {renderScrollNode(node)}
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
+      <LayersTree
+        nodes={flatScrollNodes}
+        renderNode={renderScrollNode}
+        className={styles.layersTreeScroll}
+      />
     </div>
   );
 }
-
-
