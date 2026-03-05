@@ -271,6 +271,7 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
     e.stopPropagation();
     const g = groupRef.current;
     if (!g) return;
+    setArmedScaleFace(null);
     syncHandleCompensationFromGroup(g);
     setAxisByKey(axisKey);
     setActiveAxis(highlightKey);
@@ -340,6 +341,7 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
     e.stopPropagation();
     const g = groupRef.current;
     if (!g) return;
+    setArmedScaleFace(null);
     syncHandleCompensationFromGroup(g);
     setAxisByKey(axisKey);
     setActiveAxis(highlightKey);
