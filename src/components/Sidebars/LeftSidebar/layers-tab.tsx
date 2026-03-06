@@ -91,6 +91,14 @@ export default function LayersTab() {
     syncEntities(viewportId, allEntityIds);
   }, [viewportId, allEntityIds, syncEntities]);
 
+  const viewportOptions = useViewOptionsStore(
+    (s) => s.optionsByViewportId[viewportId] ?? { physical: true, analytical: false }
+  );
+  const setPhysicalForViewport = useViewOptionsStore((s) => s.setPhysicalForViewport);
+  const setAnalyticalForViewport = useViewOptionsStore((s) => s.setAnalyticalForViewport);
+  const physical = viewportOptions.physical;
+  const analytical = viewportOptions.analytical;
+
   const hasOrphaned =
     indexByModel != null && ORPHANED_MODEL_KEY in indexByModel;
   const { flatScrollNodes, setModelOpenById } = useLayersTreeNodes({
@@ -99,15 +107,8 @@ export default function LayersTab() {
     arrangement,
     expanded,
     hasOrphaned,
+    viewOptions: { physical, analytical },
   });
-
-  const viewportOptions = useViewOptionsStore(
-    (s) => s.optionsByViewportId[viewportId] ?? { physical: true, analytical: false }
-  );
-  const setPhysicalForViewport = useViewOptionsStore((s) => s.setPhysicalForViewport);
-  const setAnalyticalForViewport = useViewOptionsStore((s) => s.setAnalyticalForViewport);
-  const physical = viewportOptions.physical;
-  const analytical = viewportOptions.analytical;
 
   if (ecsStatus !== 'ready') {
     return (
