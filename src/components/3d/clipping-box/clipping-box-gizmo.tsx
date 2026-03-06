@@ -274,6 +274,10 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
     setArmedScaleFace(null);
     syncHandleCompensationFromGroup(g);
     setAxisByKey(axisKey);
+    const worldQuaternion = new THREE.Quaternion();
+    g.getWorldQuaternion(worldQuaternion);
+    // Translate along gizmo-local axis (in world space) so movement matches rotated handles.
+    dragStateRef.current.axis.applyQuaternion(worldQuaternion).normalize();
     setActiveAxis(highlightKey);
     setHoveredAxis(highlightKey);
     isDraggingRef.current = true;
