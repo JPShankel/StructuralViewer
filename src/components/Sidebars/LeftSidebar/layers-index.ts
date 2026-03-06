@@ -1,3 +1,7 @@
+import {
+  isAnalyticalEntity,
+  isPhysicalEntity,
+} from '@/components/3d/EcsDataToThreeMeshPipeline/utils/ecsDisplayValueMeshes';
 import type { HedralDbEntityRow } from '../../../types/db';
 import type {
   EcsEndLevelDependencyData,
@@ -22,6 +26,8 @@ export type LayerEntityItem = {
   typeId: string;
   name: string;
   levelIds: string[];
+  isPhysical: boolean;
+  isAnalytical: boolean;
 };
 
 export type LayersIndex = {
@@ -166,12 +172,16 @@ export function buildLayersIndex(entitiesByApplicationId: Record<string, HedralD
     const typeId = normalizeTypeId(rowType ?? (extractDisplayName(parsed) ? 'Entity' : 'Unknown'));
     const name = extractDisplayName(parsed) ?? `${typeId} ${appId.slice(0, 8)}`;
     const levelIds = extractLevelEntityIds(parsed);
+    const isPhysical = isPhysicalEntity(parsed);
+    const isAnalytical = isAnalyticalEntity(parsed);
 
     entities.push({
       applicationId: appId,
       typeId,
       name,
       levelIds,
+      isPhysical,
+      isAnalytical,
     });
   }
 

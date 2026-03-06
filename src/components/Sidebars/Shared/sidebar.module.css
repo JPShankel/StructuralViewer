@@ -897,7 +897,7 @@ select.dropdown {
 
 .layersRowRoot {
   display: flex;
-  align-items: center;
+  align-items: stretch;
   gap: 8px;
   min-height: 32px;
   padding: 6px 8px;
@@ -932,6 +932,8 @@ select.dropdown {
 .layersRowLabel {
   flex: 1 1 auto;
   min-width: 0;
+  display: flex;
+  align-items: center;
   font-size: 12px;
   color: var(--ls-fg);
   text-overflow: ellipsis;
@@ -985,6 +987,7 @@ select.dropdown {
   align-items: center;
   gap: 6px;
   flex: 0 0 auto;
+  align-self: stretch;
 }
 
 .layersViewOptionsTrigger {

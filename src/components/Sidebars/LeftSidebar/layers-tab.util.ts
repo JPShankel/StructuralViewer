@@ -1,5 +1,5 @@
-import type { LayersIndex } from './layers-index';
-import type { BuildLayerNodesParams, ScrollNode } from './layers-tab.types';
+import type { LayerEntityItem, LayersIndex } from './layers-index';
+import type { BuildLayerNodesParams, ScrollNode, ViewOptionsFilter } from './layers-tab.types';
 
 const DEFAULT_VIEWPORT_ID = 'default';
 const ORPHANED_MODEL_KEY = '__orphaned__';
@@ -36,6 +36,31 @@ const GROUP_DEFAULTS = {
   'type-nested': false,
   'type-top': false,
 } as const;
+
+function entityPassesViewFilter(
+  entity: LayerEntityItem,
+  physical: boolean,
+  analytical: boolean
+): boolean {
+  if (!physical && !analytical) return false;
+  const isPhys = entity.isPhysical;
+  const isAnal = entity.isAnalytical;
+  if ((isPhys && !physical) || (isAnal && !analytical)) return false;
+  if (!isPhys && !isAnal && !physical) return false;
+  return true;
+}
+
+function filterEntityIdsByViewOptions(
+  idx: LayersIndex,
+  entityIds: string[],
+  viewOptions: ViewOptionsFilter
+): string[] {
+  const { physical, analytical } = viewOptions;
+  return entityIds.filter((id) => {
+    const e = idx.entitiesByApplicationId[id];
+    return e ? entityPassesViewFilter(e, physical, analytical) : false;
+  });
+}
 
 function buildEntityRows(
   modelKey: string,
@@ -122,7 +147,8 @@ function buildByEntityType(
   modelKey: string,
   idx: LayersIndex,
   keyPrefix: string,
-  expanded: Record<string, boolean>
+  expanded: Record<string, boolean>,
+  viewOptions: ViewOptionsFilter
 ): ScrollNode[] {
   if (idx.typeIds.length === 0) {
     return [
@@ -135,16 +161,13 @@ function buildByEntityType(
     ];
   }
   return idx.typeIds
-    .filter((typeId) => (idx.byType[typeId] ?? []).length > 0)
-    .flatMap((typeId) =>
-      buildTypeGroup(
-        modelKey,
-        typeId,
-        idx.byType[typeId] ?? [],
-        `${keyPrefix}type:${typeId}`,
-        0,
-        expanded
-      )
+    .map((typeId) => {
+      const ids = filterEntityIdsByViewOptions(idx, idx.byType[typeId] ?? [], viewOptions);
+      return [typeId, ids] as const;
+    })
+    .filter(([, ids]) => ids.length > 0)
+    .flatMap(([typeId, ids]) =>
+      buildTypeGroup(modelKey, typeId, ids, `${keyPrefix}type:${typeId}`, 0, expanded)
     );
 }
 
@@ -153,17 +176,22 @@ function buildByLevel(
   idx: LayersIndex,
   keyPrefix: string,
   expanded: Record<string, boolean>,
-  getUnassignedForIndex: BuildLayerNodesParams['getUnassignedForIndex']
+  getUnassignedForIndex: BuildLayerNodesParams['getUnassignedForIndex'],
+  viewOptions: ViewOptionsFilter
 ): ScrollNode[] {
   if (idx.levels.length === 0) {
-    return buildByEntityType(modelKey, idx, keyPrefix, expanded);
+    return buildByEntityType(modelKey, idx, keyPrefix, expanded, viewOptions);
   }
 
   const levelNodes = idx.levels.flatMap((lvl) => {
     const typeEntries: [string, string[]][] = idx.typeIds
       .map((typeId) => [
         typeId,
-        idx.byLevelType[`${lvl.applicationId}::${typeId}`] ?? [],
+        filterEntityIdsByViewOptions(
+          idx,
+          idx.byLevelType[`${lvl.applicationId}::${typeId}`] ?? [],
+          viewOptions
+        ),
       ] as [string, string[]])
       .filter(([, ids]) => ids.length > 0);
     if (typeEntries.length === 0) return [];
@@ -178,7 +206,13 @@ function buildByLevel(
   });
 
   const { unassignedByType } = getUnassignedForIndex(idx);
-  const sorted = Array.from(unassignedByType.entries())
+  const sorted: [string, string[]][] = Array.from(unassignedByType.entries())
+    .map(
+      ([typeId, ids]): [string, string[]] => [
+        typeId,
+        filterEntityIdsByViewOptions(idx, ids, viewOptions),
+      ]
+    )
     .filter(([, ids]) => ids.length > 0)
     .sort((a, b) => a[0].localeCompare(b[0]));
 
@@ -204,6 +238,7 @@ function buildModelRows(
   expanded: Record<string, boolean>,
   modelOpen: Record<string, boolean>,
   getUnassignedForIndex: BuildLayerNodesParams['getUnassignedForIndex'],
+  viewOptionsParam: ViewOptionsFilter,
   modelName?: string
 ): ScrollNode[] {
   const isOpen = modelOpen[modelKey] !== false;
@@ -221,6 +256,13 @@ function buildModelRows(
 
   if (!isOpen) return [header];
 
+  const viewOptions = viewOptionsParam;
+  const filteredEntityIds = filterEntityIdsByViewOptions(
+    idx,
+    idx.entities.map((e) => e.applicationId),
+    viewOptions
+  );
+
   const contentNodes =
     idx.entities.length === 0
       ? [
@@ -231,15 +273,25 @@ function buildModelRows(
             message: 'No entities in this model.',
           },
         ]
-      : arrangement === 'by-level'
-        ? buildByLevel(
-            modelKey,
-            idx,
-            keyPrefix,
-            expanded,
-            getUnassignedForIndex
-          )
-        : buildByEntityType(modelKey, idx, keyPrefix, expanded);
+      : filteredEntityIds.length === 0
+        ? [
+            {
+              type: 'empty-message' as const,
+              key: `${modelKey}-no-match`,
+              modelId: modelKey,
+              message: 'No entities match the current view options.',
+            },
+          ]
+        : arrangement === 'by-level'
+          ? buildByLevel(
+              modelKey,
+              idx,
+              keyPrefix,
+              expanded,
+              getUnassignedForIndex,
+              viewOptions
+            )
+          : buildByEntityType(modelKey, idx, keyPrefix, expanded, viewOptions);
 
   return [
     header,
@@ -254,7 +306,7 @@ function buildModelRows(
       type: 'model-actions',
       key: `${modelKey}-actions`,
       modelId: modelKey,
-      entityIds: idx.entities.map((e) => e.applicationId),
+      entityIds: filteredEntityIds,
     },
   ];
 }
@@ -267,6 +319,7 @@ export function buildLayerNodes({
   expanded,
   getUnassignedForIndex,
   hasOrphaned,
+  viewOptions,
 }: BuildLayerNodesParams): ScrollNode[] {
   if (!indexByModel) return [];
 
@@ -280,6 +333,7 @@ export function buildLayerNodes({
           expanded,
           modelOpen,
           getUnassignedForIndex,
+          viewOptions,
           model.name
         )
       : [];
@@ -293,7 +347,8 @@ export function buildLayerNodes({
           arrangement,
           expanded,
           modelOpen,
-          getUnassignedForIndex
+          getUnassignedForIndex,
+          viewOptions
         )
       : [];
 
