@@ -17,7 +17,6 @@ import {
   View,
   Layers,
   Network,
-  Calculator,
   Workflow,
   Sparkles,
   Image,
@@ -39,18 +38,16 @@ import styles from '../Shared/sidebar.module.css';
 const LayersTab = lazy(() => import('./layers-tab'));
 const ViewsTab = lazy(() => import('./views-tab'));
 const DesignTab = lazy(() => import('./design-tab'));
-const ComputeTab = lazy(() => import('./compute-tab'));
 const WorkflowsTab = lazy(() => import('./workflows-tab'));
 const GenerationTab = lazy(() => import('./generation-tab'));
 const RendersTab = lazy(() => import('./renders-tab'));
 
-type LeftTab = 'views' | 'layers' | 'design' | 'compute' | 'workflows' | 'generation' | 'renders';
+type LeftTab = 'views' | 'layers' | 'design' | 'workflows' | 'generation' | 'renders';
 
 const LEFT_TABS: { id: LeftTab; label: string; icon: LucideIcon }[] = [
   { id: 'views', label: 'Views', icon: View },
   { id: 'layers', label: 'Layers', icon: Layers },
   { id: 'design', label: 'Design', icon: Network },
-  { id: 'compute', label: 'Compute', icon: Calculator },
   { id: 'workflows', label: 'Workflows', icon: Workflow },
   { id: 'generation', label: 'Generation', icon: Sparkles },
   { id: 'renders', label: 'Renders', icon: Image },
@@ -63,8 +60,6 @@ export interface LeftSidebarProps {
   viewsTabContent?: React.ReactNode;
   /** When provided (e.g. by host app), renders as the Design tab content instead of the placeholder. */
   designTabContent?: React.ReactNode;
-  /** When provided (e.g. by host app), renders as the Compute tab content instead of the placeholder. */
-  computeTabContent?: React.ReactNode;
   /** When provided (e.g. by host app), renders as the Workflows tab content instead of the placeholder. */
   workflowsTabContent?: React.ReactNode;
   /** When provided (e.g. by host app), renders as the Generation tab content instead of the placeholder. */
@@ -78,7 +73,6 @@ export function LeftSidebar({
   showHydrationControls = true,
   viewsTabContent,
   designTabContent,
-  computeTabContent,
   workflowsTabContent,
   generationTabContent,
   rendersTabContent,
@@ -207,7 +201,6 @@ export function LeftSidebar({
               className={`${styles.body} ${
                 tab === 'views' ||
                 tab === 'design' ||
-                tab === 'compute' ||
                 tab === 'workflows' ||
                 tab === 'generation' ||
                 tab === 'renders'
@@ -232,8 +225,6 @@ export function LeftSidebar({
           viewsTabContent ?? <ViewsTab />
         ) : tab === 'design' ? (
           designTabContent ?? <DesignTab />
-        ) : tab === 'compute' ? (
-          computeTabContent ?? <ComputeTab />
         ) : tab === 'workflows' ? (
           workflowsTabContent ?? <WorkflowsTab />
         ) : tab === 'generation' ? (
