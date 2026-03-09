@@ -210,15 +210,15 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
 
   useEffect(() => {
     if (typeof document === 'undefined') return;
-    document.body.style.cursor = activeAxis
-      ? 'grabbing'
-      : hoveredScaleDragHandle
-        ? 'grab'
-        : hoveredAxis
-          ? isScaleHandle(hoveredAxis)
-            ? 'pointer'
-            : 'grab'
-          : '';
+    let cursor = '';
+    if (activeAxis) {
+      cursor = 'grabbing';
+    } else if (hoveredScaleDragHandle) {
+      cursor = 'grab';
+    } else if (hoveredAxis) {
+      cursor = isScaleHandle(hoveredAxis) ? 'pointer' : 'grab';
+    }
+    document.body.style.cursor = cursor;
     return () => {
       document.body.style.cursor = '';
     };
