@@ -73,7 +73,7 @@ export function EcsMeshEngine({ viewportId }: { viewportId: string }) {
   const status = useEcsStore((s) => s.status);
   const entitiesByApplicationId = useEcsStore((s) => s.entitiesByApplicationId);
   const viewportOptions = useViewOptionsStore(
-    (s) => s.optionsByViewportId[viewportId] ?? { physical: true, analytical: false }
+    (s) => s.optionsByViewportId[viewportId] ?? { physical: true, analytical: true }
   );
   const physicalEnabled = viewportOptions.physical;
   const analyticalEnabled = viewportOptions.analytical;

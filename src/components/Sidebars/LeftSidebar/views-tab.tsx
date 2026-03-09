@@ -99,7 +99,7 @@ export default function ViewsTab() {
     }
     refreshCameraSnapshot(activeViewportTabId);
     const camera = getCameraSnapshot(activeViewportTabId);
-    const viewportOptions = optionsByViewportId[activeViewportTabId] ?? { physical: true, analytical: false };
+    const viewportOptions = optionsByViewportId[activeViewportTabId] ?? { physical: true, analytical: true };
     const entityVisibility = entityVisibilityByViewport[activeViewportTabId];
     return {
       ...(camera && { camera }),

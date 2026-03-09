@@ -69,6 +69,14 @@ export function useLayersTreeNodes({
       }
       return next;
     });
+    setSectionOpen((prev) => {
+      const next = { ...prev };
+      for (const m of models) {
+        const key = `${m.id}:analytical`;
+        if (!(key in next)) next[key] = false;
+      }
+      return next;
+    });
   }, [models]);
 
   useEffect(() => {
@@ -76,6 +84,11 @@ export function useLayersTreeNodes({
     setModelOpen((prev) => {
       if (ORPHANED_MODEL_KEY in prev) return prev;
       return { ...prev, [ORPHANED_MODEL_KEY]: true };
+    });
+    setSectionOpen((prev) => {
+      const key = `${ORPHANED_MODEL_KEY}:analytical`;
+      if (key in prev) return prev;
+      return { ...prev, [key]: false };
     });
   }, [hasOrphaned]);
 

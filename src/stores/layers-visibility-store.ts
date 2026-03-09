@@ -16,8 +16,8 @@ export interface LayersVisibilityState {
 
   setArrangement: (arrangement: LayersTreeArrangement) => void;
 
-  /** Ensure entities exist in the visibility map for the given viewport (defaults to visible). Prunes removed entities for that viewport. */
-  syncEntities: (viewportId: string, applicationIds: string[]) => void;
+  /** Ensure entities exist in the visibility map for the given viewport. New entities default to visible unless in defaultHiddenIds. Prunes removed entities for that viewport. */
+  syncEntities: (viewportId: string, applicationIds: string[], defaultHiddenIds?: Set<string>) => void;
 
   setEntitiesVisible: (viewportId: string, applicationIds: string[], visible: boolean) => void;
   toggleEntityVisible: (viewportId: string, applicationId: string) => void;
@@ -42,7 +42,7 @@ export const useLayersVisibilityStore = create<LayersVisibilityState>((set) => (
 
   setArrangement: (arrangement) => set({ arrangement }),
 
-  syncEntities: (viewportId, applicationIds) =>
+  syncEntities: (viewportId, applicationIds, defaultHiddenIds) =>
     set((s) => {
       const viewportMap = s.entityVisibilityByViewport[viewportId] ?? {};
       const next: Record<string, boolean> = {};
@@ -53,7 +53,7 @@ export const useLayersVisibilityStore = create<LayersVisibilityState>((set) => (
       }
 
       for (const id of applicationIds) {
-        if (!(id in next)) next[id] = true;
+        if (!(id in next)) next[id] = defaultHiddenIds?.has(id) ? false : true;
       }
 
       const prevMap = s.entityVisibilityByViewport[viewportId];

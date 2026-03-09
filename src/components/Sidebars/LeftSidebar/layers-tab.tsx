@@ -86,10 +86,21 @@ export default function LayersTab() {
     return ids;
   }, [indexByModel]);
 
+  const defaultHiddenEntityIds = useMemo(() => {
+    if (!indexByModel) return new Set<string>();
+    const set = new Set<string>();
+    for (const index of Object.values(indexByModel)) {
+      for (const e of index.entities) {
+        if (e.isAnalytical) set.add(e.applicationId);
+      }
+    }
+    return set;
+  }, [indexByModel]);
+
   useEffect(() => {
     if (allEntityIds.length === 0) return;
-    syncEntities(viewportId, allEntityIds);
-  }, [viewportId, allEntityIds, syncEntities]);
+    syncEntities(viewportId, allEntityIds, defaultHiddenEntityIds);
+  }, [viewportId, allEntityIds, defaultHiddenEntityIds, syncEntities]);
 
   const hasOrphaned =
     indexByModel != null && ORPHANED_MODEL_KEY in indexByModel;

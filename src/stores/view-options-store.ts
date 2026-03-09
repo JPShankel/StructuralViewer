@@ -7,7 +7,7 @@ export type ViewportGeometryOptions = {
 
 const DEFAULT_VIEWPORT_OPTIONS: ViewportGeometryOptions = {
   physical: true,
-  analytical: false,
+  analytical: true,
 };
 
 /**
