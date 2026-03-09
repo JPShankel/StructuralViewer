@@ -5,7 +5,6 @@ import type { Bucket, Pick, PickTarget } from '../utils/types';
 
 export function UniqueMeshBucket({
   bucket,
-  disablePicking,
   entityVisibility,
   interactionsEnabled,
   onPick,
@@ -14,7 +13,6 @@ export function UniqueMeshBucket({
   materialMode,
 }: {
   bucket: Bucket;
-  disablePicking: boolean;
   entityVisibility: Record<string, boolean>;
   interactionsEnabled: boolean;
   onPick: (pick: Pick) => void;
@@ -48,21 +46,16 @@ export function UniqueMeshBucket({
             frustumCulled={false}
             name={`mesh:${bucket.bucketKey}:${i}`}
             onPointerOver={(e) => {
-              // Clipping gizmo interactions intentionally suppress scene mesh interactivity.
-              if (disablePicking) return;
               if (!interactionsEnabled) return;
               e.stopPropagation();
               onHover(target);
             }}
             onPointerOut={(e) => {
-              if (disablePicking) return;
               if (!interactionsEnabled) return;
               e.stopPropagation();
               onUnhover(target.meshKey);
             }}
             onPointerDown={(e) => {
-              // Ignore mesh picking while gizmo is enabled to avoid pointer competition.
-              if (disablePicking) return;
               if (!interactionsEnabled) return;
               e.stopPropagation();
               const obj: any = e.object;
