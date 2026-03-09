@@ -77,9 +77,9 @@ export function EcsMeshEngine({ viewportId }: { viewportId: string }) {
   );
   const physicalEnabled = viewportOptions.physical;
   const analyticalEnabled = viewportOptions.analytical;
-  const entityVisibility = useLayersVisibilityStore((s) => s.entityVisibilityByViewport[viewportId] ?? {});
-  
-  // Disable mesh interaction cases
+  const visibilityVersion = useLayersVisibilityStore(
+    (s) => s.visibilityVersionByViewport[viewportId] ?? 0
+  );
   const clippingEnabled = useClippingBoxStore((s) => s.boxesByViewportId[viewportId]?.enabled ?? false);
   const orbitIsDragging = useOrbitDragStore((s) => s.orbitIsDragging);
   const interactionsEnabled = !orbitIsDragging && !clippingEnabled;
@@ -151,10 +151,10 @@ export function EcsMeshEngine({ viewportId }: { viewportId: string }) {
   const buckets = build?.buckets ?? [];
 
   // ______ selected/hovered mesh lookup _____________________________________________________________________________________
-  // Build once per render-state change. This keeps hook order stable while avoiding
-  // repeated O(bucket * targets) scans for hovered+selected lookups.
-  // pickByApplicationId: first Pick per applicationId so sidebar hover/selection (which set meshKey === applicationId) resolve in the 3D scene.
+  // Build once per visibility version. Read current map from store so we don't depend on map reference.
   const { pickByMeshKey, pickByApplicationId } = useMemo(() => {
+    const entityVisibility =
+      useLayersVisibilityStore.getState().entityVisibilityByViewport[viewportId] ?? {};
     const byKey = new Map<string, Pick>();
     const byAppId = new Map<string, Pick>();
     for (const b of buckets) {
@@ -175,7 +175,7 @@ export function EcsMeshEngine({ viewportId }: { viewportId: string }) {
       }
     }
     return { pickByMeshKey: byKey, pickByApplicationId: byAppId };
-  }, [buckets, entityVisibility]);
+  }, [buckets, visibilityVersion, viewportId]);
 
   if (buckets.length === 0) return null;
 
@@ -204,7 +204,8 @@ export function EcsMeshEngine({ viewportId }: { viewportId: string }) {
             <InstancedMeshBucket
               key={b.bucketKey}
               bucket={b}
-              entityVisibility={entityVisibility}
+              viewportId={viewportId}
+              visibilityVersion={visibilityVersion}
               interactionsEnabled={interactionsEnabled}
               onHover={(target) => setHovered(target)}
               onClearHover={() => setHovered(null)}
@@ -217,8 +218,9 @@ export function EcsMeshEngine({ viewportId }: { viewportId: string }) {
             <UniqueMeshBucket
               key={`${b.bucketKey}:unique`}
               bucket={b}
+              viewportId={viewportId}
+              visibilityVersion={visibilityVersion}
               materialMode={uniqueMeshesMaterial as 'original' | 'red'}
-              entityVisibility={entityVisibility}
               interactionsEnabled={interactionsEnabled}
               onHover={(target) => setHovered(target)}
               onUnhover={(meshKey) => clearHoveredIfMatches(meshKey)}

@@ -40,8 +40,8 @@ export default function LayersTab() {
   const toggleExpanded = useLayersVisibilityStore((s) => s.toggleExpanded);
 
   const viewportId = useActiveViewportId();
-  const entityVisibility = useLayersVisibilityStore(
-    (s) => s.entityVisibilityByViewport[viewportId] ?? {}
+  const visibilityVersion = useLayersVisibilityStore(
+    (s) => s.visibilityVersionByViewport[viewportId] ?? 0
   );
   const syncEntities = useLayersVisibilityStore((s) => s.syncEntities);
   const setEntitiesVisible = useLayersVisibilityStore((s) => s.setEntitiesVisible);
@@ -136,6 +136,8 @@ export default function LayersTab() {
     );
   }
 
+  const entityVisibility =
+    useLayersVisibilityStore.getState().entityVisibilityByViewport[viewportId] ?? {};
   const isEntityVisible = (applicationId: string) =>
     entityVisibility[applicationId] ?? true;
 
@@ -408,6 +410,7 @@ export default function LayersTab() {
       setModelOpenById,
       setSectionOpenById,
       viewportId,
+      visibilityVersion,
       arrangement,
       setArrangement,
       isEntityVisible,
