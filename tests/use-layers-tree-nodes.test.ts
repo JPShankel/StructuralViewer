@@ -52,7 +52,7 @@ describe('useLayersTreeNodes', () => {
     expect(typeof result.current.setSectionOpenById).toBe('function');
   });
 
-  it('includes model-header, physical and analytical section headers, type or entity rows, model-actions', () => {
+  it('includes model-header, physical and analytical section headers, type or entity rows', () => {
     const models = [{ id: 'm1', name: 'Model 1' }];
     const indexByModel: Record<string, LayersIndex> = {
       m1: makeIndex(),
@@ -71,7 +71,6 @@ describe('useLayersTreeNodes', () => {
     expect(types).toContain('model-header');
     expect(types).toContain('physical-section-header');
     expect(types).toContain('analytical-section-header');
-    expect(types).toContain('model-actions');
     const hasContent =
       types.includes('type-group') || types.includes('entity-row');
     expect(hasContent).toBe(true);

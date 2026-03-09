@@ -4,7 +4,6 @@ import { useControls } from 'leva';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { useEcsStore } from '@/contexts/ECSContext';
-import { useViewOptionsStore } from '@/contexts/ViewOptionsContext';
 import { useClippingBoxStore } from '@/stores/clipping-box-store';
 import { useLayersVisibilityStore } from '@/stores/layers-visibility-store';
 import { useOrbitDragStore } from '@/stores/orbit-drag-store';
@@ -72,11 +71,6 @@ export function EcsMeshEngine({ viewportId }: { viewportId: string }) {
   const invalidate = useThree((s) => s.invalidate);
   const status = useEcsStore((s) => s.status);
   const entitiesByApplicationId = useEcsStore((s) => s.entitiesByApplicationId);
-  const viewportOptions = useViewOptionsStore(
-    (s) => s.optionsByViewportId[viewportId] ?? { physical: true, analytical: true }
-  );
-  const physicalEnabled = viewportOptions.physical;
-  const analyticalEnabled = viewportOptions.analytical;
   const visibilityVersion = useLayersVisibilityStore(
     (s) => s.visibilityVersionByViewport[viewportId] ?? 0
   );
@@ -114,7 +108,7 @@ export function EcsMeshEngine({ viewportId }: { viewportId: string }) {
   }, [build, invalidate]);
 
   useEffect(() => {
-    if (status !== 'ready' || (!physicalEnabled && !analyticalEnabled)) {
+    if (status !== 'ready') {
       setBuild((prev) => {
         releaseEcsMeshBuild(prev);
         return null;
@@ -125,7 +119,7 @@ export function EcsMeshEngine({ viewportId }: { viewportId: string }) {
     // Defensive: if any unexpected mesh/entity data throws during the build,
     // catch it so we don't crash the whole scene/canvas render.
     try {
-      const nextBuild = acquireEcsMeshBuild(entitiesByApplicationId, physicalEnabled, analyticalEnabled);
+      const nextBuild = acquireEcsMeshBuild(entitiesByApplicationId, true, true);
       setBuild((prev) => {
         if (prev?.key === nextBuild.key) {
           // We acquired a new reference for the same cached build in this render cycle.
@@ -141,7 +135,7 @@ export function EcsMeshEngine({ viewportId }: { viewportId: string }) {
       // eslint-disable-next-line no-console
       console.error(e);
     }
-  }, [analyticalEnabled, entitiesByApplicationId, physicalEnabled, status]);
+  }, [entitiesByApplicationId, status]);
 
   // Global hover/selection is the source of truth for "which mesh is hovered/selected" (ids only).
   const hoveredTarget = useSelectionStore((s) => s.hovered);

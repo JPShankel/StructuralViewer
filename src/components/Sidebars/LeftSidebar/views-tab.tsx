@@ -60,8 +60,8 @@ function ViewItem({
 
 /**
  * Built-in Views tab for the left sidebar.
- * Lists views from the views store. When creating a new view, preserves camera,
- * physical/analytical options, and entity visibility from the active viewport.
+ * Lists views from the views store. When creating a new view, preserves camera
+ * and entity visibility from the active viewport (from the view options tree).
  */
 export default function ViewsTab() {
   const views = useViewsStore((s) => s.views);
@@ -74,9 +74,6 @@ export default function ViewsTab() {
   const getCameraSnapshot = useCameraSnapshotStore((s) => s.getCameraSnapshot);
   const setPendingCameraApply = useCameraSnapshotStore((s) => s.setPendingCameraApply);
   const requestInvalidate = useCameraSnapshotStore((s) => s.requestInvalidate);
-  const optionsByViewportId = useViewOptionsStore((s) => s.optionsByViewportId);
-  const setPhysicalForViewport = useViewOptionsStore((s) => s.setPhysicalForViewport);
-  const setAnalyticalForViewport = useViewOptionsStore((s) => s.setAnalyticalForViewport);
   const entityVisibilityByViewport = useLayersVisibilityStore((s) => s.entityVisibilityByViewport);
   const setViewportEntityVisibility = useLayersVisibilityStore((s) => s.setViewportEntityVisibility);
 
@@ -99,14 +96,12 @@ export default function ViewsTab() {
     }
     refreshCameraSnapshot(activeViewportTabId);
     const camera = getCameraSnapshot(activeViewportTabId);
-    const viewportOptions = optionsByViewportId[activeViewportTabId] ?? { physical: true, analytical: true };
     const entityVisibility = entityVisibilityByViewport[activeViewportTabId];
     return {
       ...(camera && { camera }),
-      viewportOptions,
       ...(entityVisibility && Object.keys(entityVisibility).length > 0 && { entityVisibility: { ...entityVisibility } }),
     };
-  }, [activeViewportTabId, refreshCameraSnapshot, getCameraSnapshot, optionsByViewportId, entityVisibilityByViewport]);
+  }, [activeViewportTabId, refreshCameraSnapshot, getCameraSnapshot, entityVisibilityByViewport]);
 
   const handleCreateConfirm = useCallback(() => {
     if (!activeViewportTabId) return;
@@ -160,10 +155,6 @@ export default function ViewsTab() {
       if (snapshot.camera) {
         setPendingCameraApply(activeViewportTabId, snapshot.camera);
       }
-      if (snapshot.viewportOptions) {
-        setPhysicalForViewport(activeViewportTabId, snapshot.viewportOptions.physical);
-        setAnalyticalForViewport(activeViewportTabId, snapshot.viewportOptions.analytical);
-      }
       if (snapshot.entityVisibility && Object.keys(snapshot.entityVisibility).length > 0) {
         setViewportEntityVisibility(activeViewportTabId, snapshot.entityVisibility);
       }
@@ -172,8 +163,6 @@ export default function ViewsTab() {
     [
       activeViewportTabId,
       setPendingCameraApply,
-      setPhysicalForViewport,
-      setAnalyticalForViewport,
       setViewportEntityVisibility,
       requestInvalidate,
     ]

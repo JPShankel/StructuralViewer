@@ -2,11 +2,14 @@
  * Viewport panel: full-size container for the 3D viewer.
  */
 
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import ViewportScene from '@/components/3d/ViewportScene';
 import { ViewCubeOverlay } from '@/components/3d/Setup/ViewCubeOverlay';
+import { getVisibilityBootstrapData } from '@/components/Sidebars/LeftSidebar/layers-index';
+import { useEcsStore } from '@/contexts/ECSContext';
 import { useViewOptionsStore } from '@/contexts/ViewOptionsContext';
 import { useClippingBoxStore } from '@/stores/clipping-box-store';
+import { useLayersVisibilityStore } from '@/stores/layers-visibility-store';
 import { useViewportRuntimeStore } from '@/stores/viewport-runtime-store';
 
 export function ViewportPanel({ viewportId }: { viewportId: string }) {
@@ -68,6 +71,17 @@ export function ViewportPanel({ viewportId }: { viewportId: string }) {
       } as React.CSSProperties,
     };
   }, []);
+
+  const status = useEcsStore((s) => s.status);
+  const entitiesByApplicationId = useEcsStore((s) => s.entitiesByApplicationId);
+  const syncEntities = useLayersVisibilityStore((s) => s.syncEntities);
+
+  useEffect(() => {
+    if (status !== 'ready' || Object.keys(entitiesByApplicationId).length === 0) return;
+    const { allEntityIds, defaultHiddenEntityIds } = getVisibilityBootstrapData(entitiesByApplicationId);
+    if (allEntityIds.length === 0) return;
+    syncEntities(viewportId, allEntityIds, defaultHiddenEntityIds);
+  }, [viewportId, status, entitiesByApplicationId, syncEntities]);
 
   return (
     <div style={styles.root} id="viewport-panel-root">

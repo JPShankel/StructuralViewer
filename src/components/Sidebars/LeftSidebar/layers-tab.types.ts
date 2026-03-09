@@ -42,7 +42,6 @@ type NodeMap = {
   };
   'entity-row': ModelNode & { entityId: string; indent: number };
   'empty-message': ModelNode & { message: string };
-  'model-actions': ModelNode & { entityIds: string[] };
   'orphan-header': BaseNode & { open: boolean };
 };
 

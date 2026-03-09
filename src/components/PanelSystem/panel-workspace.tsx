@@ -329,7 +329,6 @@ export function PanelWorkspace() {
   const [state, dispatch] = useReducer(workspaceReducer, undefined, createInitialWorkspaceState);
   const totalTabs = useMemo(() => countTabs(state.root), [state.root]);
   const [isAnyDragActive, setIsAnyDragActive] = useState(false);
-  const clearViewportOptions = useViewOptionsStore((s) => s.clearViewportOptions);
   const clearViewportVisibility = useLayersVisibilityStore((s) => s.clearViewportVisibility);
   const clearViewportRuntime = useViewportRuntimeStore((s) => s.clearViewportRuntime);
   const setActiveViewportTabId = useViewOptionsStore((s) => s.setActiveViewportTabId);
@@ -353,11 +352,10 @@ export function PanelWorkspace() {
   const onCloseTab = useCallback((panelId: PanelId, tabId: string) => {
     if (totalTabs <= 1) return; // don't allow closing the last remaining tab
     // Each viewport tab owns its camera instance; drop it when the tab is closed.
-    clearViewportOptions(tabId);
     clearViewportVisibility(tabId);
     clearViewportRuntime(tabId);
     dispatch({ type: 'CLOSE_TAB', panelId, tabId });
-  }, [clearViewportOptions, clearViewportVisibility, clearViewportRuntime, totalTabs]);
+  }, [clearViewportVisibility, clearViewportRuntime, totalTabs]);
 
   const onHeaderDrop = useCallback((targetPanelId: PanelId, payload: DragPayload) => {
     didAnyDrop = true;

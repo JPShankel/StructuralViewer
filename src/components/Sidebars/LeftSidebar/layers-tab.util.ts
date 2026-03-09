@@ -15,7 +15,6 @@ const ROW_HEIGHTS: Record<ScrollNode['type'], number> = {
   'orphan-header': MODEL_HEADER_HEIGHT,
   'physical-section-header': ROW_HEIGHT,
   'analytical-section-header': ROW_HEIGHT,
-  'model-actions': 50,
   'empty-message': 40,
   'level-group': ROW_HEIGHT,
   'type-group': ROW_HEIGHT,
@@ -348,10 +347,6 @@ function buildModelRows(
     false,
     true
   );
-  const allEntityIds = [
-    ...new Set([...physicalEntityIds, ...analyticalEntityIds]),
-  ];
-
   return [
     header,
     {
@@ -370,12 +365,6 @@ function buildModelRows(
       entityIds: analyticalEntityIds,
     },
     ...(analyticalOpen ? analyticalContent : []),
-    {
-      type: 'model-actions',
-      key: `${modelKey}-actions`,
-      modelId: modelKey,
-      entityIds: allEntityIds,
-    },
   ];
 }
 

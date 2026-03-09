@@ -86,6 +86,7 @@ export default function LayersTab() {
     return ids;
   }, [indexByModel]);
 
+  /** Analytical entities are hidden on start; only physical show until the user toggles the Analytical section. */
   const defaultHiddenEntityIds = useMemo(() => {
     if (!indexByModel) return new Set<string>();
     const set = new Set<string>();
@@ -383,23 +384,6 @@ export default function LayersTab() {
 
         case 'empty-message':
           return <div className={styles.layersEmpty}>{node.message}</div>;
-
-        case 'model-actions':
-          return (
-            <div className={styles.layersBottomSection}>
-              <button
-                type="button"
-                onClick={() =>
-                  setEntitiesVisible(viewportId, node.entityIds, true)
-                }
-                disabled={node.entityIds.length === 0}
-                className={styles.buttonPrimary}
-                title="Show all entities in this model"
-              >
-                <EyeIcon off={false} /> Show All
-              </button>
-            </div>
-          );
 
         default:
           return null;

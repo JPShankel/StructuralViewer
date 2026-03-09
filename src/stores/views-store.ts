@@ -1,13 +1,11 @@
 import { create } from 'zustand';
 import type { CameraSnapshot } from './camera-snapshot-store';
-import type { ViewportGeometryOptions } from './view-options-store';
 
 /** Snapshot of viewport state preserved when creating a view. */
 export interface ViewSnapshot {
   /** Camera position and look-at target (orbital origin). */
   camera?: CameraSnapshot;
-  viewportOptions?: ViewportGeometryOptions;
-  /** Entity applicationId -> visible */
+  /** Entity applicationId -> visible (from the view options tree). */
   entityVisibility?: Record<string, boolean>;
 }
 
