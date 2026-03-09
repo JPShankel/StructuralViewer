@@ -25,6 +25,7 @@ export function ClippingController({ viewportId }: { viewportId: string }) {
     },
     [isDev, viewportId]
   );
+  
   const invalidate = useThree((s) => s.invalidate);
   const initViewportBox = useClippingBoxStore((s) => s.initViewportBox);
   const setTransform = useClippingBoxStore((s) => s.setTransform);
@@ -251,14 +252,14 @@ export function ClippingController({ viewportId }: { viewportId: string }) {
       pendingFitRef.current = true;
       fitRetryFramesRef.current = 90;
       debugActiveSourceFramesRemainingRef.current = 12;
-      clipDiag('autoFit:queued', {
-        fitRetryFrames: fitRetryFramesRef.current,
-        storeTransform: {
-          position: boxPosition,
-          rotation: boxRotation,
-          size: boxSize,
-        },
-      });
+      // clipDiag('autoFit:queued', {
+      //   fitRetryFrames: fitRetryFramesRef.current,
+      //   storeTransform: {
+      //     position: boxPosition,
+      //     rotation: boxRotation,
+      //     size: boxSize,
+      //   },
+      // });
       startFitInvalidateLoop();
       invalidate();
     }
@@ -266,13 +267,13 @@ export function ClippingController({ viewportId }: { viewportId: string }) {
       pendingFitRef.current = false;
       fitRetryFramesRef.current = 0;
       debugActiveSourceFramesRemainingRef.current = 0;
-      clipDiag('enabled:false', {
-        storeTransform: {
-          position: boxPosition,
-          rotation: boxRotation,
-          size: boxSize,
-        },
-      });
+      // clipDiag('enabled:false', {
+      //   storeTransform: {
+      //     position: boxPosition,
+      //     rotation: boxRotation,
+      //     size: boxSize,
+      //   },
+      // });
       stopFitInvalidateLoop();
       invalidate();
     }
@@ -333,10 +334,10 @@ export function ClippingController({ viewportId }: { viewportId: string }) {
                 setTransform
               )
             );
-            clipDiag('autoFit:commit', {
-              before: { position: boxPosition, rotation: boxRotation, size: boxSize },
-              after: { position: nextPosition, rotation: nextRotation, size: nextSize },
-            });
+            // clipDiag('autoFit:commit', {
+            //   before: { position: boxPosition, rotation: boxRotation, size: boxSize },
+            //   after: { position: nextPosition, rotation: nextRotation, size: nextSize },
+            // });
             pendingFitRef.current = false;
             fitRetryFramesRef.current = 0;
             stopFitInvalidateLoop();

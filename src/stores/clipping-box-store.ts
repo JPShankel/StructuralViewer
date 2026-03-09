@@ -130,14 +130,14 @@ export const useClippingBoxStore = create<ClippingBoxStore>((set, get) => ({
             size: [...DEFAULT_BOX.size] as [number, number, number],
           }
         : { ...cur, enabled };
-      clipDiag(viewportId, 'setEnabled', {
-        enabledBefore: cur.enabled,
-        enabledAfter: nextBox.enabled,
-        isEnabling,
-        beforeTransform: { position: cur.position, rotation: cur.rotation, size: cur.size },
-        afterTransform: { position: nextBox.position, rotation: nextBox.rotation, size: nextBox.size },
-        autoFitPendingAfter: isEnabling,
-      });
+      // clipDiag(viewportId, 'setEnabled', {
+      //   enabledBefore: cur.enabled,
+      //   enabledAfter: nextBox.enabled,
+      //   isEnabling,
+      //   beforeTransform: { position: cur.position, rotation: cur.rotation, size: cur.size },
+      //   afterTransform: { position: nextBox.position, rotation: nextBox.rotation, size: nextBox.size },
+      //   autoFitPendingAfter: isEnabling,
+      // });
       return {
         boxesByViewportId: {
           ...s.boxesByViewportId,
@@ -166,14 +166,14 @@ export const useClippingBoxStore = create<ClippingBoxStore>((set, get) => ({
             size: [...DEFAULT_BOX.size] as [number, number, number],
           }
         : { ...cur, enabled: false };
-      clipDiag(viewportId, 'toggleEnabled', {
-        enabledBefore: cur.enabled,
-        enabledAfter: nextBox.enabled,
-        isEnabling,
-        beforeTransform: { position: cur.position, rotation: cur.rotation, size: cur.size },
-        afterTransform: { position: nextBox.position, rotation: nextBox.rotation, size: nextBox.size },
-        autoFitPendingAfter: isEnabling,
-      });
+      // clipDiag(viewportId, 'toggleEnabled', {
+      //   enabledBefore: cur.enabled,
+      //   enabledAfter: nextBox.enabled,
+      //   isEnabling,
+      //   beforeTransform: { position: cur.position, rotation: cur.rotation, size: cur.size },
+      //   afterTransform: { position: nextBox.position, rotation: nextBox.rotation, size: nextBox.size },
+      //   autoFitPendingAfter: isEnabling,
+      // });
       return {
         boxesByViewportId: {
           ...s.boxesByViewportId,
@@ -220,7 +220,7 @@ export const useClippingBoxStore = create<ClippingBoxStore>((set, get) => ({
   consumeAutoFitPending: (viewportId) => {
     if (!viewportId) return false;
     const pending = !!get().autoFitPendingByViewportId[viewportId];
-    clipDiag(viewportId, 'consumeAutoFitPending:read', { pending });
+    // clipDiag(viewportId, 'consumeAutoFitPending:read', { pending });
     if (!pending) return false;
     set((s) => ({
       autoFitPendingByViewportId: {
@@ -228,7 +228,7 @@ export const useClippingBoxStore = create<ClippingBoxStore>((set, get) => ({
         [viewportId]: false,
       },
     }));
-    clipDiag(viewportId, 'consumeAutoFitPending:consume', { pendingBefore: true, pendingAfter: false });
+    // clipDiag(viewportId, 'consumeAutoFitPending:consume', { pendingBefore: true, pendingAfter: false });
     return true;
   },
 
@@ -241,11 +241,11 @@ export const useClippingBoxStore = create<ClippingBoxStore>((set, get) => ({
         rotation: next.rotation ?? cur.rotation,
         size: next.size ? clampSize(next.size) : cur.size,
       };
-      clipDiag(viewportId, 'setTransform', {
-        beforeTransform: { position: cur.position, rotation: cur.rotation, size: cur.size },
-        patch: next,
-        afterTransform: nextTransform,
-      });
+      // clipDiag(viewportId, 'setTransform', {
+      //   beforeTransform: { position: cur.position, rotation: cur.rotation, size: cur.size },
+      //   patch: next,
+      //   afterTransform: nextTransform,
+      // });
       return {
         boxesByViewportId: {
           ...s.boxesByViewportId,

@@ -32,7 +32,7 @@ function cloneTransform(transform: LiveClippingTransform): LiveClippingTransform
 
 export function beginLiveClippingDrag(viewportId: string, initial: LiveClippingTransform) {
   if (!viewportId) return;
-  clipDiag(viewportId, 'begin', { initial });
+  // clipDiag(viewportId, 'begin', { initial });
   liveByViewportId.set(viewportId, {
     dragging: true,
     transform: cloneTransform(initial),
@@ -51,17 +51,17 @@ export function updateLiveClippingTransform(viewportId: string, next: LiveClippi
     // Throttle noisy per-pointer updates while preserving temporal visibility.
     if (now - last >= 120) {
       lastUpdateLogAtByViewportId.set(viewportId, now);
-      clipDiag(viewportId, 'update', {
-        hasDragObject: !!current.dragObject,
-        transform: current.transform,
-      });
+      // clipDiag(viewportId, 'update', {
+      //   hasDragObject: !!current.dragObject,
+      //   transform: current.transform,
+      // });
     }
   }
 }
 
 export function endLiveClippingDrag(viewportId: string) {
   if (!viewportId) return;
-  clipDiag(viewportId, 'end');
+  // clipDiag(viewportId, 'end');
   liveByViewportId.delete(viewportId);
   lastUpdateLogAtByViewportId.delete(viewportId);
 }
@@ -71,7 +71,7 @@ export function setLiveClippingDragObject(viewportId: string, object: THREE.Obje
   const current = liveByViewportId.get(viewportId);
   if (!current?.dragging) return;
   current.dragObject = object;
-  clipDiag(viewportId, 'setDragObject', { hasObject: !!object });
+  // clipDiag(viewportId, 'setDragObject', { hasObject: !!object });
 }
 
 export function getLiveClippingTransform(viewportId: string): LiveClippingState | null {

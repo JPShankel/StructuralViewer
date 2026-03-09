@@ -61,6 +61,11 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
   type HandleKey = TransformHandleKey | FaceKey;
   type EulerTuple = [number, number, number];
   const isDev = import.meta.env.DEV;
+  const clipDiag = (event: string, payload?: Record<string, unknown>) => {
+    if (!isDev) return;
+    const t = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    console.debug('[ClipDiag][Gizmo]', { t, viewportId, event, ...(payload ?? {}) });
+  };
 
   const initViewportBox = useClippingBoxStore((s) => s.initViewportBox);
   const setTransform = useClippingBoxStore((s) => s.setTransform);
@@ -551,19 +556,17 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
       .map((i) => i.object.userData?.scaleFaceKey)
       .find((key): key is FaceKey => isFaceKeyValue(key));
 
-    if (isDev) {
-      console.debug('[ClipDiag][ScaleHover][move]', {
-        armedScaleFace,
-        activeAxis,
-        hoveredAxis,
-        nearestFace: nearestFace ?? null,
-        topIntersections: e.intersections.slice(0, 4).map((i) => ({
-          distance: i.distance,
-          objectUuid: i.object?.uuid ?? null,
-          scaleFaceKey: i.object.userData?.scaleFaceKey ?? null,
-        })),
-      });
-    }
+    // clipDiag('scaleHover:move', {
+    //   armedScaleFace,
+    //   activeAxis,
+    //   hoveredAxis,
+    //   nearestFace: nearestFace ?? null,
+    //   topIntersections: e.intersections.slice(0, 4).map((i) => ({
+    //     distance: i.distance,
+    //     objectUuid: i.object?.uuid ?? null,
+    //     scaleFaceKey: i.object.userData?.scaleFaceKey ?? null,
+    //   })),
+    // });
 
     if (nearestFace) {
       if (hoveredAxis !== nearestFace) setHoveredAxis(nearestFace);
