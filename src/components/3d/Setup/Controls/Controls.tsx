@@ -21,7 +21,7 @@ export default function Controls({ viewportId }: { viewportId: string }) {
 
   return (
     <>
-      <OrbitControls ref={controlsRef} makeDefault enabled={!isGizmoDragging} />
+      <OrbitControls ref={controlsRef} zoomToCursor makeDefault enabled={!isGizmoDragging} />
     </>
   );
 }
