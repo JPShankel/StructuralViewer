@@ -61,6 +61,7 @@ export function ClippingBoxGizmo({ viewportId, hidden = false }: { viewportId: s
   type HandleKey = TransformHandleKey | FaceKey;
   type EulerTuple = [number, number, number];
   const isDev = import.meta.env.DEV;
+  // @ts-ignore TS6133: keep dev diagnostic helper defined even when call sites are toggled off
   const clipDiag = (event: string, payload?: Record<string, unknown>) => {
     if (!isDev) return;
     const t = typeof performance !== 'undefined' ? performance.now() : Date.now();

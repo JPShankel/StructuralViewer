@@ -24,6 +24,7 @@ const DEFAULT_BOX: ClippingBoxState = {
 
 const isDev = import.meta.env.DEV;
 
+// @ts-ignore TS6133: keep dev diagnostic helper defined even when call sites are toggled off
 function clipDiag(viewportId: string, event: string, payload?: Record<string, unknown>) {
   if (!isDev) return;
   const t = typeof performance !== 'undefined' ? performance.now() : Date.now();

@@ -404,6 +404,8 @@ export function ClippingController({
           : { position: latestPosition, rotation: latestRotation, size: latestSize };
     if (isDev && debugActiveSourceFramesRemainingRef.current > 0) {
       debugActiveSourceFramesRemainingRef.current -= 1;
+
+     // @ts-ignore TS6133: keep dev diagnostic helper defined even when call sites are toggled off
       const source = live?.dragging && live.dragObject ? 'live.dragObject' : live?.dragging && live.transform ? 'live.transform' : 'store.latest';
       // clipDiag('activeTransformSource', {
       //   source,
