@@ -1,5 +1,10 @@
 import type { LayersIndex } from './layers-index';
 
+export type ViewOptionsFilter = {
+  physical: boolean;
+  analytical: boolean;
+};
+
 export interface BuildLayerNodesParams {
   models: { id: string; name: string }[];
   indexByModel: Record<string, LayersIndex> | null;
@@ -11,6 +16,7 @@ export interface BuildLayerNodesParams {
     unassignedByType: Map<string, string[]>;
   };
   hasOrphaned: boolean;
+  viewOptions: ViewOptionsFilter;
 }
 
 type BaseNode = {
