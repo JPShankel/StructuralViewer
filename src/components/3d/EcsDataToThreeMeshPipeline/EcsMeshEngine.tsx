@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { useEcsStore } from '@/contexts/ECSContext';
 import { useViewOptionsStore } from '@/contexts/ViewOptionsContext';
+import { useClippingBoxStore } from '@/stores/clipping-box-store';
 import { useLayersVisibilityStore } from '@/stores/layers-visibility-store';
 import { useOrbitDragStore } from '@/stores/orbit-drag-store';
 import { useSelectionStore } from '@/stores/selection-store';
@@ -77,11 +78,15 @@ export function EcsMeshEngine({ viewportId }: { viewportId: string }) {
   const physicalEnabled = viewportOptions.physical;
   const analyticalEnabled = viewportOptions.analytical;
   const entityVisibility = useLayersVisibilityStore((s) => s.entityVisibilityByViewport[viewportId] ?? {});
+  
+  // Disable mesh interaction cases
+  const clippingEnabled = useClippingBoxStore((s) => s.boxesByViewportId[viewportId]?.enabled ?? false);
+  const orbitIsDragging = useOrbitDragStore((s) => s.orbitIsDragging);
+  const interactionsEnabled = !orbitIsDragging && !clippingEnabled;
 
   const setSelected = useSelectionStore((s) => s.setSelected);
   const setHovered = useSelectionStore((s) => s.setHovered);
   const clearHoveredIfMatches = useSelectionStore((s) => s.clearHoveredIfMatches);
-  const orbitIsDragging = useOrbitDragStore((s) => s.orbitIsDragging);
 
   const { uniqueMeshesMaterial } = useControls('ECS Instancing', {
     uniqueMeshesMaterial: {
@@ -200,7 +205,7 @@ export function EcsMeshEngine({ viewportId }: { viewportId: string }) {
               key={b.bucketKey}
               bucket={b}
               entityVisibility={entityVisibility}
-              interactionsEnabled={!orbitIsDragging}
+              interactionsEnabled={interactionsEnabled}
               onHover={(target) => setHovered(target)}
               onClearHover={() => setHovered(null)}
               onPick={(pick) => {
@@ -214,7 +219,7 @@ export function EcsMeshEngine({ viewportId }: { viewportId: string }) {
               bucket={b}
               materialMode={uniqueMeshesMaterial as 'original' | 'red'}
               entityVisibility={entityVisibility}
-              interactionsEnabled={!orbitIsDragging}
+              interactionsEnabled={interactionsEnabled}
               onHover={(target) => setHovered(target)}
               onUnhover={(meshKey) => clearHoveredIfMatches(meshKey)}
               onPick={(pick) => {

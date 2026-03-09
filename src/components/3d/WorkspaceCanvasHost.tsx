@@ -44,6 +44,10 @@ export function WorkspaceCanvasHost({
       />
       <Canvas
         // One shared WebGL context for all viewport Views.
+        gl={{ stencil: true }}
+        onCreated={(state) => {
+          state.gl.localClippingEnabled = true;
+        }}
         eventSource={eventSource}
         eventPrefix="client"
         onPointerMissed={(e) => {
@@ -64,7 +68,6 @@ export function WorkspaceCanvasHost({
           setHovered(null);
         }}
         shadows={false}
-        // This is important for performance.
         frameloop="demand"
       >
         {performance && (

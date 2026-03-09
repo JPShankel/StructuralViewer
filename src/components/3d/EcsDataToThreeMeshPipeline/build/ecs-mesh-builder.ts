@@ -9,7 +9,7 @@ import {
 } from 'three';
 
 import { collectEcsDisplayValueMeshesThree } from '../utils/ecsDisplayValueMeshes';
-import { logInstancingAuditSummary } from '../utils/instancingAudit';
+// import { logInstancingAuditSummary } from '../utils/instancingAudit';
 import type { Bucket, PickTarget } from '../utils/types';
 import type { BuildResult, Disposables } from './types';
 
@@ -226,7 +226,7 @@ export function buildBucketsFromEcs(
   for (const [k, b] of bucketMap) {
     auditMap.set(k, { bucketKey: b.bucketKey, matrices: b.baseMatrices });
   }
-  logInstancingAuditSummary(auditMap, { topN: 20 });
+  // logInstancingAuditSummary(auditMap, { topN: 20 });
 
   // Build one shared geometry per bucket.
   const buckets: Bucket[] = [];
