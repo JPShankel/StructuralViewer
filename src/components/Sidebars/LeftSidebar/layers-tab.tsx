@@ -350,27 +350,6 @@ export default function LayersTab() {
             </div>
           );
 
-        case 'arrangement-selector':
-          return (
-            <div style={{ padding: '8px' }}>
-              <div className={styles.layersOptionsTreeLabel}>Options Tree</div>
-              <div className={styles.selectWrap}>
-                <select
-                  className={styles.select}
-                  value={arrangement}
-                  onChange={(e) =>
-                    setArrangement(e.target.value as LayersTreeArrangement)
-                  }
-                  aria-label="Layers tree arrangement"
-                >
-                  <option value="by-level">By Level</option>
-                  <option value="by-entity-type">By Entity Type</option>
-                  <option value="by-category">By Category</option>
-                </select>
-              </div>
-            </div>
-          );
-
         case 'level-group':
           return renderGroupRow(
             node.groupKey,
@@ -452,6 +431,21 @@ export default function LayersTab() {
   return (
     <div className={styles.layersRoot}>
       <div className={styles.layersTopSection}>
+        <div className={styles.layersOptionsTreeLabel}>Options Tree</div>
+        <div className={styles.selectWrap}>
+          <select
+            className={styles.select}
+            value={arrangement}
+            onChange={(e) =>
+              setArrangement(e.target.value as LayersTreeArrangement)
+            }
+            aria-label="Layers tree arrangement"
+          >
+            <option value="by-level">By Level</option>
+            <option value="by-entity-type">By Entity Type</option>
+            <option value="by-category">By Category</option>
+          </select>
+        </div>
         <div className={styles.layersOptionsTreeLabel}>Models</div>
       </div>
       <LayersTree

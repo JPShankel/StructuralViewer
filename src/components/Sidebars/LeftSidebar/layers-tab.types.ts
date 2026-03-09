@@ -30,7 +30,6 @@ type ModelNode = BaseNode & {
 type NodeMap = {
   'model-header': ModelNode & { modelName: string; open: boolean };
   'view-options': ModelNode;
-  'arrangement-selector': ModelNode;
   'level-group': ModelNode & {
     groupKey: string;
     levelId: string;

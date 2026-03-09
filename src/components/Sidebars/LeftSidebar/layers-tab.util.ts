@@ -10,17 +10,13 @@ const VIRTUALIZATION_THRESHOLD = 80;
 const ROW_HEIGHT = 32;
 const MODEL_HEADER_HEIGHT = 40;
 
-/** Extra space between the arrangement dropdown and the tree list. */
-const TREE_SELECTOR_MARGIN = 16;
-
-/** Extra space between the View Options (Physical/Analytical) block and the Options Tree dropdown. */
+/** Extra space between the View Options (Physical/Analytical) block and the tree list. */
 const VIEW_OPTIONS_MARGIN = 6;
 
 const ROW_HEIGHTS: Record<ScrollNode['type'], number> = {
   'model-header': MODEL_HEADER_HEIGHT,
   'orphan-header': MODEL_HEADER_HEIGHT,
   'view-options': 80 + VIEW_OPTIONS_MARGIN,
-  'arrangement-selector': 60 + TREE_SELECTOR_MARGIN,
   'model-actions': 50,
   'empty-message': 40,
   'level-group': ROW_HEIGHT,
@@ -296,11 +292,6 @@ function buildModelRows(
   return [
     header,
     { type: 'view-options', key: `${modelKey}-view-options`, modelId: modelKey },
-    {
-      type: 'arrangement-selector',
-      key: `${modelKey}-arrangement`,
-      modelId: modelKey,
-    },
     ...contentNodes,
     {
       type: 'model-actions',
