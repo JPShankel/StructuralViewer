@@ -1,12 +1,12 @@
 import { create } from 'zustand';
 
 /**
- * Full camera transform: position (world space) and orientation (quaternion).
- * Used when saving/restoring views so both location and angle are preserved.
+ * Camera state as position + look-at target (orbital origin).
+ * Used when saving/restoring views so orbit center is preserved.
  */
 export type CameraSnapshot = {
   position: [number, number, number];
-  quaternion: [number, number, number, number];
+  target: [number, number, number];
 };
 
 export interface CameraSnapshotState {
