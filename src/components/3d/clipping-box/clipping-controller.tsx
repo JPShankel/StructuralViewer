@@ -220,7 +220,7 @@ export function ClippingController({ viewportId }: { viewportId: string }) {
     if (!enabled) {
       stopFitInvalidateLoop();
       restoreAndDisposeViewportScopedClippingMaterials();
-      logDiagnostics('disabled-cleanup');
+      // logDiagnostics('disabled-cleanup');
     }
   }, [enabled, logDiagnostics, restoreAndDisposeViewportScopedClippingMaterials, stopFitInvalidateLoop]);
 
@@ -235,7 +235,7 @@ export function ClippingController({ viewportId }: { viewportId: string }) {
           }
         }
       }
-      logDiagnostics('unmount-cleanup');
+      // logDiagnostics('unmount-cleanup');
     };
   }, [isDev, logDiagnostics, restoreAndDisposeViewportScopedClippingMaterials, stopFitInvalidateLoop, viewportId]);
 
@@ -243,7 +243,7 @@ export function ClippingController({ viewportId }: { viewportId: string }) {
     if (!enabled) return;
     // If model root swaps while clipping is active, clear stale bindings from old root.
     restoreAndDisposeViewportScopedClippingMaterials();
-    logDiagnostics('model-root-swap-cleanup');
+    // logDiagnostics('model-root-swap-cleanup');
   }, [enabled, logDiagnostics, modelRoot, restoreAndDisposeViewportScopedClippingMaterials]);
 
   useEffect(() => {
@@ -378,11 +378,11 @@ export function ClippingController({ viewportId }: { viewportId: string }) {
     if (isDev && debugActiveSourceFramesRemainingRef.current > 0) {
       debugActiveSourceFramesRemainingRef.current -= 1;
       const source = live?.dragging && live.dragObject ? 'live.dragObject' : live?.dragging && live.transform ? 'live.transform' : 'store.latest';
-      clipDiag('activeTransformSource', {
-        source,
-        liveDragging: !!live?.dragging,
-        activeTransform,
-      });
+      // clipDiag('activeTransformSource', {
+      //   source,
+      //   liveDragging: !!live?.dragging,
+      //   activeTransform,
+      // });
     }
     // Convert current box transform into 6 world clipping planes.
     const next = makeClippingPlanesFromBox(activeTransform, boxMode);
