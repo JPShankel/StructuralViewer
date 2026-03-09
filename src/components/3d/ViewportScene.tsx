@@ -3,8 +3,7 @@ import { View } from '@react-three/drei';
 import type { Group } from 'three';
 
 import { EcsMeshEngine } from '@/components/3d/EcsDataToThreeMeshPipeline/EcsMeshEngine';
-import { ClippingBoxGizmo } from '@/components/3d/clipping-box/clipping-box-gizmo';
-import { ClippingController } from '@/components/3d/clipping-box/clipping-controller';
+import ClippingBoxSystem from '@/components/3d/clipping-box/ClippingBoxSystem';
 import { useClippingBoxStore } from '@/stores/clipping-box-store';
 import { CameraSnapshotSync } from './CameraSnapshotSync';
 import Loading from './Setup/Loading';
@@ -40,8 +39,7 @@ export default function ViewportScene({ viewportId }: { viewportId: string }) {
           </group>
         </group>
       </Suspense>
-      <ClippingBoxGizmo viewportId={viewportId} />
-      <ClippingController viewportId={viewportId} />
+      <ClippingBoxSystem viewportId={viewportId} />
     </View>
   );
 }

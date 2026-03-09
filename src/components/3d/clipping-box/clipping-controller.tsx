@@ -430,13 +430,13 @@ export function ClippingController({ viewportId }: { viewportId: string }) {
               const dedupeKey = `${mesh.uuid}|${materialUuid}|${previousViewportId}|${viewportId}`;
               if (!overlapSeenRef.current.has(dedupeKey)) {
                 overlapSeenRef.current.add(dedupeKey);
-                console.warn('[ClippingDiag] bucket material UUID overlap across viewports', {
-                  meshName: mesh.name,
-                  meshUuid: mesh.uuid,
-                  materialUuid,
-                  firstViewportId: previousViewportId,
-                  currentViewportId: viewportId,
-                });
+                // console.warn('[ClippingDiag] bucket material UUID overlap across viewports', {
+                //   meshName: mesh.name,
+                //   meshUuid: mesh.uuid,
+                //   materialUuid,
+                //   firstViewportId: previousViewportId,
+                //   currentViewportId: viewportId,
+                // });
               }
             }
           }
