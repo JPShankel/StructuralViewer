@@ -104,7 +104,8 @@ function buildLevelGroup(
   levelId: string,
   levelName: string,
   typeEntries: [string, string[]][],
-  expanded: Record<string, boolean>
+  expanded: Record<string, boolean>,
+  sectionIndent: number
 ): ScrollNode[] {
   const groupKey = `${keyPrefix}level:${levelId}`;
   const isOpen = expanded[groupKey] ?? GROUP_DEFAULTS['level-group'];
@@ -118,7 +119,7 @@ function buildLevelGroup(
       groupKey,
       levelId,
       levelName,
-      indent: 0,
+      indent: sectionIndent,
       entityIds,
     },
     ...(isOpen
@@ -128,7 +129,7 @@ function buildLevelGroup(
             typeId,
             ids,
             `${groupKey}:type:${typeId}`,
-            1,
+            sectionIndent + 1,
             expanded,
             levelId
           )
@@ -143,7 +144,8 @@ function buildByEntityType(
   keyPrefix: string,
   expanded: Record<string, boolean>,
   physical: boolean,
-  analytical: boolean
+  analytical: boolean,
+  sectionIndent: number
 ): ScrollNode[] {
   if (idx.typeIds.length === 0) {
     return [
@@ -162,7 +164,7 @@ function buildByEntityType(
     })
     .filter(([, ids]) => ids.length > 0)
     .flatMap(([typeId, ids]) =>
-      buildTypeGroup(modelKey, typeId, ids, `${keyPrefix}type:${typeId}`, 0, expanded)
+      buildTypeGroup(modelKey, typeId, ids, `${keyPrefix}type:${typeId}`, sectionIndent, expanded)
     );
 }
 
@@ -173,10 +175,11 @@ function buildByLevel(
   expanded: Record<string, boolean>,
   getUnassignedForIndex: BuildLayerNodesParams['getUnassignedForIndex'],
   physical: boolean,
-  analytical: boolean
+  analytical: boolean,
+  sectionIndent: number
 ): ScrollNode[] {
   if (idx.levels.length === 0) {
-    return buildByEntityType(modelKey, idx, keyPrefix, expanded, physical, analytical);
+    return buildByEntityType(modelKey, idx, keyPrefix, expanded, physical, analytical, sectionIndent);
   }
 
   const levelNodes = idx.levels.flatMap((lvl) => {
@@ -198,7 +201,8 @@ function buildByLevel(
       lvl.applicationId,
       lvl.name,
       typeEntries,
-      expanded
+      expanded,
+      sectionIndent
     );
   });
 
@@ -221,7 +225,8 @@ function buildByLevel(
           '__unassigned__',
           'Unassigned',
           sorted,
-          expanded
+          expanded,
+          sectionIndent
         )
       : [];
 
@@ -264,6 +269,7 @@ function buildSectionContent(
       },
     ];
   }
+  const sectionIndent = 1;
   return arrangement === 'by-level'
     ? buildByLevel(
         modelKey,
@@ -272,9 +278,10 @@ function buildSectionContent(
         expanded,
         getUnassignedForIndex,
         physical,
-        analytical
+        analytical,
+        sectionIndent
       )
-    : buildByEntityType(modelKey, idx, keyPrefix, expanded, physical, analytical);
+    : buildByEntityType(modelKey, idx, keyPrefix, expanded, physical, analytical, sectionIndent);
 }
 
 function buildModelRows(
