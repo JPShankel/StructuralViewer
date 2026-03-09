@@ -5,6 +5,7 @@ import { createInitialWorkspaceState, workspaceReducer, type TileSide } from './
 import { getPanelDefinition } from './panel-registry';
 import { useViewOptionsStore } from '@/contexts/ViewOptionsContext';
 import { useLayersVisibilityStore } from '@/stores/layers-visibility-store';
+import { useViewportRuntimeStore } from '@/stores/viewport-runtime-store';
 
 import styles from './panel-workspace.module.css';
 
@@ -330,6 +331,7 @@ export function PanelWorkspace() {
   const [isAnyDragActive, setIsAnyDragActive] = useState(false);
   const clearViewportOptions = useViewOptionsStore((s) => s.clearViewportOptions);
   const clearViewportVisibility = useLayersVisibilityStore((s) => s.clearViewportVisibility);
+  const clearViewportRuntime = useViewportRuntimeStore((s) => s.clearViewportRuntime);
   const setActiveViewportTabId = useViewOptionsStore((s) => s.setActiveViewportTabId);
 
   useEffect(() => {
@@ -353,8 +355,9 @@ export function PanelWorkspace() {
     // Each viewport tab owns its camera instance; drop it when the tab is closed.
     clearViewportOptions(tabId);
     clearViewportVisibility(tabId);
+    clearViewportRuntime(tabId);
     dispatch({ type: 'CLOSE_TAB', panelId, tabId });
-  }, [clearViewportOptions, clearViewportVisibility, totalTabs]);
+  }, [clearViewportOptions, clearViewportVisibility, clearViewportRuntime, totalTabs]);
 
   const onHeaderDrop = useCallback((targetPanelId: PanelId, payload: DragPayload) => {
     didAnyDrop = true;

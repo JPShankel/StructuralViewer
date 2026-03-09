@@ -28,7 +28,7 @@ export default defineConfig(async ({ command }) => {
     };
   }
 
-  // Build: package the library from `src/index.ts`
+  // Build and test: package the library from `src/index.ts`
   return {
     plugins: buildPlugins,
     resolve: {

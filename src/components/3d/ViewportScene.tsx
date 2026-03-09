@@ -1,37 +1,23 @@
-import { Suspense } from 'react';
-// import { useFrame, useThree } from '@react-three/fiber';
+import { Suspense, useCallback } from 'react';
 import { View } from '@react-three/drei';
+import type { Group } from 'three';
 
+import { EcsMeshEngine } from '@/components/3d/EcsDataToThreeMeshPipeline/EcsMeshEngine';
+import ClippingBoxSystem from '@/components/3d/clipping-box/ClippingBoxSystem';
+import { useClippingBoxStore } from '@/stores/clipping-box-store';
 import { CameraSnapshotSync } from './CameraSnapshotSync';
 import Loading from './Setup/Loading';
-import { EcsMeshEngine } from './EcsDataToThreeMeshPipeline/EcsMeshEngine';
 import Setup from './Setup/Setup';
 
-// enable to log draw calls, triangles, geometries, and textures
-// function RenderStatsLogger({ viewportId }: { viewportId: string }) {
-//   const gl = useThree((s) => s.gl);
-//   const frameCountRef = React.useRef(0);
-
-//   useFrame(() => {
-//     frameCountRef.current += 1;
-//     if (frameCountRef.current % 30 !== 0) return;
-
-//     const { calls, triangles } = gl.info.render;
-//     const { geometries, textures } = gl.info.memory;
-//     // eslint-disable-next-line no-console
-//     console.log('[ViewportScene render stats]', {
-//       viewportId,
-//       calls,
-//       triangles,
-//       geometries,
-//       textures,
-//     });
-//   });
-
-//   return null;
-// }
-
 export default function ViewportScene({ viewportId }: { viewportId: string }) {
+  const setModelRoot = useClippingBoxStore((s) => s.setModelRoot);
+  const handleModelRootRef = useCallback(
+    (group: Group | null) => {
+      setModelRoot(viewportId, group);
+    },
+    [setModelRoot, viewportId]
+  );
+
   return (
     <View
       // Important: this is an HTML tracking element that defines the scissor rect.
@@ -44,12 +30,16 @@ export default function ViewportScene({ viewportId }: { viewportId: string }) {
     >
       {/* <RenderStatsLogger viewportId={viewportId} /> */}
       <CameraSnapshotSync viewportId={viewportId} />
-      <Setup />
+      <Setup viewportId={viewportId} />
 
       <Suspense fallback={<Loading />}>
-        {/* Scene objects rendered in this viewport (replicated per <View> by design). */}
-        <EcsMeshEngine viewportId={viewportId} />
+        <group name="ecs-model-clipper">
+          <group ref={handleModelRootRef}>
+            <EcsMeshEngine viewportId={viewportId} />
+          </group>
+        </group>
       </Suspense>
+      <ClippingBoxSystem viewportId={viewportId} />
     </View>
   );
 }

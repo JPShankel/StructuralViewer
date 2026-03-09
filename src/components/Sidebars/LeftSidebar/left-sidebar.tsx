@@ -28,6 +28,7 @@ import { TabContentErrorBoundary } from './left-sidebar-error-boundary';
 import {
   sidebarTheme,
   leftSidebarBorder,
+  leftSidebarBorderStrong,
   leftSidebarSectionTitle,
   leftSidebarHelp,
   leftSidebarKv,
@@ -103,11 +104,15 @@ export function LeftSidebar({
         '--ls-fg': sidebarTheme.foreground,
         '--ls-muted-fg': sidebarTheme.mutedForeground,
         '--ls-border': leftSidebarBorder,
+        '--ls-border-strong': leftSidebarBorderStrong,
+        '--ls-border-strong-color': sidebarTheme.borderStrong,
         '--ls-radius': `${sidebarTheme.radius}px`,
         '--ls-accent-soft': sidebarTheme.accentSoft,
+        '--ls-accent-softer': sidebarTheme.accentSofter,
         '--ls-accent': sidebarTheme.accent,
         '--ls-accent-hover': sidebarTheme.accentHover,
         '--ls-primary': sidebarTheme.primary,
+        '--ls-selected-row-bg': sidebarTheme.selectedRowBackground,
         '--ls-app-bg': sidebarTheme.appBackground,
         '--ls-destructive': sidebarTheme.destructive,
       }) as React.CSSProperties,
@@ -207,7 +212,9 @@ export function LeftSidebar({
                 tab === 'generation' ||
                 tab === 'renders'
                   ? styles.bodyNoPadding
-                  : ''
+                  : tab === 'layers'
+                    ? styles.bodyLayersTab
+                    : ''
               }`.trim()}
             >
         <TabContentErrorBoundary tabLabel={LEFT_TABS.find((t) => t.id === tab)?.label ?? tab}>

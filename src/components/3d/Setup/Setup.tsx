@@ -5,7 +5,7 @@ import Lighting from './Lighting';
 import Grid from './Grid';
 import { VIEWPORT_BACKGROUND_HEX } from '@/components/Sidebars/Shared/sidebar-styles';
 
-export default function Setup() {
+export default function Setup({ viewportId }: { viewportId: string }) {
   return (
     <>
       <color attach="background" args={[VIEWPORT_BACKGROUND_HEX]} />
@@ -14,8 +14,8 @@ export default function Setup() {
       {/* set shadows={true} on the Canvas to enable shadows */}
       {/* <ShadowCatcher /> */}
 
-      <ViewportCamera />
-      <Controls />
+      <ViewportCamera viewportId={viewportId} />
+      <Controls viewportId={viewportId} />
     </>
   );
 }
