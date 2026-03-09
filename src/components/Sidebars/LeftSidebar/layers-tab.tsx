@@ -13,7 +13,6 @@ import styles from '../Shared/sidebar.module.css';
 import { DEFAULT_VIEWPORT_ID, ORPHANED_MODEL_KEY } from './layers-tab.util';
 import type { ScrollNode } from './layers-tab.types';
 import { LayerRow } from './layer-row';
-import { ViewOptionsGroup } from './view-options-group';
 import { LayersTree } from './layers-tree';
 import { useLayersTreeNodes } from './use-layers-tree-nodes';
 import {
@@ -91,51 +90,20 @@ export default function LayersTab() {
     syncEntities(viewportId, allEntityIds);
   }, [viewportId, allEntityIds, syncEntities]);
 
-  const viewportOptions = useViewOptionsStore(
-    (s) => s.optionsByViewportId[viewportId] ?? { physical: true, analytical: false }
-  );
-  const setPhysicalForViewport = useViewOptionsStore((s) => s.setPhysicalForViewport);
-  const setAnalyticalForViewport = useViewOptionsStore((s) => s.setAnalyticalForViewport);
-  const physical = viewportOptions.physical;
-  const analytical = viewportOptions.analytical;
-
   const hasOrphaned =
     indexByModel != null && ORPHANED_MODEL_KEY in indexByModel;
-  const { flatScrollNodes, setModelOpenById } = useLayersTreeNodes({
+  const { flatScrollNodes, setModelOpenById, setSectionOpenById } = useLayersTreeNodes({
     models,
     indexByModel,
     arrangement,
     expanded,
     hasOrphaned,
-    viewOptions: { physical, analytical },
   });
 
   if (ecsStatus !== 'ready') {
     return (
       <div className={styles.layersRoot}>
         <div className={styles.layersTopSection}>
-          <ViewOptionsGroup>
-            <div className={styles.checkboxGroup}>
-              <label className={styles.checkboxRow}>
-                <input
-                  type="checkbox"
-                  className={styles.checkboxInput}
-                  checked={physical}
-                  onChange={(e) => setPhysicalForViewport(viewportId, e.target.checked)}
-                />
-                <span>Physical</span>
-              </label>
-              <label className={styles.checkboxRow}>
-                <input
-                  type="checkbox"
-                  className={styles.checkboxInput}
-                  checked={analytical}
-                  onChange={(e) => setAnalyticalForViewport(viewportId, e.target.checked)}
-                />
-                <span>Analytical</span>
-              </label>
-            </div>
-          </ViewOptionsGroup>
           <div className={styles.layersOptionsTreeLabel}>Options Tree</div>
         </div>
         <div className={styles.layersHelpBlock}>
@@ -149,28 +117,6 @@ export default function LayersTab() {
     return (
       <div className={styles.layersRoot}>
         <div className={styles.layersTopSection}>
-          <ViewOptionsGroup>
-            <div className={styles.checkboxGroup}>
-              <label className={styles.checkboxRow}>
-                <input
-                  type="checkbox"
-                  className={styles.checkboxInput}
-                  checked={physical}
-                  onChange={(e) => setPhysicalForViewport(viewportId, e.target.checked)}
-                />
-                <span>Physical</span>
-              </label>
-              <label className={styles.checkboxRow}>
-                <input
-                  type="checkbox"
-                  className={styles.checkboxInput}
-                  checked={analytical}
-                  onChange={(e) => setAnalyticalForViewport(viewportId, e.target.checked)}
-                />
-                <span>Analytical</span>
-              </label>
-            </div>
-          </ViewOptionsGroup>
           <div className={styles.layersOptionsTreeLabel}>Options Tree</div>
         </div>
         <div className={styles.layersHelpBlock}>No ECS index available.</div>
@@ -283,6 +229,51 @@ export default function LayersTab() {
     );
   };
 
+  const renderSectionHeaderRow = (
+    sectionKey: string,
+    label: string,
+    open: boolean,
+    entityIds: string[],
+    dataLayerKey: string,
+    dataLayerType: 'physical-section-header' | 'analytical-section-header'
+  ) => {
+    const anyVisible =
+      entityIds.length === 0 || entityIds.some((id) => isEntityVisible(id));
+    const toggleSection = () => setSectionOpenById(sectionKey, !open);
+    return (
+      <LayerRow
+        indent={0}
+        label={label}
+        icon={<Layers size={GROUP_ICON_SIZE} />}
+        iconClassName={styles.layersRowIconLevel}
+        muted={!anyVisible}
+        onClickLabel={toggleSection}
+        dataLayerKey={dataLayerKey}
+        dataLayerType={dataLayerType}
+        right={
+          <>
+            <LayersIconButton
+              title={open ? 'Collapse' : 'Expand'}
+              onClick={toggleSection}
+              disabled={entityIds.length === 0}
+            >
+              <GroupChevron open={open} />
+            </LayersIconButton>
+            <LayersIconButton
+              title={anyVisible ? 'Hide all in section' : 'Show all in section'}
+              onClick={() =>
+                setEntitiesVisible(viewportId, entityIds, !anyVisible)
+              }
+              disabled={entityIds.length === 0}
+            >
+              <EyeIcon off={!anyVisible} />
+            </LayersIconButton>
+          </>
+        }
+      />
+    );
+  };
+
   const renderScrollNode = useCallback(
     (node: ScrollNode) => {
       if (!indexByModel) return null;
@@ -318,36 +309,24 @@ export default function LayersTab() {
             </button>
           );
 
-        case 'view-options':
-          return (
-            <div className={styles.layersTreeViewOptionsBlock}>
-              <ViewOptionsGroup>
-                <div className={styles.checkboxGroup}>
-                  <label className={styles.checkboxRow}>
-                    <input
-                      type="checkbox"
-                      className={styles.checkboxInput}
-                      checked={physical}
-                      onChange={(e) =>
-                        setPhysicalForViewport(viewportId, e.target.checked)
-                      }
-                    />
-                    <span>Physical</span>
-                  </label>
-                  <label className={styles.checkboxRow}>
-                    <input
-                      type="checkbox"
-                      className={styles.checkboxInput}
-                      checked={analytical}
-                      onChange={(e) =>
-                        setAnalyticalForViewport(viewportId, e.target.checked)
-                      }
-                    />
-                    <span>Analytical</span>
-                  </label>
-                </div>
-              </ViewOptionsGroup>
-            </div>
+        case 'physical-section-header':
+          return renderSectionHeaderRow(
+            `${node.modelId}:physical`,
+            'Physical',
+            node.open,
+            node.entityIds,
+            node.key,
+            'physical-section-header'
+          );
+
+        case 'analytical-section-header':
+          return renderSectionHeaderRow(
+            `${node.modelId}:analytical`,
+            'Analytical',
+            node.open,
+            node.entityIds,
+            node.key,
+            'analytical-section-header'
           );
 
         case 'level-group':
@@ -409,11 +388,8 @@ export default function LayersTab() {
     [
       indexByModel,
       setModelOpenById,
-      physical,
-      analytical,
+      setSectionOpenById,
       viewportId,
-      setPhysicalForViewport,
-      setAnalyticalForViewport,
       arrangement,
       setArrangement,
       isEntityVisible,

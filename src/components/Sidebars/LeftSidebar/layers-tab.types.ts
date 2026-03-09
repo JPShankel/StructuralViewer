@@ -1,14 +1,10 @@
 import type { LayersIndex } from './layers-index';
 
-export type ViewOptionsFilter = {
-  physical: boolean;
-  analytical: boolean;
-};
-
 export interface BuildLayerNodesParams {
   models: { id: string; name: string }[];
   indexByModel: Record<string, LayersIndex> | null;
   modelOpen: Record<string, boolean>;
+  sectionOpen: Record<string, boolean>;
   arrangement: string;
   expanded: Record<string, boolean>;
   getUnassignedForIndex: (idx: LayersIndex) => {
@@ -16,7 +12,6 @@ export interface BuildLayerNodesParams {
     unassignedByType: Map<string, string[]>;
   };
   hasOrphaned: boolean;
-  viewOptions: ViewOptionsFilter;
 }
 
 type BaseNode = {
@@ -29,7 +24,8 @@ type ModelNode = BaseNode & {
 
 type NodeMap = {
   'model-header': ModelNode & { modelName: string; open: boolean };
-  'view-options': ModelNode;
+  'physical-section-header': ModelNode & { open: boolean; entityIds: string[] };
+  'analytical-section-header': ModelNode & { open: boolean; entityIds: string[] };
   'level-group': ModelNode & {
     groupKey: string;
     levelId: string;

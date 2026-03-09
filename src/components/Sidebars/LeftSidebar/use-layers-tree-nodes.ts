@@ -9,7 +9,6 @@ export interface UseLayersTreeNodesParams {
   arrangement: string;
   expanded: Record<string, boolean>;
   hasOrphaned: boolean;
-  viewOptions: { physical: boolean; analytical: boolean };
 }
 
 function getUnassignedForIndex(idx: LayersIndex) {
@@ -44,15 +43,21 @@ export function useLayersTreeNodes({
   arrangement,
   expanded,
   hasOrphaned,
-  viewOptions,
 }: UseLayersTreeNodesParams): {
   flatScrollNodes: ScrollNode[];
   modelOpen: Record<string, boolean>;
   setModelOpenById: (modelId: string, open: boolean) => void;
+  setSectionOpenById: (sectionKey: string, open: boolean) => void;
 } {
   const [modelOpen, setModelOpen] = useState<Record<string, boolean>>(() => ({}));
+  const [sectionOpen, setSectionOpen] = useState<Record<string, boolean>>(() => ({}));
+
   const setModelOpenById = useCallback((modelId: string, open: boolean) => {
     setModelOpen((prev) => ({ ...prev, [modelId]: open }));
+  }, []);
+
+  const setSectionOpenById = useCallback((sectionKey: string, open: boolean) => {
+    setSectionOpen((prev) => ({ ...prev, [sectionKey]: open }));
   }, []);
 
   useEffect(() => {
@@ -80,14 +85,14 @@ export function useLayersTreeNodes({
         models,
         indexByModel,
         modelOpen,
+        sectionOpen,
         arrangement,
         expanded,
         getUnassignedForIndex,
         hasOrphaned,
-        viewOptions,
       }),
-    [models, indexByModel, modelOpen, arrangement, expanded, hasOrphaned, viewOptions]
+    [models, indexByModel, modelOpen, sectionOpen, arrangement, expanded, hasOrphaned]
   );
 
-  return { flatScrollNodes, modelOpen, setModelOpenById };
+  return { flatScrollNodes, modelOpen, setModelOpenById, setSectionOpenById };
 }

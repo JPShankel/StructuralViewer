@@ -29,10 +29,8 @@ function makeIndex(overrides: Partial<LayersIndex> = {}): LayersIndex {
   };
 }
 
-const defaultViewOptions = { physical: true, analytical: false };
-
 describe('useLayersTreeNodes', () => {
-  it('returns flatScrollNodes, modelOpen, and setModelOpenById', () => {
+  it('returns flatScrollNodes, modelOpen, setModelOpenById, and setSectionOpenById', () => {
     const models = [{ id: 'm1', name: 'Model 1' }];
     const indexByModel: Record<string, LayersIndex> = {
       m1: makeIndex(),
@@ -44,7 +42,6 @@ describe('useLayersTreeNodes', () => {
         arrangement: 'by-entity-type',
         expanded: {},
         hasOrphaned: false,
-        viewOptions: defaultViewOptions,
       })
     );
 
@@ -52,9 +49,10 @@ describe('useLayersTreeNodes', () => {
     expect(Array.isArray(result.current.flatScrollNodes)).toBe(true);
     expect(result.current.modelOpen).toBeDefined();
     expect(typeof result.current.setModelOpenById).toBe('function');
+    expect(typeof result.current.setSectionOpenById).toBe('function');
   });
 
-  it('includes model-header, view-options, arrangement-selector, type or entity rows, model-actions', () => {
+  it('includes model-header, physical and analytical section headers, type or entity rows, model-actions', () => {
     const models = [{ id: 'm1', name: 'Model 1' }];
     const indexByModel: Record<string, LayersIndex> = {
       m1: makeIndex(),
@@ -66,14 +64,13 @@ describe('useLayersTreeNodes', () => {
         arrangement: 'by-entity-type',
         expanded: {},
         hasOrphaned: false,
-        viewOptions: defaultViewOptions,
       })
     );
 
     const types = result.current.flatScrollNodes.map((n) => n.type);
     expect(types).toContain('model-header');
-    expect(types).toContain('view-options');
-    expect(types).toContain('arrangement-selector');
+    expect(types).toContain('physical-section-header');
+    expect(types).toContain('analytical-section-header');
     expect(types).toContain('model-actions');
     const hasContent =
       types.includes('type-group') || types.includes('entity-row');
@@ -92,7 +89,6 @@ describe('useLayersTreeNodes', () => {
         arrangement: 'by-entity-type',
         expanded: {},
         hasOrphaned: false,
-        viewOptions: defaultViewOptions,
       })
     );
 
@@ -111,7 +107,6 @@ describe('useLayersTreeNodes', () => {
         arrangement: 'by-entity-type',
         expanded: {},
         hasOrphaned: false,
-        viewOptions: defaultViewOptions,
       })
     );
 
@@ -135,7 +130,6 @@ describe('useLayersTreeNodes', () => {
         arrangement: 'by-entity-type',
         expanded: {},
         hasOrphaned: false,
-        viewOptions: defaultViewOptions,
       })
     );
 
@@ -144,7 +138,7 @@ describe('useLayersTreeNodes', () => {
 
   it('adds orphan section when hasOrphaned is true and index has orphaned key', () => {
     const models = [{ id: 'm1', name: 'Model 1' }];
-    const     indexByModel: Record<string, LayersIndex> = {
+    const indexByModel: Record<string, LayersIndex> = {
       m1: makeIndex(),
       [ORPHANED_MODEL_KEY]: makeIndex({
         entities: [
@@ -177,11 +171,9 @@ describe('useLayersTreeNodes', () => {
         arrangement: 'by-entity-type',
         expanded: {},
         hasOrphaned: true,
-        viewOptions: defaultViewOptions,
       })
     );
 
-    const keys = result.current.flatScrollNodes.map((n) => n.key);
     const orphanHeader = result.current.flatScrollNodes.find(
       (n) => n.type === 'orphan-header'
     );
