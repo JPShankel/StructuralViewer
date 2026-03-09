@@ -15,7 +15,13 @@ type MaterialBinding = {
 // Dev diagnostics: tracks first viewport that encountered a bucket material UUID.
 const bucketMaterialSeenByViewport = new Map<string, string>();
 
-export function ClippingController({ viewportId }: { viewportId: string }) {
+export function ClippingController({
+  viewportId,
+  onAutoFitStateChange,
+}: {
+  viewportId: string;
+  onAutoFitStateChange?: (isAutoFitting: boolean) => void;
+}) {
   const isDev = import.meta.env.DEV;
   const clipDiag = useCallback(
     (event: string, payload?: Record<string, unknown>) => {
@@ -248,9 +254,21 @@ export function ClippingController({ viewportId }: { viewportId: string }) {
 
   useEffect(() => {
     // Auto-fit once on a true toggle-on transition, not on component remount.
-    if (enabled && consumeAutoFitPending(viewportId)) {
+    let canStartAutoFit = false;
+    if (enabled && modelRoot) {
+      const bounds = modelBoundsRef.current.setFromObject(modelRoot);
+      if (!bounds.isEmpty()) {
+        const size = bounds.getSize(boundsSizeRef.current);
+        canStartAutoFit = size.lengthSq() > 1e-8;
+      }
+    }
+
+    // Important: consume pending only when model bounds are ready, otherwise
+    // the one-shot flag can be lost before auto-fit has a chance to commit.
+    if (enabled && canStartAutoFit && consumeAutoFitPending(viewportId)) {
       pendingFitRef.current = true;
       fitRetryFramesRef.current = 90;
+      onAutoFitStateChange?.(true);
       debugActiveSourceFramesRemainingRef.current = 12;
       // clipDiag('autoFit:queued', {
       //   fitRetryFrames: fitRetryFramesRef.current,
@@ -266,6 +284,7 @@ export function ClippingController({ viewportId }: { viewportId: string }) {
     if (!enabled) {
       pendingFitRef.current = false;
       fitRetryFramesRef.current = 0;
+      onAutoFitStateChange?.(false);
       debugActiveSourceFramesRemainingRef.current = 0;
       // clipDiag('enabled:false', {
       //   storeTransform: {
@@ -285,6 +304,8 @@ export function ClippingController({ viewportId }: { viewportId: string }) {
     consumeAutoFitPending,
     enabled,
     invalidate,
+    modelRoot,
+    onAutoFitStateChange,
     startFitInvalidateLoop,
     stopFitInvalidateLoop,
     viewportId,
@@ -340,9 +361,15 @@ export function ClippingController({ viewportId }: { viewportId: string }) {
             // });
             pendingFitRef.current = false;
             fitRetryFramesRef.current = 0;
+            onAutoFitStateChange?.(false);
             stopFitInvalidateLoop();
           }
         }
+      }
+      if (fitRetryFramesRef.current <= 0 && pendingFitRef.current) {
+        pendingFitRef.current = false;
+        onAutoFitStateChange?.(false);
+        stopFitInvalidateLoop();
       }
     }
 

@@ -54,7 +54,7 @@ function InvisibleHitMaterial() {
   return <meshBasicMaterial transparent opacity={0} depthWrite={false} depthTest={false} clippingPlanes={[]} />;
 }
 
-export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
+export function ClippingBoxGizmo({ viewportId, hidden = false }: { viewportId: string; hidden?: boolean }) {
   type AxisKey = 'x' | 'y' | 'z';
   type FaceKey = 'px' | 'nx' | 'py' | 'ny' | 'pz' | 'nz';
   type TransformHandleKey = 'tx' | 'ty' | 'tz' | 'rx' | 'ry' | 'rz';
@@ -230,10 +230,13 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
   }, [activeAxis, hoveredAxis, hoveredScaleDragHandle]);
 
   useEffect(() => {
-    if (!box?.enabled) {
+    if (!box?.enabled || hidden) {
+      setHoveredAxis(null);
+      setHoveredScaleDragHandle(false);
+      setActiveAxis(null);
       setArmedScaleFace(null);
     }
-  }, [box?.enabled]);
+  }, [box?.enabled, hidden]);
 
   // Keep selected scale face visibly hovered until selection changes.
   useEffect(() => {
@@ -615,7 +618,7 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
     return 1;
   };
 
-  if (!box?.enabled) return null;
+  if (!box?.enabled || hidden) return null;
 
   const scaleFaceConfigs: Array<{
     key: FaceKey;
