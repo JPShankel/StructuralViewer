@@ -37,7 +37,7 @@ const ROTATE_HIT_TUBE = 1.1;
 const ROTATE_DRAG_HIT_TUBE = ROTATE_HIT_TUBE * 2;
 const SCALE_FACE_OFFSET = 0.5;
 const SCALE_FACE_SIZE = 1.0;
-const SCALE_FACE_HIT_SIZE = 1.08;
+const SCALE_FACE_HIT_SIZE = 1.0;
 const SCALE_FACE_HIT_THICKNESS = 0.06;
 const SCALE_HIGHLIGHT_COLOR = '#5da7ff';
 const SCALE_DRAG_SHAFT_RADIUS = AXIS_SHAFT_RADIUS;
@@ -61,11 +61,6 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
   type HandleKey = TransformHandleKey | FaceKey;
   type EulerTuple = [number, number, number];
   const isDev = import.meta.env.DEV;
-  const clipDiag = (event: string, payload?: Record<string, unknown>) => {
-    if (!isDev) return;
-    const t = typeof performance !== 'undefined' ? performance.now() : Date.now();
-    console.debug('[ClipDiag][Gizmo]', { t, viewportId, event, ...(payload ?? {}) });
-  };
 
   const initViewportBox = useClippingBoxStore((s) => s.initViewportBox);
   const setTransform = useClippingBoxStore((s) => s.setTransform);
@@ -90,6 +85,7 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
   }, []);
   const [hoveredAxis, setHoveredAxis] = useState<HandleKey | null>(null);
   const [activeAxis, setActiveAxis] = useState<HandleKey | null>(null);
+  const [hoveredScaleDragHandle, setHoveredScaleDragHandle] = useState(false);
   // Scale mode uses explicit face arming: click face first, then drag the dedicated handle.
   const [armedScaleFace, setArmedScaleFace] = useState<FaceKey | null>(null);
   const invalidate = useThree((s) => s.invalidate);
@@ -142,32 +138,12 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
     if (!box) return;
     const g = groupRef.current;
     if (!g) return;
-    if (isDraggingRef.current) {
-      clipDiag('layoutSync:skipped-dragging', {
-        storeBox: { position: box.position, rotation: box.rotation, size: box.size },
-      });
-      return;
-    }
-    clipDiag('layoutSync:apply', {
-      storeBox: { position: box.position, rotation: box.rotation, size: box.size },
-      groupBefore: {
-        position: [g.position.x, g.position.y, g.position.z],
-        rotation: [g.rotation.x, g.rotation.y, g.rotation.z],
-        size: [g.scale.x, g.scale.y, g.scale.z],
-      },
-    });
+    if (isDraggingRef.current) return;
     g.position.set(box.position[0], box.position[1], box.position[2]);
     g.rotation.set(box.rotation[0], box.rotation[1], box.rotation[2]);
     g.scale.set(box.size[0], box.size[1], box.size[2]);
     g.updateMatrixWorld(true);
     syncHandleCompensationFromGroup(g);
-    clipDiag('layoutSync:applied', {
-      groupAfter: {
-        position: [g.position.x, g.position.y, g.position.z],
-        rotation: [g.rotation.x, g.rotation.y, g.rotation.z],
-        size: [g.scale.x, g.scale.y, g.scale.z],
-      },
-    });
   }, [
     box?.position[0],
     box?.position[1],
@@ -234,17 +210,31 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
 
   useEffect(() => {
     if (typeof document === 'undefined') return;
-    document.body.style.cursor = activeAxis ? 'grabbing' : hoveredAxis ? (isScaleHandle(hoveredAxis) ? 'pointer' : 'grab') : '';
+    document.body.style.cursor = activeAxis
+      ? 'grabbing'
+      : hoveredScaleDragHandle
+        ? 'grab'
+        : hoveredAxis
+          ? isScaleHandle(hoveredAxis)
+            ? 'pointer'
+            : 'grab'
+          : '';
     return () => {
       document.body.style.cursor = '';
     };
-  }, [activeAxis, hoveredAxis]);
+  }, [activeAxis, hoveredAxis, hoveredScaleDragHandle]);
 
   useEffect(() => {
     if (!box?.enabled) {
       setArmedScaleFace(null);
     }
   }, [box?.enabled]);
+
+  // Keep selected scale face visibly hovered until selection changes.
+  useEffect(() => {
+    if (!armedScaleFace) return;
+    setHoveredAxis(armedScaleFace);
+  }, [armedScaleFace]);
 
   const setAxisByKey = (axisKey: AxisKey) => {
     const axis = dragStateRef.current.axis;
@@ -307,13 +297,6 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
     );
     const initial = readTransform();
     if (initial) {
-      clipDiag('drag:start-translate', {
-        axisKey,
-        storeBox: box
-          ? { position: box.position, rotation: box.rotation, size: box.size }
-          : null,
-        initialGroupTransform: initial,
-      });
       // Begin live preview and keep pre-drag snapshot for undoable commit.
       dragStartTransformRef.current = initial;
       beginLiveClippingDrag(viewportId, initial);
@@ -382,13 +365,6 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
 
     const initial = readTransform();
     if (initial) {
-      clipDiag('drag:start-rotate', {
-        axisKey,
-        storeBox: box
-          ? { position: box.position, rotation: box.rotation, size: box.size }
-          : null,
-        initialGroupTransform: initial,
-      });
       // Begin live preview and keep pre-drag snapshot for undoable commit.
       dragStartTransformRef.current = initial;
       beginLiveClippingDrag(viewportId, initial);
@@ -460,13 +436,6 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
 
     const initial = readTransform();
     if (initial) {
-      clipDiag('drag:start-scale', {
-        faceKey,
-        storeBox: box
-          ? { position: box.position, rotation: box.rotation, size: box.size }
-          : null,
-        initialGroupTransform: initial,
-      });
       // Begin live preview and keep pre-drag snapshot for undoable commit.
       dragStartTransformRef.current = initial;
       beginLiveClippingDrag(viewportId, initial);
@@ -513,17 +482,16 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
     e.stopPropagation();
     isDraggingRef.current = false;
     setActiveAxis(null);
+    // Clear stale transform hover after drag end (especially when pointerup happens off-handle).
+    if (isTransformHandle(hoveredAxis)) {
+      setHoveredAxis(null);
+    }
     if (dragInvalidateRafRef.current !== null) {
       cancelAnimationFrame(dragInvalidateRafRef.current);
       dragInvalidateRafRef.current = null;
     }
     const finalTransform = readTransform();
     const beforeTransform = dragStartTransformRef.current;
-    clipDiag('drag:end', {
-      activeAxis,
-      beforeTransform,
-      finalTransform,
-    });
     if (beforeTransform && finalTransform) {
       // Commit final transform through command bus so drag result is undoable.
       dispatchClippingCommand(
@@ -545,6 +513,7 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
     if (isTransformHandle(activeAxis) || isTransformHandle(hoveredAxis)) return;
     e.stopPropagation();
     setArmedScaleFace(faceKey);
+    setHoveredAxis(faceKey);
   };
 
   const handleAxisPointerOver = (axisKey: HandleKey) => (e: ThreeEvent<PointerEvent>) => {
@@ -559,14 +528,54 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
     if (hoveredAxis === axisKey) setHoveredAxis(null);
   };
 
-  const handleScaleFacePointerOver = (faceKey: FaceKey) => (_e: ThreeEvent<PointerEvent>) => {
-    if (activeAxis && activeAxis !== faceKey) return;
-    setHoveredAxis(faceKey);
+  const isFaceKeyValue = (value: unknown): value is FaceKey => {
+    return (
+      value === 'px' ||
+      value === 'nx' ||
+      value === 'py' ||
+      value === 'ny' ||
+      value === 'pz' ||
+      value === 'nz'
+    );
   };
 
-  const handleScaleFacePointerOut = (faceKey: FaceKey) => (_e: ThreeEvent<PointerEvent>) => {
-    if (activeAxis === faceKey) return;
-    if (hoveredAxis === faceKey) setHoveredAxis(null);
+  const handleScaleHoverMove = (e: ThreeEvent<PointerEvent>) => {
+    if (isTransformHandle(activeAxis) || isTransformHandle(hoveredAxis)) return;
+    // Keep hover locked only while actively dragging a scale face.
+    if (isScaleHandle(activeAxis)) {
+      if (hoveredAxis !== armedScaleFace) setHoveredAxis(armedScaleFace);
+      return;
+    }
+
+    const nearestFace = e.intersections
+      .map((i) => i.object.userData?.scaleFaceKey)
+      .find((key): key is FaceKey => isFaceKeyValue(key));
+
+    if (isDev) {
+      console.debug('[ClipDiag][ScaleHover][move]', {
+        armedScaleFace,
+        activeAxis,
+        hoveredAxis,
+        nearestFace: nearestFace ?? null,
+        topIntersections: e.intersections.slice(0, 4).map((i) => ({
+          distance: i.distance,
+          objectUuid: i.object?.uuid ?? null,
+          scaleFaceKey: i.object.userData?.scaleFaceKey ?? null,
+        })),
+      });
+    }
+
+    if (nearestFace) {
+      if (hoveredAxis !== nearestFace) setHoveredAxis(nearestFace);
+      return;
+    }
+
+    if (isScaleHandle(hoveredAxis)) setHoveredAxis(null);
+  };
+
+  const handleScaleHoverLeave = () => {
+    if (isScaleHandle(activeAxis)) return;
+    if (isScaleHandle(hoveredAxis)) setHoveredAxis(null);
   };
 
   const isTransformHandle = (axisKey: HandleKey | null): axisKey is TransformHandleKey => {
@@ -956,7 +965,7 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
             </group>
           </>
         )}
-        <group>
+        <group onPointerMove={handleScaleHoverMove} onPointerLeave={handleScaleHoverLeave}>
             {scaleFaceConfigs.map((cfg) => (
               <group
                 key={cfg.key}
@@ -979,8 +988,7 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
                 )}
                 <mesh
                   onPointerDown={(e) => selectScaleFace(e, cfg.key)}
-                  onPointerOver={handleScaleFacePointerOver(cfg.key)}
-                  onPointerOut={handleScaleFacePointerOut(cfg.key)}
+                  userData={{ scaleFaceKey: cfg.key }}
                   renderOrder={10002}
                 >
                   <boxGeometry args={cfg.hitArgs} />
@@ -1010,11 +1018,7 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
                 </mesh>
                 <group position={armedScaleConfig.position}>
                   <group ref={scaleDragHandleScaleRef} scale={[1 / box.size[0], 1 / box.size[1], 1 / box.size[2]]}>
-                    <group
-                      rotation={armedScaleConfig.dragRotation}
-                      onPointerOver={handleScaleFacePointerOver(armedScaleConfig.key)}
-                      onPointerOut={handleScaleFacePointerOut(armedScaleConfig.key)}
-                    >
+                    <group rotation={armedScaleConfig.dragRotation}>
                       <mesh
                         position={[0, SCALE_DRAG_SHAFT_LENGTH * 0.5, 0]}
                         renderOrder={10003}
@@ -1032,14 +1036,20 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
                       <mesh
                         position={[0, SCALE_DRAG_HIT_LENGTH * 0.5, 0]}
                         onPointerDown={(e) => beginScaleDrag(e, armedScaleConfig.key)}
+                        onPointerOver={() => setHoveredScaleDragHandle(true)}
                         onPointerMove={moveScaleDrag}
-                        onPointerUp={endCustomDrag}
-                        onPointerCancel={endCustomDrag}
-                        onPointerOut={(e) => {
-                          handleScaleFacePointerOut(armedScaleConfig.key)(e);
+                        onPointerUp={(e) => {
+                          setHoveredScaleDragHandle(false);
                           endCustomDrag(e);
                         }}
-                        onPointerOver={handleScaleFacePointerOver(armedScaleConfig.key)}
+                        onPointerCancel={(e) => {
+                          setHoveredScaleDragHandle(false);
+                          endCustomDrag(e);
+                        }}
+                        onPointerOut={(e) => {
+                          setHoveredScaleDragHandle(false);
+                          endCustomDrag(e);
+                        }}
                         renderOrder={10005}
                       >
                         <cylinderGeometry args={[SCALE_DRAG_HIT_RADIUS, SCALE_DRAG_HIT_RADIUS, SCALE_DRAG_HIT_LENGTH, 12]} />
