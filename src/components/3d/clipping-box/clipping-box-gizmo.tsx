@@ -47,6 +47,7 @@ const SCALE_DRAG_HEAD_LENGTH = AXIS_HEAD_HEIGHT;
 const SCALE_DRAG_HIT_RADIUS = AXIS_HIT_RADIUS;
 const SCALE_DRAG_HIT_LENGTH = AXIS_HIT_LENGTH;
 const SCALE_SELECTED_FACE_OPACITY = 0.2;
+const SCALE_HOVER_FACE_OPACITY = 0.12;
 const SCALE_MIN_SIZE = 0.01;
 
 function InvisibleHitMaterial() {
@@ -220,9 +221,20 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
     return dragStateRef.current.axisDelta.copy(point).sub(origin).dot(axis);
   };
 
+  const isScaleHandle = (axisKey: HandleKey | null): axisKey is FaceKey => {
+    return (
+      axisKey === 'px' ||
+      axisKey === 'nx' ||
+      axisKey === 'py' ||
+      axisKey === 'ny' ||
+      axisKey === 'pz' ||
+      axisKey === 'nz'
+    );
+  };
+
   useEffect(() => {
     if (typeof document === 'undefined') return;
-    document.body.style.cursor = activeAxis ? 'grabbing' : hoveredAxis ? 'grab' : '';
+    document.body.style.cursor = activeAxis ? 'grabbing' : hoveredAxis ? (isScaleHandle(hoveredAxis) ? 'pointer' : 'grab') : '';
     return () => {
       document.body.style.cursor = '';
     };
@@ -547,6 +559,16 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
     if (hoveredAxis === axisKey) setHoveredAxis(null);
   };
 
+  const handleScaleFacePointerOver = (faceKey: FaceKey) => (_e: ThreeEvent<PointerEvent>) => {
+    if (activeAxis && activeAxis !== faceKey) return;
+    setHoveredAxis(faceKey);
+  };
+
+  const handleScaleFacePointerOut = (faceKey: FaceKey) => (_e: ThreeEvent<PointerEvent>) => {
+    if (activeAxis === faceKey) return;
+    if (hoveredAxis === faceKey) setHoveredAxis(null);
+  };
+
   const isTransformHandle = (axisKey: HandleKey | null): axisKey is TransformHandleKey => {
     return (
       axisKey === 'tx' ||
@@ -555,16 +577,6 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
       axisKey === 'rx' ||
       axisKey === 'ry' ||
       axisKey === 'rz'
-    );
-  };
-  const isScaleHandle = (axisKey: HandleKey | null): axisKey is FaceKey => {
-    return (
-      axisKey === 'px' ||
-      axisKey === 'nx' ||
-      axisKey === 'py' ||
-      axisKey === 'ny' ||
-      axisKey === 'pz' ||
-      axisKey === 'nz'
     );
   };
   const isScaleDragActive = isScaleHandle(activeAxis);
@@ -951,8 +963,24 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
                 position={cfg.position}
                 onPointerDown={(e) => selectScaleFace(e, cfg.key)}
               >
+                {hoveredAxis === cfg.key && armedScaleFace !== cfg.key && (
+                  <mesh rotation={getFaceHighlightRotation(cfg.key)} raycast={disabledRaycast} renderOrder={10001}>
+                    <planeGeometry args={[SCALE_FACE_SIZE, SCALE_FACE_SIZE]} />
+                    <meshBasicMaterial
+                      color={SCALE_HIGHLIGHT_COLOR}
+                      transparent
+                      opacity={SCALE_HOVER_FACE_OPACITY}
+                      depthTest={false}
+                      depthWrite={false}
+                      side={THREE.DoubleSide}
+                      clippingPlanes={[]}
+                    />
+                  </mesh>
+                )}
                 <mesh
                   onPointerDown={(e) => selectScaleFace(e, cfg.key)}
+                  onPointerOver={handleScaleFacePointerOver(cfg.key)}
+                  onPointerOut={handleScaleFacePointerOut(cfg.key)}
                   renderOrder={10002}
                 >
                   <boxGeometry args={cfg.hitArgs} />
@@ -984,8 +1012,8 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
                   <group ref={scaleDragHandleScaleRef} scale={[1 / box.size[0], 1 / box.size[1], 1 / box.size[2]]}>
                     <group
                       rotation={armedScaleConfig.dragRotation}
-                      onPointerOver={handleAxisPointerOver(armedScaleConfig.key)}
-                      onPointerOut={handleAxisPointerOut(armedScaleConfig.key)}
+                      onPointerOver={handleScaleFacePointerOver(armedScaleConfig.key)}
+                      onPointerOut={handleScaleFacePointerOut(armedScaleConfig.key)}
                     >
                       <mesh
                         position={[0, SCALE_DRAG_SHAFT_LENGTH * 0.5, 0]}
@@ -1008,10 +1036,10 @@ export function ClippingBoxGizmo({ viewportId }: { viewportId: string }) {
                         onPointerUp={endCustomDrag}
                         onPointerCancel={endCustomDrag}
                         onPointerOut={(e) => {
-                          handleAxisPointerOut(armedScaleConfig.key)(e);
+                          handleScaleFacePointerOut(armedScaleConfig.key)(e);
                           endCustomDrag(e);
                         }}
-                        onPointerOver={handleAxisPointerOver(armedScaleConfig.key)}
+                        onPointerOver={handleScaleFacePointerOver(armedScaleConfig.key)}
                         renderOrder={10005}
                       >
                         <cylinderGeometry args={[SCALE_DRAG_HIT_RADIUS, SCALE_DRAG_HIT_RADIUS, SCALE_DRAG_HIT_LENGTH, 12]} />
