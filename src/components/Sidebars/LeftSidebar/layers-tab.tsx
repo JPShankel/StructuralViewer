@@ -1,5 +1,6 @@
+import type { ReactNode } from 'react';
 import { useCallback, useEffect, useMemo } from 'react';
-import { Box, Circle, Layers } from 'lucide-react';
+import { Box, Circle, Layers, LineChart, Package } from 'lucide-react';
 
 import { useEcsStore } from '@/contexts/ECSContext';
 import { buildLayersIndex, type LayersIndex } from './layers-index';
@@ -235,7 +236,9 @@ export default function LayersTab() {
     open: boolean,
     entityIds: string[],
     dataLayerKey: string,
-    dataLayerType: 'physical-section-header' | 'analytical-section-header'
+    dataLayerType: 'physical-section-header' | 'analytical-section-header',
+    icon: ReactNode,
+    iconClassName: string | undefined
   ) => {
     const anyVisible =
       entityIds.length === 0 || entityIds.some((id) => isEntityVisible(id));
@@ -244,8 +247,8 @@ export default function LayersTab() {
       <LayerRow
         indent={0}
         label={label}
-        icon={<Layers size={GROUP_ICON_SIZE} />}
-        iconClassName={styles.layersRowIconLevel}
+        icon={icon}
+        iconClassName={iconClassName}
         muted={!anyVisible}
         onClickLabel={toggleSection}
         dataLayerKey={dataLayerKey}
@@ -316,7 +319,9 @@ export default function LayersTab() {
             node.open,
             node.entityIds,
             node.key,
-            'physical-section-header'
+            'physical-section-header',
+            <Package size={GROUP_ICON_SIZE} />,
+            styles.layersRowIconPhysical
           );
 
         case 'analytical-section-header':
@@ -326,7 +331,9 @@ export default function LayersTab() {
             node.open,
             node.entityIds,
             node.key,
-            'analytical-section-header'
+            'analytical-section-header',
+            <LineChart size={GROUP_ICON_SIZE} />,
+            styles.layersRowIconAnalytical
           );
 
         case 'level-group':
