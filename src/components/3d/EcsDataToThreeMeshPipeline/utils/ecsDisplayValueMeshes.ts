@@ -58,12 +58,12 @@ function findUniqueComponent<TData = unknown>(
   return null;
 }
 
-function isPhysicalEntity(parsed: EcsSerializedEntityJson): boolean {
+export function isPhysicalEntity(parsed: EcsSerializedEntityJson): boolean {
   const tags = getTags(parsed as unknown as Record<string, unknown>);
   return tags.includes(PHYSICAL_TAG);
 }
 
-function isAnalyticalEntity(parsed: EcsSerializedEntityJson): boolean {
+export function isAnalyticalEntity(parsed: EcsSerializedEntityJson): boolean {
   const uc = getUniqueComponents(parsed as unknown as Record<string, unknown>);
   const hay = JSON.stringify(uc);
   if (hay.includes('Analytical')) return true;
