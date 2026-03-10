@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useReducer, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import classNames from 'classnames';
 import type { DragPayload, LeafNode, PanelId, SplitNode, SplitPath, WorkspaceNode } from './workspace-types';
 import { createInitialWorkspaceState, getViewportTabIds, workspaceReducer, type TileSide } from './workspace-reducer';
@@ -338,19 +338,41 @@ export function PanelWorkspace() {
   const clearViewportRuntime = useViewportRuntimeStore((s) => s.clearViewportRuntime);
   const setActiveViewportTabId = useViewOptionsStore((s) => s.setActiveViewportTabId);
 
+  const bootstrapData = useMemo(() => {
+    if (status !== 'ready' || Object.keys(entitiesByApplicationId).length === 0) return null;
+    const data = getVisibilityBootstrapData(entitiesByApplicationId);
+    return data.allEntityIds.length === 0 ? null : data;
+  }, [status, entitiesByApplicationId]);
+
+  const viewportIds = useMemo(() => getViewportTabIds(state.root), [state.root]);
+
+  const initializedViewportIdsRef = useRef<Set<string>>(new Set());
+  const currentViewportIdsRef = useRef<Set<string>>(new Set());
+
   useEffect(() => {
     setActiveViewportTabId(state.activeViewportTabId);
   }, [state.activeViewportTabId, setActiveViewportTabId]);
 
   useEffect(() => {
-    if (status !== 'ready' || Object.keys(entitiesByApplicationId).length === 0) return;
-    const { allEntityIds, defaultHiddenEntityIds } = getVisibilityBootstrapData(entitiesByApplicationId);
-    if (allEntityIds.length === 0) return;
-    const viewportIds = getViewportTabIds(state.root);
+    currentViewportIdsRef.current = new Set(viewportIds);
+    if (!bootstrapData) return;
     for (const viewportId of viewportIds) {
-      syncEntities(viewportId, allEntityIds, defaultHiddenEntityIds);
+      if (!initializedViewportIdsRef.current.has(viewportId)) {
+        syncEntities(viewportId, bootstrapData.allEntityIds, bootstrapData.defaultHiddenEntityIds);
+        initializedViewportIdsRef.current.add(viewportId);
+      }
     }
-  }, [state.root, status, entitiesByApplicationId, syncEntities]);
+    for (const id of initializedViewportIdsRef.current) {
+      if (!viewportIds.includes(id)) initializedViewportIdsRef.current.delete(id);
+    }
+  }, [viewportIds, bootstrapData, syncEntities]);
+
+  useEffect(() => {
+    if (!bootstrapData) return;
+    for (const viewportId of currentViewportIdsRef.current) {
+      syncEntities(viewportId, bootstrapData.allEntityIds, bootstrapData.defaultHiddenEntityIds);
+    }
+  }, [bootstrapData, syncEntities]);
 
   const onAddTab = useCallback((panelId: PanelId) => {
     dispatch({ type: 'ADD_TAB', panelId, panelType: 'viewport' });
