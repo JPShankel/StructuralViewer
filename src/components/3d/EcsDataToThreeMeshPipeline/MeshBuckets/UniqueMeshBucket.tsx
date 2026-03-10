@@ -8,7 +8,6 @@ import type { Bucket, Pick, PickTarget } from '../utils/types';
 export function UniqueMeshBucket({
   bucket,
   viewportId,
-  visibilityVersion,
   interactionsEnabled,
   onPick,
   onHover,
