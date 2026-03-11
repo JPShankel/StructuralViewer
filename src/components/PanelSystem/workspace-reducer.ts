@@ -46,7 +46,7 @@ function walk(node: WorkspaceNode, fn: (node: WorkspaceNode) => void) {
   }
 }
 
-function getViewportTabIds(node: WorkspaceNode): TabId[] {
+export function getViewportTabIds(node: WorkspaceNode): TabId[] {
   if (isLeaf(node)) {
     return node.tabs.filter((t) => t.type === 'viewport').map((t) => t.id);
   }

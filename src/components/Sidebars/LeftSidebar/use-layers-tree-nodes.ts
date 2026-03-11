@@ -9,7 +9,6 @@ export interface UseLayersTreeNodesParams {
   arrangement: string;
   expanded: Record<string, boolean>;
   hasOrphaned: boolean;
-  viewOptions: { physical: boolean; analytical: boolean };
 }
 
 function getUnassignedForIndex(idx: LayersIndex) {
@@ -44,15 +43,21 @@ export function useLayersTreeNodes({
   arrangement,
   expanded,
   hasOrphaned,
-  viewOptions,
 }: UseLayersTreeNodesParams): {
   flatScrollNodes: ScrollNode[];
   modelOpen: Record<string, boolean>;
   setModelOpenById: (modelId: string, open: boolean) => void;
+  setSectionOpenById: (sectionKey: string, open: boolean) => void;
 } {
   const [modelOpen, setModelOpen] = useState<Record<string, boolean>>(() => ({}));
+  const [sectionOpen, setSectionOpen] = useState<Record<string, boolean>>(() => ({}));
+
   const setModelOpenById = useCallback((modelId: string, open: boolean) => {
     setModelOpen((prev) => ({ ...prev, [modelId]: open }));
+  }, []);
+
+  const setSectionOpenById = useCallback((sectionKey: string, open: boolean) => {
+    setSectionOpen((prev) => ({ ...prev, [sectionKey]: open }));
   }, []);
 
   useEffect(() => {
@@ -64,6 +69,14 @@ export function useLayersTreeNodes({
       }
       return next;
     });
+    setSectionOpen((prev) => {
+      const next = { ...prev };
+      for (const m of models) {
+        const key = `${m.id}:analytical`;
+        if (!(key in next)) next[key] = false;
+      }
+      return next;
+    });
   }, [models]);
 
   useEffect(() => {
@@ -71,6 +84,11 @@ export function useLayersTreeNodes({
     setModelOpen((prev) => {
       if (ORPHANED_MODEL_KEY in prev) return prev;
       return { ...prev, [ORPHANED_MODEL_KEY]: true };
+    });
+    setSectionOpen((prev) => {
+      const key = `${ORPHANED_MODEL_KEY}:analytical`;
+      if (key in prev) return prev;
+      return { ...prev, [key]: false };
     });
   }, [hasOrphaned]);
 
@@ -80,14 +98,14 @@ export function useLayersTreeNodes({
         models,
         indexByModel,
         modelOpen,
+        sectionOpen,
         arrangement,
         expanded,
         getUnassignedForIndex,
         hasOrphaned,
-        viewOptions,
       }),
-    [models, indexByModel, modelOpen, arrangement, expanded, hasOrphaned, viewOptions]
+    [models, indexByModel, modelOpen, sectionOpen, arrangement, expanded, hasOrphaned]
   );
 
-  return { flatScrollNodes, modelOpen, setModelOpenById };
+  return { flatScrollNodes, modelOpen, setModelOpenById, setSectionOpenById };
 }

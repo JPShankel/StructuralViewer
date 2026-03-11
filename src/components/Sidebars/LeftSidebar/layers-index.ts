@@ -131,6 +131,34 @@ function hasDrawableDisplayValue(parsed: EcsSerializedEntityJson): boolean {
   return Array.isArray((dv as any).geometry) && (dv as any).geometry.length > 0;
 }
 
+/**
+ * Returns entity ids to sync for visibility and which should be hidden on first load
+ * (entities with AnalyticalFrame, AnalyticalNode, AnalyticalShell, or other Analytical components).
+ * Used to bootstrap visibility so analytical entities are hidden before the Layers tab is opened.
+ */
+export function getVisibilityBootstrapData(
+  entitiesByApplicationId: Record<string, HedralDbEntityRow>
+): { allEntityIds: string[]; defaultHiddenEntityIds: Set<string> } {
+  const allEntityIds: string[] = [];
+  const defaultHiddenEntityIds = new Set<string>();
+  const excludedTypes = new Set<string>(['ProjectSettings', 'Report', 'Site', 'GridLine']);
+
+  for (const [appId, row] of Object.entries(entitiesByApplicationId)) {
+    const parsed = safeParseEntityJson(row.jsonData);
+    if (!parsed) continue;
+
+    const rowType = typeof row.type === 'string' ? row.type : null;
+    if (rowType === 'Level') continue;
+    if (rowType && excludedTypes.has(rowType)) continue;
+    if (!hasDrawableDisplayValue(parsed)) continue;
+
+    allEntityIds.push(appId);
+    if (isAnalyticalEntity(parsed)) defaultHiddenEntityIds.add(appId);
+  }
+
+  return { allEntityIds, defaultHiddenEntityIds };
+}
+
 export function buildLayersIndex(entitiesByApplicationId: Record<string, HedralDbEntityRow>): LayersIndex {
   const levels: EcsLevelOption[] = [];
   const entities: LayerEntityItem[] = [];

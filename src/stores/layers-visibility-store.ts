@@ -8,16 +8,19 @@ export type EntityVisibilityByViewport = Record<string, Record<string, boolean>>
 export interface LayersVisibilityState {
   arrangement: LayersTreeArrangement;
 
-  /** Per-viewport, per-entity visibility. Keys: viewport id, then ECS entity applicationId. */
+  /** Per-viewport, per-entity visibility. Keys: viewport id, then ECS entity applicationId. Map is mutated in place; subscribe to visibilityVersionByViewport to react to changes. */
   entityVisibilityByViewport: EntityVisibilityByViewport;
+
+  /** Incremented whenever entityVisibilityByViewport for that viewport changes. Subscribe to this to re-render without depending on the map reference. */
+  visibilityVersionByViewport: Record<string, number>;
 
   /** Expand/collapse state for group nodes (levels/types) */
   expanded: Record<string, boolean>;
 
   setArrangement: (arrangement: LayersTreeArrangement) => void;
 
-  /** Ensure entities exist in the visibility map for the given viewport (defaults to visible). Prunes removed entities for that viewport. */
-  syncEntities: (viewportId: string, applicationIds: string[]) => void;
+  /** Ensure entities exist in the visibility map for the given viewport. New entities default to visible unless in defaultHiddenIds. Prunes removed entities for that viewport. */
+  syncEntities: (viewportId: string, applicationIds: string[], defaultHiddenIds?: Set<string>) => void;
 
   setEntitiesVisible: (viewportId: string, applicationIds: string[], visible: boolean) => void;
   toggleEntityVisible: (viewportId: string, applicationId: string) => void;
@@ -35,84 +38,114 @@ export interface LayersVisibilityState {
   clearViewportVisibility: (viewportId: string) => void;
 }
 
+function bumpVisibilityVersion(
+  s: LayersVisibilityState,
+  viewportId: string
+): Partial<LayersVisibilityState> {
+  return {
+    visibilityVersionByViewport: {
+      ...s.visibilityVersionByViewport,
+      [viewportId]: (s.visibilityVersionByViewport[viewportId] ?? 0) + 1,
+    },
+  };
+}
+
 export const useLayersVisibilityStore = create<LayersVisibilityState>((set) => ({
   arrangement: 'by-level',
   entityVisibilityByViewport: {},
+  visibilityVersionByViewport: {},
   expanded: {},
 
   setArrangement: (arrangement) => set({ arrangement }),
 
-  syncEntities: (viewportId, applicationIds) =>
+  syncEntities: (viewportId, applicationIds, defaultHiddenIds) =>
     set((s) => {
-      const viewportMap = s.entityVisibilityByViewport[viewportId] ?? {};
-      const next: Record<string, boolean> = {};
       const ids = new Set(applicationIds);
+      let map = s.entityVisibilityByViewport[viewportId];
 
-      for (const [id, v] of Object.entries(viewportMap)) {
-        if (ids.has(id)) next[id] = v;
-      }
-
-      for (const id of applicationIds) {
-        if (!(id in next)) next[id] = true;
-      }
-
-      const prevMap = s.entityVisibilityByViewport[viewportId];
-      const sameLen = Object.keys(next).length === (prevMap ? Object.keys(prevMap).length : 0);
-      if (sameLen && prevMap) {
-        let allSame = true;
+      if (!map) {
+        map = {};
         for (const id of applicationIds) {
-          if (prevMap[id] !== next[id]) {
-            allSame = false;
-            break;
-          }
+          map[id] = defaultHiddenIds?.has(id) ? false : true;
         }
-        if (allSame) return s;
+        return {
+          ...s,
+          entityVisibilityByViewport: {
+            ...s.entityVisibilityByViewport,
+            [viewportId]: map,
+          },
+          ...bumpVisibilityVersion(s, viewportId),
+        };
       }
 
-      return {
-        ...s,
-        entityVisibilityByViewport: {
-          ...s.entityVisibilityByViewport,
-          [viewportId]: next,
-        },
-      };
+      let changed = false;
+      for (const id of Object.keys(map)) {
+        if (!ids.has(id)) {
+          delete map[id];
+          changed = true;
+        }
+      }
+      for (const id of applicationIds) {
+        if (!(id in map)) {
+          map[id] = defaultHiddenIds?.has(id) ? false : true;
+          changed = true;
+        }
+      }
+      if (!changed) return s;
+      return { ...s, ...bumpVisibilityVersion(s, viewportId) };
     }),
 
   setEntitiesVisible: (viewportId, applicationIds, visible) =>
     set((s) => {
       if (applicationIds.length === 0) return s;
-      const viewportMap = s.entityVisibilityByViewport[viewportId] ?? {};
-      const next = { ...viewportMap };
-      for (const id of applicationIds) next[id] = visible;
-      return {
-        ...s,
-        entityVisibilityByViewport: {
-          ...s.entityVisibilityByViewport,
-          [viewportId]: next,
-        },
-      };
+      const map = s.entityVisibilityByViewport[viewportId];
+
+      if (!map) {
+        const next: Record<string, boolean> = {};
+        for (const id of applicationIds) next[id] = visible;
+        return {
+          ...s,
+          entityVisibilityByViewport: {
+            ...s.entityVisibilityByViewport,
+            [viewportId]: next,
+          },
+          ...bumpVisibilityVersion(s, viewportId),
+        };
+      }
+
+      for (const id of applicationIds) map[id] = visible;
+      return { ...s, ...bumpVisibilityVersion(s, viewportId) };
     }),
 
   toggleEntityVisible: (viewportId, applicationId) =>
     set((s) => {
-      const viewportMap = s.entityVisibilityByViewport[viewportId] ?? {};
-      const prev = viewportMap[applicationId];
-      const next = { ...viewportMap, [applicationId]: !(prev ?? true) };
-      return {
-        ...s,
-        entityVisibilityByViewport: {
-          ...s.entityVisibilityByViewport,
-          [viewportId]: next,
-        },
-      };
+      const map = s.entityVisibilityByViewport[viewportId];
+
+      if (!map) {
+        const next = { [applicationId]: true };
+        return {
+          ...s,
+          entityVisibilityByViewport: {
+            ...s.entityVisibilityByViewport,
+            [viewportId]: next,
+          },
+          ...bumpVisibilityVersion(s, viewportId),
+        };
+      }
+
+      const prev = map[applicationId];
+      map[applicationId] = !(prev ?? true);
+      return { ...s, ...bumpVisibilityVersion(s, viewportId) };
     }),
 
   setViewportEntityVisibility: (viewportId, visibility) =>
     set((s) => ({
+      ...s,
       entityVisibilityByViewport: {
         ...s.entityVisibilityByViewport,
         [viewportId]: { ...visibility },
       },
+      ...bumpVisibilityVersion(s, viewportId),
     })),
 
   setExpanded: (groupKey, expanded) => set((s) => ({ ...s, expanded: { ...s.expanded, [groupKey]: expanded } })),
@@ -123,22 +156,20 @@ export const useLayersVisibilityStore = create<LayersVisibilityState>((set) => (
     set((s) => {
       const viewportMap = s.entityVisibilityByViewport[viewportId];
       if (!viewportMap) return s;
-      const next: Record<string, boolean> = {};
-      for (const id of Object.keys(viewportMap)) next[id] = true;
-      return {
-        ...s,
-        entityVisibilityByViewport: {
-          ...s.entityVisibilityByViewport,
-          [viewportId]: next,
-        },
-      };
+      for (const id of Object.keys(viewportMap)) viewportMap[id] = true;
+      return { ...s, ...bumpVisibilityVersion(s, viewportId) };
     }),
 
   clearViewportVisibility: (viewportId) =>
     set((s) => {
       if (!Object.prototype.hasOwnProperty.call(s.entityVisibilityByViewport, viewportId)) return s;
       const { [viewportId]: _removed, ...rest } = s.entityVisibilityByViewport;
-      return { ...s, entityVisibilityByViewport: rest };
+      const { [viewportId]: _vRemoved, ...versionRest } = s.visibilityVersionByViewport;
+      return {
+        ...s,
+        entityVisibilityByViewport: rest,
+        visibilityVersionByViewport: versionRest,
+      };
     }),
 }));
 

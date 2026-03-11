@@ -1,18 +1,22 @@
 import { useLayoutEffect, useMemo, useRef } from 'react';
 import { type BufferGeometry, InstancedMesh, Matrix4 } from 'three';
 
+import { useLayersVisibilityStore } from '@/stores/layers-visibility-store';
+
 import type { Bucket, Pick, PickTarget } from '../utils/types';
 
 export function InstancedMeshBucket({
   bucket,
-  entityVisibility,
+  viewportId,
+  visibilityVersion,
   interactionsEnabled,
   onPick,
   onHover,
   onClearHover,
 }: {
   bucket: Bucket;
-  entityVisibility: Record<string, boolean>;
+  viewportId: string;
+  visibilityVersion: number;
   interactionsEnabled: boolean;
   onPick: (pick: Pick) => void;
   onHover: (target: PickTarget) => void;
@@ -29,10 +33,12 @@ export function InstancedMeshBucket({
     [bucket.geometry, bucket.material, bucket.baseMatrices.length],
   );
 
-  // Populate instance matrices on bucket build OR visibility changes.
+  // Populate instance matrices on bucket build OR visibility version change. Read map from store.
   useLayoutEffect(() => {
     const mesh = ref.current;
     if (!mesh) return;
+    const entityVisibility =
+      useLayersVisibilityStore.getState().entityVisibilityByViewport[viewportId] ?? {};
     const count = bucket.baseMatrices.length;
     for (let i = 0; i < count; i++) {
       const target = bucket.targets[i];
@@ -40,7 +46,7 @@ export function InstancedMeshBucket({
       mesh.setMatrixAt(i, visible ? bucket.baseMatrices[i] : hiddenMatrix);
     }
     mesh.instanceMatrix.needsUpdate = true;
-  }, [bucket, entityVisibility, hiddenMatrix]);
+  }, [bucket, visibilityVersion, viewportId, hiddenMatrix]);
 
   return (
     <instancedMesh

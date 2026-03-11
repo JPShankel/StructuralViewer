@@ -1,11 +1,13 @@
-import { DoubleSide, MeshLambertMaterial, type BufferGeometry } from 'three';
 import { useMemo } from 'react';
+import { DoubleSide, MeshLambertMaterial, type BufferGeometry } from 'three';
+
+import { useLayersVisibilityStore } from '@/stores/layers-visibility-store';
 
 import type { Bucket, Pick, PickTarget } from '../utils/types';
 
 export function UniqueMeshBucket({
   bucket,
-  entityVisibility,
+  viewportId,
   interactionsEnabled,
   onPick,
   onHover,
@@ -13,20 +15,23 @@ export function UniqueMeshBucket({
   materialMode,
 }: {
   bucket: Bucket;
-  entityVisibility: Record<string, boolean>;
+  viewportId: string;
+  visibilityVersion: number;
   interactionsEnabled: boolean;
   onPick: (pick: Pick) => void;
   onHover: (target: PickTarget) => void;
   onUnhover: (meshKey: string) => void;
   materialMode: 'original' | 'red';
 }) {
-
   const redMaterial = useMemo(() => {
     return new MeshLambertMaterial({
       color: 0xff0000,
       side: DoubleSide,
     });
   }, []);
+
+  const entityVisibility =
+    useLayersVisibilityStore.getState().entityVisibilityByViewport[viewportId] ?? {};
 
   return (
     <>

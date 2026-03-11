@@ -10,11 +10,13 @@ describe('layers-visibility-store', () => {
       {
         arrangement: 'by-level',
         entityVisibilityByViewport: {},
+        visibilityVersionByViewport: {},
         expanded: {},
         setArrangement: useLayersVisibilityStore.getState().setArrangement,
         syncEntities: useLayersVisibilityStore.getState().syncEntities,
         setEntitiesVisible: useLayersVisibilityStore.getState().setEntitiesVisible,
         toggleEntityVisible: useLayersVisibilityStore.getState().toggleEntityVisible,
+        setViewportEntityVisibility: useLayersVisibilityStore.getState().setViewportEntityVisibility,
         setExpanded: useLayersVisibilityStore.getState().setExpanded,
         toggleExpanded: useLayersVisibilityStore.getState().toggleExpanded,
         showAll: useLayersVisibilityStore.getState().showAll,

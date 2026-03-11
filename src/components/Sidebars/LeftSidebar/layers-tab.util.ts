@@ -1,5 +1,5 @@
 import type { LayerEntityItem, LayersIndex } from './layers-index';
-import type { BuildLayerNodesParams, ScrollNode, ViewOptionsFilter } from './layers-tab.types';
+import type { BuildLayerNodesParams, ScrollNode } from './layers-tab.types';
 
 const DEFAULT_VIEWPORT_ID = 'default';
 const ORPHANED_MODEL_KEY = '__orphaned__';
@@ -10,18 +10,11 @@ const VIRTUALIZATION_THRESHOLD = 80;
 const ROW_HEIGHT = 32;
 const MODEL_HEADER_HEIGHT = 40;
 
-/** Extra space between the arrangement dropdown and the tree list. */
-const TREE_SELECTOR_MARGIN = 16;
-
-/** Extra space between the View Options (Physical/Analytical) block and the Options Tree dropdown. */
-const VIEW_OPTIONS_MARGIN = 6;
-
 const ROW_HEIGHTS: Record<ScrollNode['type'], number> = {
   'model-header': MODEL_HEADER_HEIGHT,
   'orphan-header': MODEL_HEADER_HEIGHT,
-  'view-options': 80 + VIEW_OPTIONS_MARGIN,
-  'arrangement-selector': 60 + TREE_SELECTOR_MARGIN,
-  'model-actions': 50,
+  'physical-section-header': ROW_HEIGHT,
+  'analytical-section-header': ROW_HEIGHT,
   'empty-message': 40,
   'level-group': ROW_HEIGHT,
   'type-group': ROW_HEIGHT,
@@ -53,9 +46,9 @@ function entityPassesViewFilter(
 function filterEntityIdsByViewOptions(
   idx: LayersIndex,
   entityIds: string[],
-  viewOptions: ViewOptionsFilter
+  physical: boolean,
+  analytical: boolean
 ): string[] {
-  const { physical, analytical } = viewOptions;
   return entityIds.filter((id) => {
     const e = idx.entitiesByApplicationId[id];
     return e ? entityPassesViewFilter(e, physical, analytical) : false;
@@ -110,7 +103,8 @@ function buildLevelGroup(
   levelId: string,
   levelName: string,
   typeEntries: [string, string[]][],
-  expanded: Record<string, boolean>
+  expanded: Record<string, boolean>,
+  sectionIndent: number
 ): ScrollNode[] {
   const groupKey = `${keyPrefix}level:${levelId}`;
   const isOpen = expanded[groupKey] ?? GROUP_DEFAULTS['level-group'];
@@ -124,7 +118,7 @@ function buildLevelGroup(
       groupKey,
       levelId,
       levelName,
-      indent: 0,
+      indent: sectionIndent,
       entityIds,
     },
     ...(isOpen
@@ -134,7 +128,7 @@ function buildLevelGroup(
             typeId,
             ids,
             `${groupKey}:type:${typeId}`,
-            1,
+            sectionIndent + 1,
             expanded,
             levelId
           )
@@ -148,13 +142,15 @@ function buildByEntityType(
   idx: LayersIndex,
   keyPrefix: string,
   expanded: Record<string, boolean>,
-  viewOptions: ViewOptionsFilter
+  physical: boolean,
+  analytical: boolean,
+  sectionIndent: number
 ): ScrollNode[] {
   if (idx.typeIds.length === 0) {
     return [
       {
         type: 'empty-message',
-        key: `${modelKey}-no-entities`,
+        key: `${keyPrefix}no-entities`,
         modelId: modelKey,
         message: 'No entities.',
       },
@@ -162,12 +158,12 @@ function buildByEntityType(
   }
   return idx.typeIds
     .map((typeId) => {
-      const ids = filterEntityIdsByViewOptions(idx, idx.byType[typeId] ?? [], viewOptions);
+      const ids = filterEntityIdsByViewOptions(idx, idx.byType[typeId] ?? [], physical, analytical);
       return [typeId, ids] as const;
     })
     .filter(([, ids]) => ids.length > 0)
     .flatMap(([typeId, ids]) =>
-      buildTypeGroup(modelKey, typeId, ids, `${keyPrefix}type:${typeId}`, 0, expanded)
+      buildTypeGroup(modelKey, typeId, ids, `${keyPrefix}type:${typeId}`, sectionIndent, expanded)
     );
 }
 
@@ -177,10 +173,12 @@ function buildByLevel(
   keyPrefix: string,
   expanded: Record<string, boolean>,
   getUnassignedForIndex: BuildLayerNodesParams['getUnassignedForIndex'],
-  viewOptions: ViewOptionsFilter
+  physical: boolean,
+  analytical: boolean,
+  sectionIndent: number
 ): ScrollNode[] {
   if (idx.levels.length === 0) {
-    return buildByEntityType(modelKey, idx, keyPrefix, expanded, viewOptions);
+    return buildByEntityType(modelKey, idx, keyPrefix, expanded, physical, analytical, sectionIndent);
   }
 
   const levelNodes = idx.levels.flatMap((lvl) => {
@@ -190,7 +188,8 @@ function buildByLevel(
         filterEntityIdsByViewOptions(
           idx,
           idx.byLevelType[`${lvl.applicationId}::${typeId}`] ?? [],
-          viewOptions
+          physical,
+          analytical
         ),
       ] as [string, string[]])
       .filter(([, ids]) => ids.length > 0);
@@ -201,7 +200,8 @@ function buildByLevel(
       lvl.applicationId,
       lvl.name,
       typeEntries,
-      expanded
+      expanded,
+      sectionIndent
     );
   });
 
@@ -210,7 +210,7 @@ function buildByLevel(
     .map(
       ([typeId, ids]): [string, string[]] => [
         typeId,
-        filterEntityIdsByViewOptions(idx, ids, viewOptions),
+        filterEntityIdsByViewOptions(idx, ids, physical, analytical),
       ]
     )
     .filter(([, ids]) => ids.length > 0)
@@ -224,11 +224,63 @@ function buildByLevel(
           '__unassigned__',
           'Unassigned',
           sorted,
-          expanded
+          expanded,
+          sectionIndent
         )
       : [];
 
   return [...levelNodes, ...unassignedNodes];
+}
+
+function buildSectionContent(
+  modelKey: string,
+  idx: LayersIndex,
+  keyPrefix: string,
+  arrangement: string,
+  expanded: Record<string, boolean>,
+  getUnassignedForIndex: BuildLayerNodesParams['getUnassignedForIndex'],
+  physical: boolean,
+  analytical: boolean
+): ScrollNode[] {
+  if (idx.entities.length === 0) {
+    return [
+      {
+        type: 'empty-message',
+        key: `${keyPrefix}empty`,
+        modelId: modelKey,
+        message: 'No entities in this model.',
+      },
+    ];
+  }
+  const filteredIds = filterEntityIdsByViewOptions(
+    idx,
+    idx.entities.map((e) => e.applicationId),
+    physical,
+    analytical
+  );
+  if (filteredIds.length === 0) {
+    return [
+      {
+        type: 'empty-message',
+        key: `${keyPrefix}no-match`,
+        modelId: modelKey,
+        message: physical ? 'No physical entities.' : 'No analytical entities.',
+      },
+    ];
+  }
+  const sectionIndent = 1;
+  return arrangement === 'by-level'
+    ? buildByLevel(
+        modelKey,
+        idx,
+        keyPrefix,
+        expanded,
+        getUnassignedForIndex,
+        physical,
+        analytical,
+        sectionIndent
+      )
+    : buildByEntityType(modelKey, idx, keyPrefix, expanded, physical, analytical, sectionIndent);
 }
 
 function buildModelRows(
@@ -237,12 +289,15 @@ function buildModelRows(
   arrangement: string,
   expanded: Record<string, boolean>,
   modelOpen: Record<string, boolean>,
+  sectionOpen: Record<string, boolean>,
   getUnassignedForIndex: BuildLayerNodesParams['getUnassignedForIndex'],
-  viewOptionsParam: ViewOptionsFilter,
   modelName?: string
 ): ScrollNode[] {
   const isOpen = modelOpen[modelKey] !== false;
-  const keyPrefix = `model:${modelKey}:`;
+  const physicalSectionKey = `${modelKey}:physical`;
+  const analyticalSectionKey = `${modelKey}:analytical`;
+  const physicalOpen = sectionOpen[physicalSectionKey] !== false;
+  const analyticalOpen = sectionOpen[analyticalSectionKey] !== false;
 
   const header: ScrollNode = modelName
     ? {
@@ -256,58 +311,60 @@ function buildModelRows(
 
   if (!isOpen) return [header];
 
-  const viewOptions = viewOptionsParam;
-  const filteredEntityIds = filterEntityIdsByViewOptions(
+  const physicalPrefix = `model:${modelKey}:physical:`;
+  const analyticalPrefix = `model:${modelKey}:analytical:`;
+
+  const physicalContent = buildSectionContent(
+    modelKey,
     idx,
-    idx.entities.map((e) => e.applicationId),
-    viewOptions
+    physicalPrefix,
+    arrangement,
+    expanded,
+    getUnassignedForIndex,
+    true,
+    false
+  );
+  const analyticalContent = buildSectionContent(
+    modelKey,
+    idx,
+    analyticalPrefix,
+    arrangement,
+    expanded,
+    getUnassignedForIndex,
+    false,
+    true
   );
 
-  const contentNodes =
-    idx.entities.length === 0
-      ? [
-          {
-            type: 'empty-message' as const,
-            key: `${modelKey}-empty`,
-            modelId: modelKey,
-            message: 'No entities in this model.',
-          },
-        ]
-      : filteredEntityIds.length === 0
-        ? [
-            {
-              type: 'empty-message' as const,
-              key: `${modelKey}-no-match`,
-              modelId: modelKey,
-              message: 'No entities match the current view options.',
-            },
-          ]
-        : arrangement === 'by-level'
-          ? buildByLevel(
-              modelKey,
-              idx,
-              keyPrefix,
-              expanded,
-              getUnassignedForIndex,
-              viewOptions
-            )
-          : buildByEntityType(modelKey, idx, keyPrefix, expanded, viewOptions);
-
+  const physicalEntityIds = filterEntityIdsByViewOptions(
+    idx,
+    idx.entities.map((e) => e.applicationId),
+    true,
+    false
+  );
+  const analyticalEntityIds = filterEntityIdsByViewOptions(
+    idx,
+    idx.entities.map((e) => e.applicationId),
+    false,
+    true
+  );
   return [
     header,
-    { type: 'view-options', key: `${modelKey}-view-options`, modelId: modelKey },
     {
-      type: 'arrangement-selector',
-      key: `${modelKey}-arrangement`,
+      type: 'physical-section-header',
+      key: `${modelKey}-physical`,
       modelId: modelKey,
+      open: physicalOpen,
+      entityIds: physicalEntityIds,
     },
-    ...contentNodes,
+    ...(physicalOpen ? physicalContent : []),
     {
-      type: 'model-actions',
-      key: `${modelKey}-actions`,
+      type: 'analytical-section-header',
+      key: `${modelKey}-analytical`,
       modelId: modelKey,
-      entityIds: filteredEntityIds,
+      open: analyticalOpen,
+      entityIds: analyticalEntityIds,
     },
+    ...(analyticalOpen ? analyticalContent : []),
   ];
 }
 
@@ -315,11 +372,11 @@ export function buildLayerNodes({
   models,
   indexByModel,
   modelOpen,
+  sectionOpen,
   arrangement,
   expanded,
   getUnassignedForIndex,
   hasOrphaned,
-  viewOptions,
 }: BuildLayerNodesParams): ScrollNode[] {
   if (!indexByModel) return [];
 
@@ -332,8 +389,8 @@ export function buildLayerNodes({
           arrangement,
           expanded,
           modelOpen,
+          sectionOpen,
           getUnassignedForIndex,
-          viewOptions,
           model.name
         )
       : [];
@@ -347,8 +404,8 @@ export function buildLayerNodes({
           arrangement,
           expanded,
           modelOpen,
-          getUnassignedForIndex,
-          viewOptions
+          sectionOpen,
+          getUnassignedForIndex
         )
       : [];
 
