@@ -43,11 +43,8 @@ function easeInOutCubic(t: number): number {
   return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 }
 
-function getTargetUpVector(faceId: FaceId): THREE.Vector3 {
-  if (faceId === 'top') return new THREE.Vector3(0, 1, 0);
-  if (faceId === 'bottom') return new THREE.Vector3(0, -1, 0);
-  return new THREE.Vector3(0, 0, 1);
-}
+/** World up; never switch to Y for +/-Z views so orbit keeps Z as reference. */
+const WORLD_UP = new THREE.Vector3(0, 0, 1);
 
 function createAxesGroup(): { group: THREE.Group; geometry: THREE.BufferGeometry; material: THREE.LineBasicMaterial } {
   const geometry = new THREE.BufferGeometry();
@@ -228,15 +225,15 @@ export function ViewCubeOverlay({ camera, controls }: ViewCubeOverlayProps) {
 
     const animateToFace = (faceId: FaceId) => {
       if (animRaf != null) cancelAnimationFrame(animRaf);
+      controls.clearDeltas?.();
       const startPos = camera.position.clone();
       const startQ = camera.quaternion.clone();
-      const startUp = camera.up.clone();
       const target = controls.target.clone();
       const endPos = target.clone().add(FACE_DIRECTIONS[faceId].clone().multiplyScalar(Math.max(camera.position.distanceTo(target), 0.001)));
-      const endUp = getTargetUpVector(faceId);
+      camera.up.copy(WORLD_UP);
       const tempCamera = new THREE.PerspectiveCamera();
       tempCamera.position.copy(endPos);
-      tempCamera.up.copy(endUp);
+      tempCamera.up.copy(WORLD_UP);
       tempCamera.lookAt(target);
       const endQ = tempCamera.quaternion.clone();
       const startTs = performance.now();
@@ -246,13 +243,13 @@ export function ViewCubeOverlay({ camera, controls }: ViewCubeOverlayProps) {
         const e = easeInOutCubic(t);
         camera.position.lerpVectors(startPos, endPos, e);
         camera.quaternion.slerpQuaternions(startQ, endQ, e);
-        camera.up.copy(startUp).lerp(endUp, e).normalize();
+        camera.up.copy(WORLD_UP);
         controls.update();
         if (t < 1) {
           animRaf = requestAnimationFrame(step);
         } else {
           camera.position.copy(endPos);
-          camera.up.copy(endUp);
+          camera.up.copy(WORLD_UP);
           camera.lookAt(target);
           controls.update();
           syncRotation();

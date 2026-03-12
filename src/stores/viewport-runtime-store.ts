@@ -6,6 +6,7 @@ export interface ViewportOrbitControlsLike {
   update: () => void;
   addEventListener: (type: 'change', listener: () => void) => void;
   removeEventListener: (type: 'change', listener: () => void) => void;
+  clearDeltas?: () => void;
 }
 
 export interface ViewportRuntimeEntry {
